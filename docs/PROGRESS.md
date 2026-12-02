@@ -108,6 +108,20 @@ bootstrap/app.php (registrasi middleware alias)
 
 ---
 
+## ✅ 11. Git & Dokumentasi Desain (Baru)
+
+- **Repo Git diinisialisasi** dengan commit awal: `Fase 1b: fondasi SISKEDO (layout, komponen x-ui, auth, installer, design system)`.
+- **File `docs/DESIGN-SYSTEM.md` dibuat** sebagai Master Design SISKEDO. Referensi ini **WAJIB** dibaca sebelum menambah halaman baru.
+- **Aturan privasi (.gitignore):**
+  - File data nyata (`docs/*.xlsx`, `docs/*.pdf`, `docs/*.xls`) tidak di-commit.
+  - `database/*.sqlite*` tidak di-commit.
+  - `.env` dan `storage/app/installed.lock` tidak di-commit.
+- **Validasi build & test:**
+  - `npm run build` sukses → `public/build/assets/app-*.css` & `app-*.js`.
+  - `php artisan view:clear` sukses.
+  - Livewire test `Login` & `Dashboard` OK (cek status 200).
+- **Catatan kompatibilitas:** Pastikan menjalankan perintah artisan dengan PHP 8.4 (path bin PHP 8.4.24 dari Laragon), bukan PHP default 8.2, karena `composer.lock` menuntut ≥8.4.1.
+
 ## 🔄 Langkah Selanjutnya (Fase 2)
 
 Setelah Fase 1b divalidasi dan UI/UX diuji sebagai user, kita melangkah ke **Fase 2: Master Data, Tabel Referensi, Siswa Inti**:

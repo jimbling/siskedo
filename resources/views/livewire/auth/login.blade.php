@@ -1,62 +1,66 @@
-<div class="siskedo-card w-full max-w-md mx-auto p-8">
-    <h2 class="siskedo-accent-bar text-2xl font-bold text-ink-800 pb-2 mb-6">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
-            <circle cx="9" cy="7" r="4"/>
-            <path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>
-        </svg>
-        Selamat Datang
-    </h2>
+<div class="siskedo-card mx-auto w-full max-w-md p-8">
+    <div class="siskedo-accent-bar -mx-8 -mt-8 mb-8 h-1 rounded-t-[var(--radius-siskedo-lg)]" aria-hidden="true"></div>
+
+    <div class="flex items-center gap-3">
+        <div class="flex h-10 w-10 items-center justify-center rounded-siskedo-lg bg-brand-50 text-brand-700 dark:bg-brand-900/30 dark:text-brand-300">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                <circle cx="9" cy="7" r="4"/>
+                <path stroke-linecap="round" stroke-linejoin="round" d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>
+            </svg>
+        </div>
+        <div>
+            <h2 class="text-xl font-semibold tracking-tight text-ink-900 dark:text-white">Selamat Datang</h2>
+            <p class="text-sm text-ink-500 dark:text-ink-400">Masuk untuk mengelola SISKEDO.</p>
+        </div>
+    </div>
 
     @if (session('status'))
-        <div class="bg-ink-100 text-ink-800 rounded-md p-3 mb-4 animate-fade-in" role="alert">
-            {{ session('status') }}
+        <div class="mt-6">
+            <x-ui.alert type="success">{{ session('status') }}</x-ui.alert>
         </div>
     @endif
 
     @if ($errors->any())
-        <div class="bg-ink-900 text-ink-100 rounded-md p-3 mb-4 animate-fade-in" role="alert">
-            <ul class="list-disc list-inside space-y-1 text-sm">
-                @foreach ($errors->all() as $error)
-                    <li>{{ $error }}</li>
-                @endforeach
-            </ul>
+        <div class="mt-6">
+            <x-ui.alert type="error">
+                <div class="space-y-1">
+                    @foreach ($errors->all() as $error)
+                        <p>{{ $error }}</p>
+                    @endforeach
+                </div>
+            </x-ui.alert>
         </div>
     @endif
 
-    <form wire:submit="login" class="space-y-4">
+    <form wire:submit="login" class="mt-6 space-y-4">
         <div>
-            <label class="block text-sm font-medium text-ink-700 mb-1" for="email">Email</label>
-            <input type="email" name="email" wire:model="email"
-                class="w-full rounded-md border border-ink-200 rounded-md px-3 py-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 transition-colors placeholder:text-ink-400"
-                placeholder="nama@sekolah.id"
-                required />
+            <label class="mb-1 block text-sm font-medium text-ink-700 dark:text-ink-200" for="email">Email</label>
+            <input id="email" type="email" name="email" wire:model="email" autocomplete="email" required
+                class="w-full rounded-siskedo-md border border-ink-200 bg-white px-3 py-2.5 text-sm text-ink-800 placeholder:text-ink-400 focus:border-brand-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 dark:border-ink-700 dark:bg-ink-900 dark:text-ink-100"
+                placeholder="nama@sekolah.id" />
         </div>
 
         <div>
-            <label class="block text-sm font-medium text-ink-700 mb-1" for="password">Kata Sandi</label>
-            <input type="password" name="password" wire:model="password"
-                class="w-full rounded-md border border-ink-200 rounded-md px-3 py-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 transition-colors placeholder:text-ink-400"
-                placeholder="••••••••" required />
+            <label class="mb-1 block text-sm font-medium text-ink-700 dark:text-ink-200" for="password">Kata Sandi</label>
+            <input id="password" type="password" name="password" wire:model="password" autocomplete="current-password" required
+                class="w-full rounded-siskedo-md border border-ink-200 bg-white px-3 py-2.5 text-sm text-ink-800 placeholder:text-ink-400 focus:border-brand-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 dark:border-ink-700 dark:bg-ink-900 dark:text-ink-100"
+                placeholder="••••••••" />
         </div>
 
-        <div class="flex items-center justify-between text-sm">
-            <label class="flex items-center">
-                <input type="checkbox" name="remember" wire:model="remember"
-                    class="w-4 h-4 rounded rounded-sm focus-visible:ring-2 focus-visible:ring-brand-300 border-2 cursor-pointer" />
-                <span class="ml-2 text-ink-600">Ingat saya</span>
-            </label>
-
-            <a href="#" class="text-ink-500 underline underline-offset-2 hover:text-ink-600 lh-none">Lupa kata sandi?</a>
-        </div>
+        <label class="flex cursor-pointer items-center gap-2 text-sm text-ink-600 dark:text-ink-300">
+            <input type="checkbox" name="remember" wire:model="remember"
+                class="h-4 w-4 cursor-pointer rounded-siskedo-sm border-2 border-ink-300 accent-brand-600 focus-visible:ring-2 focus-visible:ring-brand-300" />
+            Ingat saya
+        </label>
 
         <button type="submit"
-            class="w-full rounded-md bg-ink-800 px-4 py-2.5 text-sm font-medium text-ink-100 hover:bg-ink-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 transition-colors">
+            class="w-full rounded-siskedo-md bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-ink-900">
             Masuk
         </button>
     </form>
 
-    <p class="mt-6 text-xs text-ink-500">
-        Pendaftaran akun hanya dapat dilakukan oleh Super Admin melalui halaman installer.
+    <p class="mt-6 text-xs text-ink-500 dark:text-ink-400">
+        Akun hanya dapat dibuat oleh Super Admin melalui halaman installer.
     </p>
 </div>
