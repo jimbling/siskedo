@@ -7,7 +7,6 @@ namespace App\Livewire\BukuInduk;
 use App\Models\Siswa;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
-use Illuminate\Pagination\LengthAwarePaginator;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -19,7 +18,7 @@ class BukuIndukIndex extends Component
 
     public string $status = 'aktif';
 
-    public ?int $agamaId = null;
+    public ?int $perPage = 25;
 
     public function updatedQ(): void
     {
@@ -27,11 +26,6 @@ class BukuIndukIndex extends Component
     }
 
     public function updatedStatus(): void
-    {
-        $this->resetPage();
-    }
-
-    public function updatedAgamaId(): void
     {
         $this->resetPage();
     }
@@ -51,7 +45,8 @@ class BukuIndukIndex extends Component
     public function render(): View
     {
         $query = Siswa::query()
-            ->with(['agama', 'orangTuaWali']);
+            ->latest('nipd')
+            ->with(['agama']);
 
         if ($this->status !== 'semua') {
             $query->where('status', $this->status);
@@ -61,16 +56,10 @@ class BukuIndukIndex extends Component
             $query->cari($this->q);
         }
 
-        if (! empty($this->agamaId)) {
-            $query->where('agama_id', $this->agamaId);
-        }
-
-        /** @var LengthAwarePaginator $siswas */
-        $siswas = $query->paginate(15);
+        $siswas = $query->paginate($this->perPage);
 
         return view('livewire.buku-induk.buku-induk-index', [
             'siswas' => $siswas,
-            'agamas' => \App\Models\Agama::query()->where('is_active', true)->orderBy('sort')->orderBy('label')->get(),
         ])->layout('layouts.app');
     }
 }
