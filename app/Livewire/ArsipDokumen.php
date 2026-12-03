@@ -19,6 +19,9 @@ class ArsipDokumen extends Component
     public string $jenis_filter = '';
     public bool $show_verified_only = false;
 
+    public bool $showPreviewModal = false;
+    public ?string $previewDokumenId = null;
+
     public function updatedQ(): void { $this->resetPage(); }
     public function updatedJenisFilter(): void { $this->resetPage(); }
     public function updatedShowVerifiedOnly(): void { $this->resetPage(); }
@@ -47,8 +50,13 @@ class ArsipDokumen extends Component
             ->latest('created_at')
             ->paginate(25);
 
+        $previewDokumen = $this->previewDokumenId
+            ? DokumenSiswa::with('siswa')->find($this->previewDokumenId)
+            : null;
+
         return view('livewire.arsip-dokumen', [
             'dokumens' => $dokumens,
+            'previewDokumen' => $previewDokumen,
         ])->layout('layouts.app');
     }
 
@@ -80,5 +88,17 @@ class ArsipDokumen extends Component
         ]);
 
         Flux::toast(text: 'Verifikasi dokumen dibatalkan.', variant: 'success', duration: 3000, position: 'bottom-end');
+    }
+
+    public function bukaPreview(string $dokumenId): void
+    {
+        $this->previewDokumenId = $dokumenId;
+        $this->showPreviewModal = true;
+    }
+
+    public function tutupPreview(): void
+    {
+        $this->showPreviewModal = false;
+        $this->previewDokumenId = null;
     }
 }

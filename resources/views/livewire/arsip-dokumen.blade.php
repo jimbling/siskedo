@@ -68,6 +68,11 @@
                             <td class="py-2 text-right">
                                 <div class="inline-flex items-center gap-1">
                                     @if($dokumen->file_path)
+                                        <button type="button"
+                                                wire:click="bukaPreview('{{ $dokumen->id }}')"
+                                                class="rounded border border-brand-200 px-2 py-1 text-xs text-brand-700 hover:bg-brand-50 dark:border-brand-800 dark:text-brand-300 dark:hover:bg-brand-900/20">
+                                            Pratinjau
+                                        </button>
                                         <a href="{{ route('dokumen.download', $dokumen) }}"
                                            class="rounded border border-ink-200 px-2 py-1 text-xs text-ink-600 hover:bg-ink-50 dark:border-ink-700 dark:text-ink-300 dark:hover:bg-ink-800">
                                             Unduh
@@ -114,4 +119,58 @@
             {{ $dokumens->links() }}
         </div>
     </x-ui.card>
+
+    {{-- Modal pratinjau dokumen --}}
+    @if($showPreviewModal && $previewDokumen)
+        <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" wire:click.self="tutupPreview">
+            <div class="flex max-h-[90vh] w-full max-w-5xl flex-col rounded-siskedo-lg bg-white shadow-xl dark:bg-ink-900">
+                <div class="flex items-center justify-between border-b border-ink-200 px-4 py-3 dark:border-ink-700">
+                    <div>
+                        <h3 class="text-sm font-semibold text-ink-800 dark:text-ink-100">
+                            {{ $previewDokumen->jenis_label }} — {{ $previewDokumen->siswa?->nama_lengkap }}
+                        </h3>
+                        <p class="text-xs text-ink-500 dark:text-ink-400">
+                            {{ $previewDokumen->nomor ?: 'Tanpa nomor' }} · {{ $previewDokumen->tanggal_terbit ? \Carbon\Carbon::parse($previewDokumen->tanggal_terbit)->format('d/m/Y') : 'Tanpa tanggal' }}
+                        </p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <a href="{{ route('dokumen.download', $previewDokumen) }}"
+                           class="rounded-siskedo-md border border-ink-200 px-3 py-1.5 text-xs text-ink-600 hover:bg-ink-50 dark:border-ink-700 dark:text-ink-300 dark:hover:bg-ink-800">
+                            Unduh
+                        </a>
+                        <button type="button" wire:click="tutupPreview" class="rounded-siskedo-md p-1.5 text-ink-400 hover:bg-ink-100 hover:text-ink-600 dark:hover:bg-ink-800">
+                            <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="flex-1 overflow-auto p-4">
+                    @php
+                        $mime = $previewDokumen->mime ?: '';
+                        $isImage = str_starts_with($mime, 'image/');
+                        $isPdf = $mime === 'application/pdf' || str_ends_with(strtolower((string) $previewDokumen->file_path), '.pdf');
+                    @endphp
+
+                    @if($isImage)
+                        <div class="flex justify-center">
+                            <img src="{{ route('dokumen.preview', $previewDokumen) }}"
+                                 alt="Pratinjau {{ $previewDokumen->jenis_label }}"
+                                 class="max-h-[70vh] w-auto rounded-siskedo-md object-contain" />
+                        </div>
+                    @elseif($isPdf)
+                        <iframe src="{{ route('dokumen.preview', $previewDokumen) }}"
+                                class="h-[70vh] w-full rounded-siskedo-md border border-ink-200 dark:border-ink-700"
+                                title="Pratinjau dokumen"></iframe>
+                    @else
+                        <div class="py-12 text-center text-sm text-ink-500 dark:text-ink-400">
+                            <p>Pratinjau tidak tersedia untuk tipe file ini.</p>
+                            <a href="{{ route('dokumen.download', $previewDokumen) }}" class="mt-2 inline-block font-medium text-brand-600 hover:underline">Unduh dokumen</a>
+                        </div>
+                    @endif
+                </div>
+            </div>
+        </div>
+    @endif
 </div>

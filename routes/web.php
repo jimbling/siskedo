@@ -52,6 +52,7 @@ Route::middleware(['web', 'EnsureInstalled', 'auth'])->group(function () {
     // Arsip Dokumen (read-only)
     Route::get('/arsip-dokumen', App\Livewire\ArsipDokumen::class)->name('arsip-dokumen.index');
     Route::get('/dokumen/{dokumen}/download', [App\Http\Controllers\DokumenController::class, 'download'])->name('dokumen.download');
+    Route::get('/dokumen/{dokumen}/preview', [App\Http\Controllers\DokumenController::class, 'preview'])->name('dokumen.preview');
     Route::get('/siswa/{siswa:uuid}/foto', [App\Http\Controllers\DokumenController::class, 'foto'])->name('siswa.foto');
 
     Route::post('/logout', [LogoutController::class, 'store'])->name('logout');

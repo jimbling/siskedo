@@ -41,4 +41,25 @@ class DokumenController extends Controller
 
         return Storage::disk('local')->download($dokumen->file_path, $namaAsli);
     }
+
+    /**
+     * Preview dokumen siswa (inline) dari storage privat (akses terotorisasi).
+     */
+    public function preview(Request $request, DokumenSiswa $dokumen): \Symfony\Component\HttpFoundation\BinaryFileResponse
+    {
+        abort_unless($request->user() !== null, 403);
+
+        if (empty($dokumen->file_path) || ! Storage::disk('local')->exists($dokumen->file_path)) {
+            abort(404);
+        }
+
+        $path = Storage::disk('local')->path($dokumen->file_path);
+        $namaAsli = $dokumen->jenis_label . '.' . pathinfo($dokumen->file_path, PATHINFO_EXTENSION);
+        $mime = Storage::disk('local')->mime($dokumen->file_path) ?: 'application/octet-stream';
+
+        return response()->file($path, [
+            'Content-Type' => $mime,
+            'Content-Disposition' => 'inline; filename="'.$namaAsli.'"',
+        ]);
+    }
 }
