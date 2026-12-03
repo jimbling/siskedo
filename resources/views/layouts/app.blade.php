@@ -61,7 +61,7 @@
 
             <!-- Sidebar (desktop) -->
             <aside
-                class="hidden h-screen w-64 shrink-0 border-r border-ink-200/60 bg-white transition-[width] duration-200 lg:flex dark:border-ink-800 dark:bg-ink-900"
+                class="sticky top-0 hidden h-screen shrink-0 overflow-y-auto border-r border-ink-200/60 bg-white transition-[width] duration-200 lg:flex dark:border-ink-800 dark:bg-ink-900"
                 x-bind:class="collapsed ? 'lg:w-20' : 'lg:w-64'"
             >
                 <div class="flex h-full w-full flex-col gap-6" x-bind:class="collapsed ? 'p-2' : 'p-5'">
@@ -79,23 +79,11 @@
                     </div>
 
                     <nav class="flex flex-col gap-1">
-                        <x-ui.nav-link :icon="'home'" :active="request()->routeIs('dashboard')" href="{{ route('dashboard') }}">Dashboard</x-ui.nav-link>
-
-                        @can('siswa.view')
-                            <x-ui.nav-link soon :icon="'users'" href="#">Siswa</x-ui.nav-link>
-                        @endcan
-
-                        @can('bantuan.view')
-                            <x-ui.nav-link soon :icon="'wallet'" href="#">Bantuan</x-ui.nav-link>
-                        @endcan
-
-                        @can('referensi.manage')
-                            <x-ui.nav-link soon :icon="'book'" href="#">Referensi</x-ui.nav-link>
-                        @endcan
-
-                        @can('settings.manage')
-                            <x-ui.nav-link soon :icon="'settings'" href="#">Pengaturan</x-ui.nav-link>
-                        @endcan
+                        @if (isset($navigation) && $navigation->isNotEmpty())
+                            @foreach ($navigation as $item)
+                                <x-ui.nav-item :item="$item" :level="1" />
+                            @endforeach
+                        @endif
                     </nav>
 
                     <div class="mt-auto border-t border-ink-100/60 pt-4 dark:border-ink-800">
@@ -172,6 +160,10 @@
 
     @livewireScripts
     @fluxScripts
+
+    @persist('toast')
+        <flux:toast position="bottom-end" />
+    @endpersist
 
 </body>
 </html>

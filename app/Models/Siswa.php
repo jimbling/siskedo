@@ -1,0 +1,207 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\SoftDeletes;
+
+class Siswa extends Model
+{
+    use HasFactory;
+    use SoftDeletes;
+
+    protected $table = 'siswa';
+
+    protected $fillable = [
+        'nipd',
+        'nisn',
+        'nis',
+        'nama_lengkap',
+        'nama_panggilan',
+        'jenis_kelamin',
+        'tempat_lahir',
+        'tanggal_lahir',
+        'no_registrasi_akta_lahir',
+        'nik',
+        'no_kk',
+        'agama_id',
+        'kewarganegaraan',
+        'nama_negara',
+        'alamat_jalan',
+        'rt',
+        'rw',
+        'nama_dusun',
+        'kelurahan',
+        'kecamatan',
+        'kode_pos',
+        'lintang',
+        'bujur',
+        'tempat_tinggal_id',
+        'moda_transportasi_id',
+        'telepon_rumah',
+        'no_hp',
+        'email',
+        'jarak_rumah_ke_sekolah',
+        'waktu_tempuh_jam',
+        'waktu_tempuh_menit',
+        'jumlah_saudara_kandung',
+        'anak_ke_berapa',
+        'penerima_kip',
+        'nomor_kip',
+        'nama_di_kip',
+        'penerima_kps',
+        'no_kps',
+        'nomor_kks',
+        'layak_pip',
+        'alasan_layak_pip_id',
+        'alasan_menolak_pip',
+        'jenis_pendaftaran',
+        'tahun_masuk',
+        'tanggal_masuk',
+        'sekolah_asal',
+        'no_seri_ijazah',
+        'status',
+        'catatan',
+    ];
+
+    protected $casts = [
+        'penerima_kip' => 'boolean',
+        'penerima_kps' => 'boolean',
+        'layak_pip' => 'boolean',
+        'waktu_tempuh_jam' => 'integer',
+        'waktu_tempuh_menit' => 'integer',
+        'anak_ke_berapa' => 'integer',
+        'jumlah_saudara_kandung' => 'integer',
+        'tanggal_lahir' => 'date',
+        'tanggal_masuk' => 'date',
+        'lintang' => 'float',
+        'bujur' => 'float',
+        'jarak_rumah_ke_sekolah' => 'float',
+        'nik' => 'encrypted',
+        'no_kk' => 'encrypted',
+    ];
+
+    public $timestamps = true;
+
+    // --- Boot: hitung hash NIK & No KK untuk pencarian / cek duplikat ---
+    protected static function booted(): void
+    {
+        static::saving(function (self $model) {
+            $model->nik_hash = ! empty($model->nik) ? hash('sha256', $model->nik) : null;
+            $model->no_kk_hash = ! empty($model->no_kk) ? hash('sha256', $model->no_kk) : null;
+        });
+    }
+
+    // --- Relations ---
+
+    public function agama(): BelongsTo
+    {
+        return $this->belongsTo(Agama::class, 'agama_id');
+    }
+
+    public function tempatTinggal(): BelongsTo
+    {
+        return $this->belongsTo(TempatTinggal::class, 'tempat_tinggal_id');
+    }
+
+    public function modaTransportasi(): BelongsTo
+    {
+        return $this->belongsTo(ModaTransportasi::class, 'moda_transportasi_id');
+    }
+
+    public function alasanLayakPip(): BelongsTo
+    {
+        return $this->belongsTo(AlasanLayakPip::class, 'alasan_layak_pip_id');
+    }
+
+    public function orangTuaWali(): HasMany
+    {
+        return $this->hasMany(OrangTuaWali::class, 'siswa_id')->orderBy('hubungan');
+    }
+
+    public function pengukuranPeriodik(): HasMany
+    {
+        return $this->hasMany(PengukuranPeriodik::class, 'siswa_id')->latest('tanggal_periode');
+    }
+
+    public function prestasi(): HasMany
+    {
+        return $this->hasMany(Prestasi::class, 'siswa_id')->latest('tahun');
+    }
+
+    public function beasiswa(): HasMany
+    {
+        return $this->hasMany(Beasiswa::class, 'siswa_id')->latest('tahun_mulai');
+    }
+
+    public function kesejahteraan(): HasMany
+    {
+        return $this->hasMany(Kesejahteraan::class, 'siswa_id');
+    }
+
+    public function rekeningBank(): HasOne
+    {
+        return $this->hasOne(RekeningBank::class, 'siswa_id');
+    }
+
+    public function kebutuhanKhusus(): BelongsToMany
+    {
+        return $this->belongsToMany(
+            KebutuhanKhusus::class,
+            'siswa_kebutuhan_khusus',
+            'siswa_id',
+            'kebutuhan_khusus_id'
+        );
+    }
+
+    // --- Scopes ---
+
+    public function scopeAktif($query)
+    {
+        return $query->where('status', 'aktif');
+    }
+
+    public function scopeCari($query, string $kueri)
+    {
+        return $query->where(function ($q) use ($kueri) {
+            $q->where('nama_lengkap', 'like', "%{$kueri}%")
+                ->orWhere('nisn', 'like', "%{$kueri}%")
+                ->orWhere('nipd', 'like', "%{$kueri}%")
+                ->orWhere('alamat_jalan', 'like', "%{$kueri}%")
+                ->orWhere('no_hp', 'like', "%{$kueri}%")
+                ->orWhere('nik_hash', hash('sha256', $kueri))
+                ->orWhere('no_kk_hash', hash('sha256', $kueri));
+        });
+    }
+
+    /**
+     * Tampilkan NIK termasker: **********1234
+     */
+    public function nikMasked(): string
+    {
+        if (empty($this->nik)) {
+            return '-';
+        }
+
+        return str_repeat('*', max(0, strlen($this->nik) - 4)).substr($this->nik, -4);
+    }
+
+    /**
+     * Tampilkan No KK termasker: **********1234
+     */
+    public function noKkMasked(): string
+    {
+        if (empty($this->no_kk)) {
+            return '-';
+        }
+
+        return str_repeat('*', max(0, strlen($this->no_kk) - 4)).substr($this->no_kk, -4);
+    }
+}
