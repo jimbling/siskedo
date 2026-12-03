@@ -1,0 +1,80 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class DokumenSiswa extends Model
+{
+    use HasFactory;
+    use HasUuids;
+
+    protected $table = 'dokumen_siswa';
+
+    /**
+     * Daftar jenis dokumen yang dikenal sistem.
+     * Tambahkan entri baru di sini (tanpa perlu migrasi karena kolom jenis = string).
+     */
+    public const JENIS = [
+        'akta_kelahiran' => 'Akta Kelahiran',
+        'kk' => 'Kartu Keluarga',
+        'ijazah' => 'Ijazah',
+        'kt' => 'Surat Keterangan',
+        'lain' => 'Lain-lain',
+    ];
+
+    /**
+     * Dokumen yang wajib dilengkapi setiap siswa.
+     */
+    public const JENIS_WAJIB = ['akta_kelahiran', 'kk'];
+
+    protected $fillable = [
+        'siswa_id',
+        'jenis',
+        'nomor',
+        'tanggal_terbit',
+        'file_path',
+        'mime',
+        'ukuran',
+        'catatan',
+        'uploaded_by',
+        'is_verified',
+    ];
+
+    protected $casts = [
+        'tanggal_terbit' => 'date',
+        'is_verified' => 'boolean',
+        'ukuran' => 'integer',
+    ];
+
+    public $timestamps = true;
+
+    // Relations
+
+    public function siswa(): BelongsTo
+    {
+        return $this->belongsTo(Siswa::class, 'siswa_id');
+    }
+
+    public function uploader(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'uploaded_by');
+    }
+
+    // Accessors
+
+    public function getJenisLabelAttribute(): string
+    {
+        return self::JENIS[$this->jenis] ?? ucfirst(str_replace('_', ' ', (string) $this->jenis));
+    }
+
+    public function getStatusVerifikasiAttribute(): string
+    {
+        return $this->is_verified ? 'Sudah diverifikasi' : 'Belum diverifikasi';
+    }
+}

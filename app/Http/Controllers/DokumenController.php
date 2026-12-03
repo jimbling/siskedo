@@ -1,0 +1,44 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers;
+
+use App\Models\DokumenSiswa;
+use App\Models\Siswa;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+
+class DokumenController extends Controller
+{
+    /**
+     * Tampilkan foto profil siswa dari storage privat (akses terotorisasi).
+     */
+    public function foto(Request $request, Siswa $siswa): StreamedResponse
+    {
+        abort_unless($request->user() !== null, 403);
+
+        if (empty($siswa->foto_path) || ! Storage::disk('local')->exists($siswa->foto_path)) {
+            abort(404);
+        }
+
+        return Storage::disk('local')->response($siswa->foto_path);
+    }
+
+    /**
+     * Unduh dokumen siswa dari storage privat (akses terotorisasi).
+     */
+    public function download(Request $request, DokumenSiswa $dokumen): StreamedResponse
+    {
+        abort_unless($request->user() !== null, 403);
+
+        if (empty($dokumen->file_path) || ! Storage::disk('local')->exists($dokumen->file_path)) {
+            abort(404);
+        }
+
+        $namaAsli = $dokumen->jenis_label . '.' . pathinfo($dokumen->file_path, PATHINFO_EXTENSION);
+
+        return Storage::disk('local')->download($dokumen->file_path, $namaAsli);
+    }
+}
