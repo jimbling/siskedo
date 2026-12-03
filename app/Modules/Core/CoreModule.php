@@ -114,6 +114,25 @@ class CoreModule implements Module
                 ],
             ],
 
+            // Arsip Dokumen - root
+            [
+                'key' => 'arsip-dokumen',
+                'label' => 'Arsip Dokumen',
+                'icon' => 'folder',
+                'permission' => 'dokumen.view',
+                'sort' => 35,
+                'children' => [
+                    [
+                        'key' => 'arsip-dokumen.index',
+                        'label' => 'Daftar Arsip',
+                        'icon' => 'folder',
+                        'permission' => 'dokumen.view',
+                        'sort' => 10,
+                        'route' => 'arsip-dokumen.index',
+                    ],
+                ],
+            ],
+
             // Referensi - root
             [
                 'key' => 'referensi',
@@ -177,6 +196,9 @@ class CoreModule implements Module
             'audit.view',
             // New permission for menu management
             'menu.manage',
+
+            // Arsip Dokumen permission
+            'dokumen.view',
         ];
     }
 }

@@ -165,6 +165,11 @@ class Siswa extends Model
         );
     }
 
+    public function dokumenSiswa(): HasMany
+    {
+        return $this->hasMany(DokumenSiswa::class, 'siswa_id');
+    }
+
     // --- Scopes ---
 
     public function scopeAktif($query)

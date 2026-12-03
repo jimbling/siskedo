@@ -39,6 +39,35 @@
     </nav>
 </x-ui.page-header>
 
+<!-- ========================= PERINGATAN KELENGKAPAN DOKUMEN ========================= -->
+@if(!$aktaTerisi || !$kkTerisi)
+<x-ui.card>
+    <div class="flex gap-3 items-start">
+        <svg class="h-5 w-5 text-amber-500 shrink-0 mt-0.5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/>
+        </svg>
+        <div>
+            <p class="text-sm font-semibold text-ink-800 dark:text-ink-100">⚠️ Dokumen Wajib Belum Lengkap</p>
+            <p class="mt-1 text-xs text-ink-500 dark:text-ink-400">
+                Mohon lengkapi dokumen wajib berikut:
+                @if(!$aktaTerisi)
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300 text-xs font-medium">
+                        <svg class="h-3 w-3" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                        Akta Kelahiran
+                    </span>
+                @endif
+                @if(!$kkTerisi)
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300 text-xs font-medium">
+                        <svg class="h-3 w-3" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                        Kartu Keluarga
+                    </span>
+                @endif
+            </p>
+        </div>
+    </div>
+</x-ui.card>
+@endif
+
 <!-- ========================= SEKSI 1: IDENTITAS PRIBADI ========================= -->
 <x-ui.card>
     <label class="block text-sm font-medium text-ink-600 dark:text-ink-300 mb-3">Identitas Pribadi</label>
@@ -221,9 +250,79 @@
 <x-ui.card>
     <label class="block text-sm font-medium text-ink-600 dark:text-ink-300 mb-3">Dokumen Arsip</label>
 
-    <div class="text-sm text-ink-500 dark:text-ink-400">
-        <p>Arsip dokumen kependudukan akan tersedia melalui menu Arsip Dokumen (Fase C).</p>
-        <p class="mt-2">Foto profil dan dokumen lainnya tersimpan di storage privat, dapat diunduh melalui menu Arsip.</p>
+    {{-- Info kelengkapan --}}
+    <div class="flex items-center gap-2 text-xs text-ink-500 dark:text-ink-400 mb-3">
+        @if($dokumenTerisiCount >= $dokumenWajib)
+            <x-ui.badge color="green">✅ Dokumen Lengkap</x-ui.badge>
+        @else
+            <x-ui.badge color="amber">⚠️ Dokument Wajib Kurang: {{$dokumenTerisiCount}}/{{$dokumenWajib}} @if(!$aktaTerisi)Akta, @endif @if(!$kkTerisi)KK @endif</x-ui.badge>
+        @endif
+    </div>
+
+    <div class="space-y-3">
+        <div class="flex items-center justify-between gap-3">
+            <p class="text-xs text-ink-500 dark:text-ink-400">Kelola dokumen identitas siswa (Akta Kelahiran, KK, Ijazah, dll).</p>
+        </div>
+
+        @if($dokumens->isNotEmpty())
+            <div class="overflow-x-auto">
+                <table class="w-full min-w-[520px] text-left text-sm">
+                    <thead>
+                        <tr class="border-b border-ink-200 text-xs uppercase tracking-wide text-ink-500 dark:border-ink-700 dark:text-ink-400">
+                            <th class="py-2 pr-3">Siswa</th>
+                            <th class="py-2 pr-3">Jenis</th>
+                            <th class="py-2 pr-3">Nomor</th>
+                            <th class="py-2 pr-3">Tanggal Terbit</th>
+                            <th class="py-2 pr-3">Status</th>
+                            <th class="py-2 text-right">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach($dokumens as $dokumen)
+                            <tr class="border-b border-ink-100 last:border-0 dark:border-ink-800">
+                                <td class="py-2 pr-3">
+                                    <a href="{{ route('buku-induk.show', $dokumen->siswa) }}" class="font-medium hover:underline">{{ $dokumen->siswa?->nama_lengkap }}</a>
+                                    <div class="text-xs text-ink-400">NIPD: {{ $dokumen->siswa?->nipd ?: '—' }}</div>
+                                </td>
+                                <td class="py-2 pr-3 font-medium">{{ $dokumen->jenis_label }}</td>
+                                <td class="py-2 pr-3 text-xs text-ink-600 dark:text-ink-300">{{ $dokumen->nomor ?: '—' }}</td>
+                                <td class="py-2 pr-3 text-xs text-ink-600 dark:text-ink-300">{{ $dokumen->tanggal_terbit ? \Carbon\Carbon::parse($dokumen->tanggal_terbit)->format('d/m/Y') : '—' }}</td>
+                                <td class="py-2 pr-3">
+                                    @if($dokumen->is_verified)
+                                        <x-ui.badge color="green">Terverifikasi</x-ui.badge>
+                                    @else
+                                        <x-ui.badge color="amber">Belum diverifikasi</x-ui.badge>
+                                    @endif
+                                </td>
+                                <td class="py-2 text-right">
+                                    @if($dokumen->file_path)
+                                        <a href="{{ route('dokumen.download', $dokumen) }}"
+                                           class="rounded border border-ink-200 px-2 py-1 text-xs text-ink-600 hover:bg-ink-50 dark:border-ink-700 dark:text-ink-300 dark:hover:bg-ink-800">
+                                            Unduh
+                                        </a>
+                                    @else
+                                        <span class="text-xs text-ink-400">Tidak ada file</span>
+                                    @endif
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        @else
+            <div class="rounded-siskedo-md bg-ink-50 dark:bg-ink-800/50 p-4 text-center">
+                <p class="text-sm text-ink-500 dark:text-ink-400">Belum ada dokumen yang diunggah.</p>
+                <p class="mt-1 text-xs text-ink-400">Unggah dokumen dari modal di bawah.</p>
+            </div>
+        @endif
+
+        {{-- Form unggah dokumen --}}
+        <div class="pt-3">
+            <button type="button" wire:click="bukaModalDokumen"
+                    class="inline-flex items-center gap-2 rounded-siskedo-md border border-ink-600 px-3 py-2 text-xs font-medium text-ink-600 hover:bg-ink-50 dark:border-ink-700 dark:text-ink-300 dark:hover:bg-ink-800">
+                Unggah Dokumen
+            </button>
+        </div>
     </div>
 </x-ui.card>
 
@@ -234,5 +333,40 @@
        class="flex-1 rounded-siskedo-md border border-ink-200 px-4 py-2 text-xs font-medium text-ink-600 hover:bg-ink-50 dark:border-ink-700 dark:text-ink-300 dark:hover:bg-ink-800">
         Ubah Identitas (di /siswa)
     </a>
+
+    <button type="button" wire:click="bukaModalFoto"
+            class="inline-flex items-center gap-2 rounded-siskedo-md bg-brand-600 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-brand-700">
+        Unggah Foto
+    </button>
 </div>
+
+{{-- Modal unggah foto --}}
+@if($showFotoModal)
+<div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+    <div class="w-full max-w-md rounded-siskedo-lg bg-white p-5 shadow-xl dark:bg-ink-900">
+        <div class="flex items-center justify-between mb-4">
+            <h3 class="text-sm font-semibold text-ink-800 dark:text-ink-100">Unggah Foto Profil</h3>
+            <button type="button" wire:click="tutupModalFoto" class="text-ink-400 hover:text-ink-600">&times;</button>
+        </div>
+
+        @if($fotoUploaded)
+            <div class="rounded-siskedo-md bg-green-50 p-3 text-sm text-green-700 dark:bg-green-900/20 dark:text-green-300">
+                Foto berhasil diunggah. (Demo: penyimpanan file akan diaktifkan pada fase berikutnya.)
+            </div>
+        @else
+            <p class="text-xs text-ink-500 dark:text-ink-400 mb-4">Pilih foto profil siswa (JPG/PNG, maks 2MB). Foto akan disimpan di storage privat.</p>
+            <div class="border-2 border-dashed border-ink-200 dark:border-ink-700 rounded-siskedo-md p-6 text-center text-sm text-ink-400">
+                Area unggah foto (implementasi file upload di fase berikutnya)
+            </div>
+        @endif
+
+        <div class="mt-4 flex justify-end gap-2">
+            <button type="button" wire:click="tutupModalFoto" class="rounded-siskedo-md border border-ink-200 px-3 py-2 text-xs text-ink-600 hover:bg-ink-50 dark:border-ink-700 dark:text-ink-300 dark:hover:bg-ink-800">Tutup</button>
+            @if(!$fotoUploaded)
+                <button type="button" wire:click="uploadFoto" class="rounded-siskedo-md bg-brand-600 px-3 py-2 text-xs font-semibold text-white hover:bg-brand-700">Simpan</button>
+            @endif
+        </div>
+    </div>
+</div>
+@endif
 </div>

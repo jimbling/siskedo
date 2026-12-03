@@ -49,6 +49,11 @@ Route::middleware(['web', 'EnsureInstalled', 'auth'])->group(function () {
     Route::get('/buku-induk', App\Livewire\BukuInduk\BukuIndukIndex::class)->name('buku-induk.index');
     Route::get('/buku-induk/{siswa:uuid}', App\Livewire\BukuInduk\BukuIndukShow::class)->name('buku-induk.show');
 
+    // Arsip Dokumen (read-only)
+    Route::get('/arsip-dokumen', App\Livewire\ArsipDokumen::class)->name('arsip-dokumen.index');
+    Route::get('/dokumen/{dokumen}/download', [App\Http\Controllers\DokumenController::class, 'download'])->name('dokumen.download');
+    Route::get('/siswa/{siswa:uuid}/foto', [App\Http\Controllers\DokumenController::class, 'foto'])->name('siswa.foto');
+
     Route::post('/logout', [LogoutController::class, 'store'])->name('logout');
 });
 
