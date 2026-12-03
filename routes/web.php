@@ -45,6 +45,10 @@ Route::middleware(['web', 'EnsureInstalled', 'auth'])->group(function () {
 
     Route::get('/pengaturan/navigasi', App\Livewire\Settings\Navigation::class)->name('settings_navigasi');
 
+    // Rute Buku Induk
+    Route::get('/buku-induk', App\Livewire\BukuInduk\BukuIndukIndex::class)->name('buku-induk.index');
+    Route::get('/buku-induk/{siswa:uuid}', App\Livewire\BukuInduk\BukuIndukShow::class)->name('buku-induk.show');
+
     Route::post('/logout', [LogoutController::class, 'store'])->name('logout');
 });
 

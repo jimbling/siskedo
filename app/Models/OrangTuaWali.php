@@ -45,6 +45,18 @@ class OrangTuaWali extends Model
 
     public $timestamps = true;
 
+    /**
+     * Tampilkan NIK termasker: **********1234
+     */
+    public function nikMasked(): string
+    {
+        if (empty($this->nik)) {
+            return '-';
+        }
+
+        return str_repeat('*', max(0, strlen($this->nik) - 4)).substr($this->nik, -4);
+    }
+
     // Relations
     public function pendidikan(): BelongsTo
     {

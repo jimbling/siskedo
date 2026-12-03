@@ -69,16 +69,10 @@
                                 {{ $siswa->orangTuaWali->count() }} orang
                             </td>
                             <td class="py-2 text-right">
-                                <div class="flex items-center justify-end gap-1">
-                                    <a href="{{ route('siswa.edit', $siswa) }}"
-                                       class="rounded border border-ink-200 px-2 py-1 text-xs text-ink-600 hover:bg-ink-50 dark:border-ink-700 dark:text-ink-300 dark:hover:bg-ink-800">
-                                        Ubah
-                                    </a>
-                                    <a href="{{ route('siswa.edit', $siswa) }}"
-                                       class="rounded border border-brand-200 px-2 py-1 text-xs text-brand-700 hover:bg-brand-50 dark:border-brand-900 dark:text-brand-300 dark:hover:bg-brand-950/30">
-                                        Detail
-                                    </a>
-                                </div>
+                                <a href="{{ route('siswa.edit', $siswa) }}"
+                                   class="rounded border border-ink-200 px-2 py-1 text-xs text-ink-600 hover:bg-ink-50 dark:border-ink-700 dark:text-ink-300 dark:hover:bg-ink-800">
+                                    Ubah
+                                </a>
                             </td>
                         </tr>
                     @empty

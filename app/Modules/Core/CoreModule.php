@@ -69,6 +69,26 @@ class CoreModule implements Module
                 ],
             ],
 
+            // Buku Induk - root
+            [
+                'key' => 'buku-induk',
+                'label' => 'Buku Induk',
+                'icon' => 'book',
+                'permission' => 'siswa.view',
+                'sort' => 25,
+                'route' => 'buku-induk.index',
+                'children' => [
+                    [
+                        'key' => 'buku-induk.index',
+                        'label' => 'Daftar Buku Induk',
+                        'icon' => 'book',
+                        'permission' => 'siswa.view',
+                        'sort' => 10,
+                        'route' => 'buku-induk.index',
+                    ],
+                ],
+            ],
+
             // Bantuan - root
             [
                 'key' => 'bantuan',
