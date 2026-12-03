@@ -45,8 +45,7 @@ class BukuIndukIndex extends Component
     public function render(): View
     {
         $query = Siswa::query()
-            ->latest('nipd')
-            ->with(['agama']);
+            ->latest('nipd');
 
         if ($this->status !== 'semua') {
             $query->where('status', $this->status);

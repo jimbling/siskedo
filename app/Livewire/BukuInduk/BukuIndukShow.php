@@ -86,6 +86,8 @@ class BukuIndukShow extends Component
 
     public function uploadFoto(): void
     {
+        abort_unless(auth()->user()?->can('siswa.uploadFoto'), 403);
+
         $this->validate([
             'foto' => ['required', 'image', 'mimes:jpeg,jpg,png,webp', 'max:2048'],
         ], [
@@ -113,6 +115,8 @@ class BukuIndukShow extends Component
 
     public function hapusFoto(): void
     {
+        abort_unless(auth()->user()?->can('siswa.delete'), 403);
+
         $siswa = $this->siswa;
         abort_unless($siswa, 404);
 
@@ -149,6 +153,8 @@ class BukuIndukShow extends Component
 
     public function uploadDokumen(): void
     {
+        abort_unless(auth()->user()?->can('dokumen.upload'), 403);
+
         $this->validate([
             'fileDokumen' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:5120'],
             'jenisDokumen' => ['required', 'string', 'in:' . implode(',', array_keys(DokumenSiswa::JENIS))],
@@ -191,6 +197,8 @@ class BukuIndukShow extends Component
 
     public function hapusDokumen(string $dokumenId): void
     {
+        abort_unless(auth()->user()?->can('dokumen.delete'), 403);
+
         $siswa = $this->siswa;
         abort_unless($siswa, 404);
 

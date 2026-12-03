@@ -184,6 +184,8 @@ class CoreModule implements Module
             'siswa.create',
             'siswa.edit',
             'siswa.delete',
+            'siswa.uploadFoto',
+            'siswa.view.niik',
             'bantuan.view',
             'bantuan.verify',
             'referensi.manage',
@@ -200,6 +202,9 @@ class CoreModule implements Module
             // Arsip Dokumen permission
             'dokumen.view',
             'dokumen.verify',
+            'dokumen.upload',
+            'dokumen.download',
+            'dokumen.delete',
         ];
     }
 }

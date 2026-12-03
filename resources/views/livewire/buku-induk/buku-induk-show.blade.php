@@ -26,8 +26,10 @@
             <div class="font-medium">{{ $siswa->nisn ?: '—' }}</div>
             <div class="text-sm text-ink-600 dark:text-ink-300">NIPD</div>
             <div class="font-medium">{{ $siswa->nipd ?: '—' }}</div>
-            <div class="text-sm text-ink-600 dark:text-ink-300">NIK (termasker)</div>
-            <div class="font-medium text-ink-400">{{ $siswa->nikMasked() }}</div>
+            @can('siswa.view.niik')
+                <div class="text-sm text-ink-600 dark:text-ink-300">NIK (termasker)</div>
+                <div class="font-medium text-ink-400">{{ $siswa->nikMasked() }}</div>
+            @endcan
         </div>
     </div>
 

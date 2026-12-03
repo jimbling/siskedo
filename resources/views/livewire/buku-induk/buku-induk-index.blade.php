@@ -42,7 +42,6 @@
                         <th class="py-2 pr-3">Nama</th>
                         <th class="py-2 pr-3">NISN</th>
                         <th class="py-2 pr-3">NIPD</th>
-                        <th class="py-2 pr-3">Agama</th>
                         <th class="py-2 pr-3">Status</th>
                         <th class="py-2 text-right">Aksi</th>
                     </tr>
@@ -60,7 +59,6 @@
                             <td class="py-2 pr-3 text-xs text-ink-600 dark:text-ink-300">
                                 {{ $siswa->nipd ?: '—' }}
                             </td>
-                            <td class="py-2 pr-3 text-xs">{{ $siswa->agama?->label ?? '—' }}</td>
                             <td class="py-2 pr-3">
                                 @php
                                     $statusColor = match ($siswa->status) {
@@ -82,7 +80,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="py-10 text-center text-sm text-ink-500">
+                            <td colspan="5" class="py-10 text-center text-sm text-ink-500">
                                 Belum ada data siswa.
                                 <a href="{{ route('siswa.create') }}" class="font-medium text-brand-600 hover:underline">Tambah siswa pertama</a>.
                             </td>

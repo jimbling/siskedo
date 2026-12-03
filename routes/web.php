@@ -39,6 +39,7 @@ Route::middleware(['web', 'EnsureInstalled', 'auth'])->group(function () {
     Route::post('/siswa/{siswa}', App\Livewire\Siswa\SiswaForm::class)
         ->name('siswa.update');
     Route::delete('/siswa/{siswa}', function (\App\Models\Siswa $siswa) {
+        abort_unless(auth()->user()?->can('siswa.delete', $siswa), 403);
         $siswa->delete(); // soft delete
         return redirect()->route('siswa.index')->with('status', 'Siswa berhasil dihapus.');
     })->name('siswa.destroy');

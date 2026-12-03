@@ -8,6 +8,7 @@ use App\Models\DokumenSiswa;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\RateLimiter;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -65,6 +66,13 @@ class ArsipDokumen extends Component
         $user = Auth::user();
         abort_unless($user && $user->can('dokumen.verify'), 403);
 
+        $key = 'dokumen.verify:'.$user->id.':'.$dokumenId;
+        if (RateLimiter::tooManyAttempts($key, 10)) {
+            $seconds = RateLimiter::availableIn($key);
+            throw new \Exception("Terlalu banyak verifikasi. Coba lagi dalam {$seconds} detik.");
+        }
+        RateLimiter::hit($key);
+
         $dokumen = DokumenSiswa::findOrFail($dokumenId);
         $dokumen->update([
             'is_verified' => true,
@@ -79,6 +87,13 @@ class ArsipDokumen extends Component
     {
         $user = Auth::user();
         abort_unless($user && $user->can('dokumen.verify'), 403);
+
+        $key = 'dokumen.batalkan_verify:'.$user->id.':'.$dokumenId;
+        if (RateLimiter::tooManyAttempts($key, 10)) {
+            $seconds = RateLimiter::availableIn($key);
+            throw new \Exception("Terlalu banyak batal verifikasi. Coba lagi dalam {$seconds} detik.");
+        }
+        RateLimiter::hit($key);
 
         $dokumen = DokumenSiswa::findOrFail($dokumenId);
         $dokumen->update([
