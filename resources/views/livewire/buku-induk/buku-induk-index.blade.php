@@ -19,6 +19,22 @@
             </select>
         </div>
 
+        {{-- Pencarian nama / NISN / NIPD + Filter status --}}
+        <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center">
+            <input wire:model.live.debounce.300ms="q" type="search"
+                   placeholder="Cari nama, NISN, NIPD, alamat, HP..."
+                   class="w-full rounded-siskedo-md border border-ink-200 bg-white px-3 py-2 text-sm dark:border-ink-700 dark:bg-ink-900 sm:max-w-sm" />
+
+            <select wire:model.live="status"
+                    class="rounded-siskedo-md border border-ink-200 bg-white px-3 py-2 text-sm dark:border-ink-700 dark:bg-ink-900">
+                <option value="semua">Semua status</option>
+                <option value="aktif">Aktif</option>
+                <option value="lulus">Lulus</option>
+                <option value="pindah">Pindah</option>
+                <option value="keluar">Keluar</option>
+            </select>
+        </div>
+
         <div class="overflow-x-auto">
             <table class="w-full min-w-[720px] text-left text-sm">
                 <thead>
