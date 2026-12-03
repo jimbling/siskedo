@@ -57,6 +57,7 @@ Baca juga: `docs/SPESIFIKASI-FIELD.md` (acuan field F-PD & ekspor Dapodik). Jika
 - NIK, No. KK, No. rekening: enkripsi di database (atau masking di UI) + audit log akses
 - Dokumen arsip di storage privat, akses lewat controller berotorisasi/signed URL, validasi MIME & ukuran
 - Rate limit login, 2FA opsional, kebijakan password kuat
+- **Route key sensitif pakai UUID**: untuk entitas data siswa/dokumen/bantuan, jangan pakai ID integer di URL. Tambah kolom `uuid` (unique, indexed), generate di `creating`, backfill data lama via migrasi, dan set `getRouteKeyName()` mengembalikan `uuid`. UUID mencegah enumerasi; otorisasi Policy/RBAC tetap wajib.
 
 ## Hemat token
 - Kerjakan satu fase per sesi. Di akhir fase, tulis ringkasan ke `docs/PROGRESS.md` (selesai, keputusan, sisa)

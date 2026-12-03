@@ -321,3 +321,29 @@ bootstrap/app.php (registrasi middleware alias)
 ---
 
 *Selesai Fase 1b. Silakan coba instalasi dan login, beri masukan jika ada kesalahan UI/UX, lalu kita melangkah ke Fase 2.*
+
+---
+
+## Fase: Relayout Form Siswa + Data Orang Tua/Wali + UUID Route Key
+
+**Status: Selesai**
+
+### Selesai
+- Form tambah/ubah siswa di-relayout menjadi **6 seksi** memakai `<x-ui.card>`: Data Pribadi, Alamat & Kontak, Tempat Tinggal & Transportasi, Riwayat & Kesejahteraan, Data Ayah/Ibu/Wali, Pendaftaran & Bantuan.
+- Field baru ditambahkan: `no_registrasi_akta_lahir`, `nama_negara`, `lintang`, `bujur` (migrasi `2026_12_03_002316`).
+- Section **Data Ayah/Ibu/Wali**: 3 slot (ayah/ibu/wali), masing-masing nama, NIK, tahun lahir, pendidikan, pekerjaan, penghasilan, masih hidup, keterangan. Model `OrangTuaWali` memakai cast `nik => encrypted` + hash SHA-256 di `booted()`.
+- Validasi lengkap + ringkasan error di atas tombol aksi; tombol simpan punya spinner "Menyimpan..." dan `wire:loading` disable.
+- Toast Flux (`Flux::toast(text, heading, duration, variant)`) untuk sukses simpan/batal.
+- **UUID route key** untuk `siswa`: migrasi `2026_12_03_025815` (kolom `uuid` unique + backfill), `getRouteKeyName()` → `uuid`, generate di event `creating`. URL edit kini `/siswa/{uuid}/edit` (anti-enumerasi).
+- Tombol debug "Test Toast" dihapus dari index (penyebab `MethodNotFoundException`).
+
+### Keputusan
+- UUID sebagai route key (bukan slug) karena data siswa sensitif; integer `id` tetap PK/FK internal.
+- Pola UUID dicatat sebagai standar di `AGENTS.md` (bagian Privasi & keamanan) untuk modul berikutnya.
+- Grouping form memakai `x-ui.card` (Flux free tidak punya `flux:tabs`/accordion).
+
+### Sisa / Catatan
+- Terapkan pola UUID yang sama ke modul sensitif lain saat dibangun (dokumen arsip, rekening, mutasi, bantuan).
+- Integrasi field baru ke ekspor Excel/PDF Dapodik (`lintang`, `bujur`, `no_registrasi_akta_lahir`, data orang tua/wali) belum diverifikasi.
+- Belum ada test Pest khusus form/route-binding UUID; disarankan ditambah saat fase test.
+- Berkas debug ad-hoc di root (`check_*.php`, `test_*.py`) belum dibersihkan dari working tree (untracked, tidak ikut commit).
