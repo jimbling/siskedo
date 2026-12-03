@@ -44,12 +44,15 @@ class DokumenSiswa extends Model
         'catatan',
         'uploaded_by',
         'is_verified',
+        'verified_at',
+        'verified_by',
     ];
 
     protected $casts = [
         'tanggal_terbit' => 'date',
         'is_verified' => 'boolean',
         'ukuran' => 'integer',
+        'verified_at' => 'datetime',
     ];
 
     public $timestamps = true;
@@ -64,6 +67,11 @@ class DokumenSiswa extends Model
     public function uploader(): BelongsTo
     {
         return $this->belongsTo(User::class, 'uploaded_by');
+    }
+
+    public function verifier(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'verified_by');
     }
 
     // Accessors

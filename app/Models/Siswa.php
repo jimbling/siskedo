@@ -72,6 +72,7 @@ class Siswa extends Model
         'no_seri_ijazah',
         'status',
         'catatan',
+        'foto_path',
     ];
 
     protected $casts = [

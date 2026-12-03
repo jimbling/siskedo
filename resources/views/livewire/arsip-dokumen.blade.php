@@ -5,7 +5,11 @@
                 <svg class="h-3.5 w-3.5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
                 </svg>
-                Dokumen Terkunci (Hanya Bisa Lihat &amp; Unduh)
+                @can('dokumen.verify')
+                    Lihat, Unduh &amp; Verifikasi
+                @else
+                    Dokumen Terkunci (Hanya Lihat &amp; Unduh)
+                @endcan
             </span>
         </div>
     </x-ui.page-header>
@@ -62,14 +66,32 @@
                                 @endif
                             </td>
                             <td class="py-2 text-right">
-                                @if($dokumen->file_path)
-                                    <a href="{{ route('dokumen.download', $dokumen) }}"
-                                       class="rounded border border-ink-200 px-2 py-1 text-xs text-ink-600 hover:bg-ink-50 dark:border-ink-700 dark:text-ink-300 dark:hover:bg-ink-800">
-                                        Unduh
-                                    </a>
-                                @else
-                                    <span class="text-xs text-ink-400">Tidak ada file</span>
-                                @endif
+                                <div class="inline-flex items-center gap-1">
+                                    @if($dokumen->file_path)
+                                        <a href="{{ route('dokumen.download', $dokumen) }}"
+                                           class="rounded border border-ink-200 px-2 py-1 text-xs text-ink-600 hover:bg-ink-50 dark:border-ink-700 dark:text-ink-300 dark:hover:bg-ink-800">
+                                            Unduh
+                                        </a>
+                                    @else
+                                        <span class="text-xs text-ink-400">Tidak ada file</span>
+                                    @endif
+
+                                    @can('dokumen.verify')
+                                        @if($dokumen->is_verified)
+                                            <button type="button"
+                                                    wire:click="batalkanVerifikasi('{{ $dokumen->id }}')"
+                                                    class="rounded border border-ink-200 px-2 py-1 text-xs text-ink-600 hover:bg-ink-50 dark:border-ink-700 dark:text-ink-300 dark:hover:bg-ink-800">
+                                                Batalkan
+                                            </button>
+                                        @else
+                                            <button type="button"
+                                                    wire:click="verifikasi('{{ $dokumen->id }}')"
+                                                    class="rounded border border-green-200 px-2 py-1 text-xs text-green-700 hover:bg-green-50 dark:border-green-800 dark:text-green-300 dark:hover:bg-green-900/20">
+                                                Verifikasi
+                                            </button>
+                                        @endif
+                                    @endcan
+                                </div>
                             </td>
                         </tr>
                     @empty

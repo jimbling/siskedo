@@ -5,19 +5,28 @@ declare(strict_types=1);
 namespace App\Livewire;
 
 use App\Models\DokumenSiswa;
+use Flux\Flux;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
+use Livewire\WithPagination;
 
 class ArsipDokumen extends Component
 {
+    use WithPagination;
+
     public string $q = '';
     public string $jenis_filter = '';
     public bool $show_verified_only = false;
 
+    public function updatedQ(): void { $this->resetPage(); }
+    public function updatedJenisFilter(): void { $this->resetPage(); }
+    public function updatedShowVerifiedOnly(): void { $this->resetPage(); }
+
     public function render(): View
     {
         $query = DokumenSiswa::query()
-            ->with(['siswa' => fn($q) => $q->select('id', 'nama_lengkap', 'nipd')]);
+            ->with(['siswa' => fn($q) => $q->select('id', 'nama_lengkap', 'nipd', 'uuid')]);
 
         if (! empty($this->q)) {
             $query->whereHas('siswa', fn($q) =>
@@ -41,5 +50,35 @@ class ArsipDokumen extends Component
         return view('livewire.arsip-dokumen', [
             'dokumens' => $dokumens,
         ])->layout('layouts.app');
+    }
+
+    public function verifikasi(string $dokumenId): void
+    {
+        $user = Auth::user();
+        abort_unless($user && $user->can('dokumen.verify'), 403);
+
+        $dokumen = DokumenSiswa::findOrFail($dokumenId);
+        $dokumen->update([
+            'is_verified' => true,
+            'verified_at' => now(),
+            'verified_by' => $user->id,
+        ]);
+
+        Flux::toast(text: 'Dokumen ditandai terverifikasi.', variant: 'success', duration: 3000, position: 'bottom-end');
+    }
+
+    public function batalkanVerifikasi(string $dokumenId): void
+    {
+        $user = Auth::user();
+        abort_unless($user && $user->can('dokumen.verify'), 403);
+
+        $dokumen = DokumenSiswa::findOrFail($dokumenId);
+        $dokumen->update([
+            'is_verified' => false,
+            'verified_at' => null,
+            'verified_by' => null,
+        ]);
+
+        Flux::toast(text: 'Verifikasi dokumen dibatalkan.', variant: 'success', duration: 3000, position: 'bottom-end');
     }
 }

@@ -199,6 +199,7 @@ class CoreModule implements Module
 
             // Arsip Dokumen permission
             'dokumen.view',
+            'dokumen.verify',
         ];
     }
 }
