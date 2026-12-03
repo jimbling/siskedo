@@ -4,15 +4,12 @@ declare(strict_types=1);
 
 namespace App\Livewire\BukuInduk;
 
-use App\Models\Agama;
-use App\Models\Beasiswa;
 use App\Models\DokumenSiswa;
-use App\Models\OrangTuaWali;
-use App\Models\PengukuranPeriodik;
-use App\Models\Prestasi;
 use App\Models\Siswa;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Component;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\WithFileUploads;
 
 class BukuIndukShow extends Component
@@ -21,21 +18,16 @@ class BukuIndukShow extends Component
 
     public ?Siswa $siswa = null;
 
+    // Foto
     public bool $showFotoModal = false;
+    public ?TemporaryUploadedFile $foto = null;
 
-    public bool $fotoUploaded = false;
-
-    public bool $fotoUploadError = false;
-
-    public string $fileDokumen = '';
-
-    public string $jenisDokumen = '';
-
-    public string $nomorDokumen = '';
-
-    public string $tanggalDokumen = '';
-
+    // Dokumen
     public bool $showDokumenModal = false;
+    public ?TemporaryUploadedFile $fileDokumen = null;
+    public string $jenisDokumen = 'akta_kelahiran';
+    public string $nomorDokumen = '';
+    public string $tanggalDokumen = '';
 
     public function mount(?Siswa $siswa): void
     {
@@ -45,33 +37,23 @@ class BukuIndukShow extends Component
     public function render(): View
     {
         $siswa = $this->siswa;
-        if (! $siswa) {
-            return abort(404);
-        }
+        abort_unless($siswa, 404);
 
         $agama = $siswa->agama;
         $ortuWali = $siswa->orangTuaWali;
-        // Relasi sudah diurutkan terbaru (latest) di model, ambil yang pertama.
         $periodik = $siswa->pengukuranPeriodik->first();
         $prestasi = $siswa->prestasi->first();
         $beasiswa = $siswa->beasiswa->first();
 
-        // Dokumen wajib & sudah ada
-        $akta = $siswa->dokumenSiswa()->where('jenis', 'akta_kelahiran')->first();
-        $kk = $siswa->dokumenSiswa()->where('jenis', 'kk')->first();
+        $aktaTerisi = $siswa->dokumenSiswa()->where('jenis', 'akta_kelahiran')->exists();
+        $kkTerisi = $siswa->dokumenSiswa()->where('jenis', 'kk')->exists();
 
-        $aktaTerisi = ! empty($akta);
-        $kkTerisi = ! empty($kk);
-
-        // Dokumen dokumen: ambil yang belum diverifikasi / semua
         $dokumens = DokumenSiswa::where('siswa_id', $siswa->id)
             ->with('siswa')
             ->latest('created_at')
             ->get();
 
-        // Cek kelengkapan total per siswa
-        $dokumenTerisiCount = $siswa->dokumenSiswa()->whereNotNull('file_path')->count();
-        $dokumenWajib = 2; // akta + kk
+        $dokumenWajibTerisi = (int) $aktaTerisi + (int) $kkTerisi;
 
         return view('livewire.buku-induk.buku-induk-show', [
             'siswa' => $siswa,
@@ -80,71 +62,87 @@ class BukuIndukShow extends Component
             'periodik' => $periodik,
             'prestasi' => $prestasi,
             'beasiswa' => $beasiswa,
-            'akta' => $akta,
-            'kk' => $kk,
             'aktaTerisi' => $aktaTerisi,
             'kkTerisi' => $kkTerisi,
             'dokumens' => $dokumens,
-            'dokumenTerisiCount' => $dokumenTerisiCount,
-            'dokumenWajib' => $dokumenWajib,
-            'fotoUploaded' => $this->fotoUploaded,
-            'fotoUploadError' => $this->fotoUploadError,
+            'dokumenWajibTerisi' => $dokumenWajibTerisi,
+            'dokumenWajibTotal' => count(DokumenSiswa::JENIS_WAJIB),
         ])->layout('layouts.app');
     }
 
     public function bukaModalFoto(): void
     {
+        $this->resetValidation();
+        $this->foto = null;
         $this->showFotoModal = true;
-        $this->fotoUploaded = false;
-        $this->fotoUploadError = false;
     }
 
     public function tutupModalFoto(): void
     {
         $this->showFotoModal = false;
+        $this->foto = null;
+        $this->resetValidation();
     }
 
     public function uploadFoto(): void
     {
         $this->validate([
-            'foto' => ['required', 'image', 'mimes:jpeg,png,jpeg', 'max:2048'],
+            'foto' => ['required', 'image', 'mimes:jpeg,jpg,png,webp', 'max:2048'],
+        ], [
+            'foto.required' => 'Pilih foto terlebih dahulu.',
+            'foto.image' => 'File harus berupa gambar.',
+            'foto.mimes' => 'Format foto harus JPG, PNG, atau WebP.',
+            'foto.max' => 'Ukuran foto maksimal 2 MB.',
         ]);
 
-        try {
-            $siswa = $this->siswa;
-            $extension = $this->foto->extension();
-            $filename = 'foto/' . $siswa->uuid . '.' . $extension;
+        $siswa = $this->siswa;
+        abort_unless($siswa, 404);
 
-            // Simpan ke storage privat 'local' disk
-            $path = $this->foto->storeAs('private', $filename, 'local');
-
-            // Update kolom foto_path di tabel siswa
-            $siswa->foto_path = $path;
-            $siswa->save();
-
-            $this->fotoUploaded = true;
-            $this->fotoUploadError = false;
-        } catch (\Exception $e) {
-            $this->fotoUploadError = true;
+        if ($siswa->foto_path && Storage::disk('local')->exists($siswa->foto_path)) {
+            Storage::disk('local')->delete($siswa->foto_path);
         }
+
+        $ext = $this->foto->getClientOriginalExtension();
+        $path = $this->foto->storeAs('private/foto', $siswa->uuid . '.' . $ext, 'local');
+
+        $siswa->update(['foto_path' => $path]);
+
+        $this->tutupModalFoto();
+        session()->flash('status', 'Foto profil berhasil diperbarui.');
+    }
+
+    public function hapusFoto(): void
+    {
+        $siswa = $this->siswa;
+        abort_unless($siswa, 404);
+
+        if ($siswa->foto_path && Storage::disk('local')->exists($siswa->foto_path)) {
+            Storage::disk('local')->delete($siswa->foto_path);
+        }
+
+        $siswa->update(['foto_path' => null]);
+        $this->tutupModalFoto();
+        session()->flash('status', 'Foto profil dihapus.');
     }
 
     public function bukaModalDokumen(): void
     {
+        $this->resetValidation();
+        $this->resetDokumenForm();
         $this->showDokumenModal = true;
-        $this->resetInputFields();
     }
 
     public function tutupModalDokumen(): void
     {
         $this->showDokumenModal = false;
-        $this->resetInputFields();
+        $this->resetDokumenForm();
+        $this->resetValidation();
     }
 
-    private function resetInputFields(): void
+    private function resetDokumenForm(): void
     {
-        $this->fileDokumen = '';
-        $this->jenisDokumen = '';
+        $this->fileDokumen = null;
+        $this->jenisDokumen = 'akta_kelahiran';
         $this->nomorDokumen = '';
         $this->tanggalDokumen = '';
     }
@@ -152,58 +150,59 @@ class BukuIndukShow extends Component
     public function uploadDokumen(): void
     {
         $this->validate([
-            'fileDokumen' => ['required', 'file', 'mimes:pdf,doc,docx,jpeg,png,jpg', 'max:5120'],
-            'jenisDokumen' => ['required'],
+            'fileDokumen' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:5120'],
+            'jenisDokumen' => ['required', 'string', 'in:' . implode(',', array_keys(DokumenSiswa::JENIS))],
             'nomorDokumen' => ['nullable', 'string', 'max:100'],
             'tanggalDokumen' => ['nullable', 'date'],
+        ], [
+            'fileDokumen.required' => 'Pilih file dokumen.',
+            'fileDokumen.mimes' => 'Format dokumen harus PDF, JPG, PNG, atau WebP.',
+            'fileDokumen.max' => 'Ukuran dokumen maksimal 5 MB.',
+            'jenisDokumen.required' => 'Pilih jenis dokumen.',
+            'jenisDokumen.in' => 'Jenis dokumen tidak valid.',
         ]);
 
-        try {
-            $siswa = $this->siswa;
-            $extension = $this->fileDokumen->extension();
-            $filename = 'dokumen/' . $siswa->uuid . '/' . str_replace('_', '-', $this->jenisDokumen) . '.' . $extension;
+        $siswa = $this->siswa;
+        abort_unless($siswa, 404);
 
-            // Simpan ke storage privat 'local' disk
-            $path = $this->fileDokumen->storeAs('private', $filename, 'local');
+        $ext = $this->fileDokumen->getClientOriginalExtension();
+        $safeJenis = str_replace('_', '-', $this->jenisDokumen);
+        $path = $this->fileDokumen->storeAs(
+            'private/dokumen/' . $siswa->uuid,
+            $safeJenis . '-' . now()->format('YmdHis') . '.' . $ext,
+            'local'
+        );
 
-            // Buat entri DokumenSiswa dengan UUID (HasUuids)
-            $dokumen = new DokumenSiswa();
-            $dokumen->siswa_id = $siswa->id;
-            $dokumen->jenis = $this->jenisDokumen;
-            $dokumen->nomor = $this->nomorDokumen;
-            $dokumen->tanggal_terbit = $this->tanggalDokumen ? \Carbon\Carbon::parse($this->tanggalDokumen)->format('Y-m-d') : null;
-            $dokumen->file_path = $path;
-            $dokumen->mime = $this->fileDokumen->getMimeType();
-            $dokumen->ukuran = $this->fileDokumen->getSize();
-            $dokumen->is_verified = false; // default: belum diverifikasi admin
-            $dokumen->uploaded_by = null; // bisa diisi user auth jika perlu
-            $dokumen->save();
+        DokumenSiswa::create([
+            'siswa_id' => $siswa->id,
+            'jenis' => $this->jenisDokumen,
+            'nomor' => $this->nomorDokumen ?: null,
+            'tanggal_terbit' => $this->tanggalDokumen ?: null,
+            'file_path' => $path,
+            'mime' => $this->fileDokumen->getMimeType(),
+            'ukuran' => $this->fileDokumen->getSize(),
+            'is_verified' => false,
+            'uploaded_by' => auth()->id(),
+        ]);
 
-            $this->tutupModalDokumen();
-
-            // Flash info (Livewire redirect back, bisa pakai session)
-            session()->flash('status', 'Dokumen berhasil diunggah. Menunggu verifikasi admin.');
-        } catch (\Exception $e) {
-            // Log error untuk debugging
-            \Log::error('Gagal unggah dokumen: ' . $e->getMessage());
-            session()->flash('error', 'Gagal mengunggah dokumen. Silakan cek format file dan ukuran.');
-        }
+        $this->tutupModalDokumen();
+        session()->flash('status', 'Dokumen berhasil diunggah. Menunggu verifikasi admin.');
     }
 
-    public function hapusDokumen(DokumenSiswa $dokumen): void
+    public function hapusDokumen(string $dokumenId): void
     {
-        // Hanya boleh jika dokumen dimiliki siswa ini
-        abort_unless($dokumen->siswa_id === $this->siswa->id, 403);
+        $siswa = $this->siswa;
+        abort_unless($siswa, 404);
 
-        // Hapus file dari storage
-        if (! empty($dokumen->file_path) && Storage::disk('local')->exists($dokumen->file_path)) {
+        $dokumen = DokumenSiswa::where('id', $dokumenId)
+            ->where('siswa_id', $siswa->id)
+            ->firstOrFail();
+
+        if ($dokumen->file_path && Storage::disk('local')->exists($dokumen->file_path)) {
             Storage::disk('local')->delete($dokumen->file_path);
         }
 
-        // Hapus entri dari database
         $dokumen->delete();
-
-        // Flash info
         session()->flash('status', 'Dokumen berhasil dihapus.');
     }
 }

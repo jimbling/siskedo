@@ -7,7 +7,7 @@
         <div class="col-span-2 md:col-span-1">
             <div class="rounded-siskedo-md bg-ink-100 p-4 dark:bg-ink-900 text-center">
                 @if($siswa->foto_path)
-                    <img src="{{ asset('storage/' . $siswa->foto_path) }}"
+                    <img src="{{ route('siswa.foto', $siswa) }}"
                          alt="{{ $siswa->nama_lengkap }} profil"
                          class="h-32 w-32 rounded-full mx-auto my-2 object-cover">
                 @else
@@ -252,10 +252,16 @@
 
     {{-- Info kelengkapan --}}
     <div class="flex items-center gap-2 text-xs text-ink-500 dark:text-ink-400 mb-3">
-        @if($dokumenTerisiCount >= $dokumenWajib)
-            <x-ui.badge color="green">✅ Dokumen Lengkap</x-ui.badge>
+        @if($dokumenWajibTerisi >= $dokumenWajibTotal)
+            <x-ui.badge color="green">Dokumen Wajib Lengkap</x-ui.badge>
         @else
-            <x-ui.badge color="amber">⚠️ Dokument Wajib Kurang: {{$dokumenTerisiCount}}/{{$dokumenWajib}} @if(!$aktaTerisi)Akta, @endif @if(!$kkTerisi)KK @endif</x-ui.badge>
+            <x-ui.badge color="amber">Dokumen wajib: {{ $dokumenWajibTerisi }}/{{ $dokumenWajibTotal }}</x-ui.badge>
+            <span>
+                @if(!$aktaTerisi) Akta Kelahiran @endif
+                @if(!$aktaTerisi && !$kkTerisi) &middot; @endif
+                @if(!$kkTerisi) Kartu Keluarga @endif
+                belum diunggah.
+            </span>
         @endif
     </div>
 
@@ -295,14 +301,22 @@
                                     @endif
                                 </td>
                                 <td class="py-2 text-right">
-                                    @if($dokumen->file_path)
-                                        <a href="{{ route('dokumen.download', $dokumen) }}"
-                                           class="rounded border border-ink-200 px-2 py-1 text-xs text-ink-600 hover:bg-ink-50 dark:border-ink-700 dark:text-ink-300 dark:hover:bg-ink-800">
-                                            Unduh
-                                        </a>
-                                    @else
-                                        <span class="text-xs text-ink-400">Tidak ada file</span>
-                                    @endif
+                                    <div class="inline-flex items-center gap-1">
+                                        @if($dokumen->file_path)
+                                            <a href="{{ route('dokumen.download', $dokumen) }}"
+                                               class="rounded border border-ink-200 px-2 py-1 text-xs text-ink-600 hover:bg-ink-50 dark:border-ink-700 dark:text-ink-300 dark:hover:bg-ink-800">
+                                                Unduh
+                                            </a>
+                                        @else
+                                            <span class="text-xs text-ink-400">Tidak ada file</span>
+                                        @endif
+                                        <button type="button"
+                                                wire:click="hapusDokumen('{{ $dokumen->id }}')"
+                                                wire:confirm="Hapus dokumen ini? Tindakan ini tidak dapat dibatalkan."
+                                                class="rounded border border-red-200 px-2 py-1 text-xs text-red-600 hover:bg-red-50 dark:border-red-800 dark:text-red-400 dark:hover:bg-red-900/20">
+                                            Hapus
+                                        </button>
+                                    </div>
                                 </td>
                             </tr>
                         @endforeach
@@ -349,22 +363,95 @@
             <button type="button" wire:click="tutupModalFoto" class="text-ink-400 hover:text-ink-600">&times;</button>
         </div>
 
-        @if($fotoUploaded)
-            <div class="rounded-siskedo-md bg-green-50 p-3 text-sm text-green-700 dark:bg-green-900/20 dark:text-green-300">
-                Foto berhasil diunggah. (Demo: penyimpanan file akan diaktifkan pada fase berikutnya.)
-            </div>
-        @else
-            <p class="text-xs text-ink-500 dark:text-ink-400 mb-4">Pilih foto profil siswa (JPG/PNG, maks 2MB). Foto akan disimpan di storage privat.</p>
-            <div class="border-2 border-dashed border-ink-200 dark:border-ink-700 rounded-siskedo-md p-6 text-center text-sm text-ink-400">
-                Area unggah foto (implementasi file upload di fase berikutnya)
-            </div>
-        @endif
+        <p class="text-xs text-ink-500 dark:text-ink-400 mb-4">Pilih foto profil siswa (JPG/PNG/WebP, maks 2 MB). Foto disimpan di storage privat.</p>
+
+        <div class="flex items-center justify-center mb-4">
+            @if($foto)
+                <img src="{{ $foto->temporaryUrl() }}" alt="Pratinjau foto" class="h-32 w-32 rounded-full object-cover" />
+            @else
+                <div class="h-32 w-32 rounded-full bg-ink-100 dark:bg-ink-800 flex items-center justify-center text-xs text-ink-400">
+                    Belum ada foto
+                </div>
+            @endif
+        </div>
+
+        <label class="block">
+            <span class="sr-only">Pilih foto</span>
+            <input type="file" wire:model="foto" accept="image/jpeg,image/png,image/webp"
+                   class="block w-full text-xs text-ink-600 file:mr-3 file:rounded-siskedo-md file:border-0 file:bg-brand-50 file:px-3 file:py-2 file:text-xs file:font-medium file:text-brand-700 hover:file:bg-brand-100 dark:text-ink-300 dark:file:bg-brand-900/30 dark:file:text-brand-300" />
+        </label>
+        @error('foto') <span class="mt-1 block text-xs text-red-600">{{ $message }}</span> @enderror
+        <div wire:loading wire:target="foto" class="mt-1 text-xs text-ink-400">Mengunggah...</div>
 
         <div class="mt-4 flex justify-end gap-2">
-            <button type="button" wire:click="tutupModalFoto" class="rounded-siskedo-md border border-ink-200 px-3 py-2 text-xs text-ink-600 hover:bg-ink-50 dark:border-ink-700 dark:text-ink-300 dark:hover:bg-ink-800">Tutup</button>
-            @if(!$fotoUploaded)
-                <button type="button" wire:click="uploadFoto" class="rounded-siskedo-md bg-brand-600 px-3 py-2 text-xs font-semibold text-white hover:bg-brand-700">Simpan</button>
+            @if($siswa?->foto_path)
+                <button type="button" wire:click="hapusFoto" wire:confirm="Hapus foto profil siswa ini?"
+                        class="mr-auto rounded-siskedo-md border border-red-200 px-3 py-2 text-xs text-red-600 hover:bg-red-50 dark:border-red-800 dark:text-red-400 dark:hover:bg-red-900/20">
+                    Hapus Foto
+                </button>
             @endif
+            <button type="button" wire:click="tutupModalFoto" class="rounded-siskedo-md border border-ink-200 px-3 py-2 text-xs text-ink-600 hover:bg-ink-50 dark:border-ink-700 dark:text-ink-300 dark:hover:bg-ink-800">Batal</button>
+            <button type="button" wire:click="uploadFoto" wire:loading.attr="disabled" wire:target="uploadFoto"
+                    class="rounded-siskedo-md bg-brand-600 px-3 py-2 text-xs font-semibold text-white hover:bg-brand-700 disabled:opacity-50">
+                Simpan
+            </button>
+        </div>
+    </div>
+</div>
+@endif
+
+{{-- Modal unggah dokumen --}}
+@if($showDokumenModal)
+<div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+    <div class="w-full max-w-md rounded-siskedo-lg bg-white p-5 shadow-xl dark:bg-ink-900">
+        <div class="flex items-center justify-between mb-4">
+            <h3 class="text-sm font-semibold text-ink-800 dark:text-ink-100">Unggah Dokumen</h3>
+            <button type="button" wire:click="tutupModalDokumen" class="text-ink-400 hover:text-ink-600">&times;</button>
+        </div>
+
+        <div class="space-y-3">
+            <label class="block">
+                <span class="mb-1 block text-xs font-medium text-ink-600 dark:text-ink-300">Jenis Dokumen <span class="text-red-500">*</span></span>
+                <select wire:model="jenisDokumen"
+                        class="w-full rounded-siskedo-md border border-ink-200 bg-white px-3 py-2 text-sm dark:border-ink-700 dark:bg-ink-900">
+                    @foreach(\App\Models\DokumenSiswa::JENIS as $kode => $label)
+                        <option value="{{ $kode }}">{{ $label }}@if(in_array($kode, \App\Models\DokumenSiswa::JENIS_WAJIB, true)) (wajib)@endif</option>
+                    @endforeach
+                </select>
+                @error('jenisDokumen') <span class="mt-1 block text-xs text-red-600">{{ $message }}</span> @enderror
+            </label>
+
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <label class="block">
+                    <span class="mb-1 block text-xs font-medium text-ink-600 dark:text-ink-300">Nomor Dokumen</span>
+                    <input type="text" wire:model="nomorDokumen" placeholder="Opsional"
+                           class="w-full rounded-siskedo-md border border-ink-200 bg-white px-3 py-2 text-sm dark:border-ink-700 dark:bg-ink-900" />
+                    @error('nomorDokumen') <span class="mt-1 block text-xs text-red-600">{{ $message }}</span> @enderror
+                </label>
+                <label class="block">
+                    <span class="mb-1 block text-xs font-medium text-ink-600 dark:text-ink-300">Tanggal Terbit</span>
+                    <input type="date" wire:model="tanggalDokumen"
+                           class="w-full rounded-siskedo-md border border-ink-200 bg-white px-3 py-2 text-sm dark:border-ink-700 dark:bg-ink-900" />
+                    @error('tanggalDokumen') <span class="mt-1 block text-xs text-red-600">{{ $message }}</span> @enderror
+                </label>
+            </div>
+
+            <label class="block">
+                <span class="mb-1 block text-xs font-medium text-ink-600 dark:text-ink-300">File Dokumen <span class="text-red-500">*</span></span>
+                <input type="file" wire:model="fileDokumen" accept=".pdf,.jpg,.jpeg,.png,.webp"
+                       class="block w-full text-xs text-ink-600 file:mr-3 file:rounded-siskedo-md file:border-0 file:bg-brand-50 file:px-3 file:py-2 file:text-xs file:font-medium file:text-brand-700 hover:file:bg-brand-100 dark:text-ink-300 dark:file:bg-brand-900/30 dark:file:text-brand-300" />
+                <span class="mt-1 block text-xs text-ink-400">PDF/JPG/PNG/WebP, maks 5 MB.</span>
+                @error('fileDokumen') <span class="mt-1 block text-xs text-red-600">{{ $message }}</span> @enderror
+                <div wire:loading wire:target="fileDokumen" class="mt-1 text-xs text-ink-400">Mengunggah...</div>
+            </label>
+        </div>
+
+        <div class="mt-4 flex justify-end gap-2">
+            <button type="button" wire:click="tutupModalDokumen" class="rounded-siskedo-md border border-ink-200 px-3 py-2 text-xs text-ink-600 hover:bg-ink-50 dark:border-ink-700 dark:text-ink-300 dark:hover:bg-ink-800">Batal</button>
+            <button type="button" wire:click="uploadDokumen" wire:loading.attr="disabled" wire:target="uploadDokumen"
+                    class="rounded-siskedo-md bg-brand-600 px-3 py-2 text-xs font-semibold text-white hover:bg-brand-700 disabled:opacity-50">
+                Unggah
+            </button>
         </div>
     </div>
 </div>
