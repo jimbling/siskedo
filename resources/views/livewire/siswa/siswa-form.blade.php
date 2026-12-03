@@ -8,9 +8,6 @@
         <!-- ========================= SEKSI 1: DATA PRIBADI ========================= -->
         <x-ui.card>
             <label class="block text-sm font-medium text-ink-600 dark:text-ink-300 mb-3">Data Pribadi</label>
-            @if ($isEdit)
-                <input type="hidden" wire:model="siswa_id" value="{{ $siswa->id }}">
-            @endif
 
             <div class="grid gap-4 sm:grid-cols-2">
 

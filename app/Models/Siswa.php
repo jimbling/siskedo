@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Str;
 
 class Siswa extends Model
 {
@@ -93,10 +94,21 @@ class Siswa extends Model
     // --- Boot: hitung hash NIK & No KK untuk pencarian / cek duplikat ---
     protected static function booted(): void
     {
+        static::creating(function (self $model) {
+            if (empty($model->uuid)) {
+                $model->uuid = (string) Str::uuid();
+            }
+        });
+
         static::saving(function (self $model) {
             $model->nik_hash = ! empty($model->nik) ? hash('sha256', $model->nik) : null;
             $model->no_kk_hash = ! empty($model->no_kk) ? hash('sha256', $model->no_kk) : null;
         });
+    }
+
+    public function getRouteKeyName(): string
+    {
+        return 'uuid';
     }
 
     // --- Relations ---
