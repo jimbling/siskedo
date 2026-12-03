@@ -347,3 +347,33 @@ bootstrap/app.php (registrasi middleware alias)
 - Integrasi field baru ke ekspor Excel/PDF Dapodik (`lintang`, `bujur`, `no_registrasi_akta_lahir`, data orang tua/wali) belum diverifikasi.
 - Belum ada test Pest khusus form/route-binding UUID; disarankan ditambah saat fase test.
 - Berkas debug ad-hoc di root (`check_*.php`, `test_*.py`) belum dibersihkan dari working tree (untracked, tidak ikut commit).
+---
+
+## Fase A: Fondasi Modul Buku Induk (Menu Terpisah)
+
+**Status: Selesai**
+
+### Selesai
+- **Menu Buku Induk** ditambahkan di `CoreModule::menus()` (root menu sort 25, setelah Data Siswa) dan tersinkronkan ke database melalui `MenuSeeder`.
+- **Route baru**: `buku-induk.index` (`/buku-induk`) dan `buku-induk.show` (`/buku-induk/{siswa:uuid}`).
+- **Livewire Komponen**:
+  - `BukuIndukIndex` - daftar siswa dengan filter status/agama + pencarian Nama/NISN/NIPD, kolom: Nama, NISN/NIPD, Agama, Status, aksi "Lihat Buku Induk".
+  - `BukuIndukShow` - halaman detail profil satu siswa dengan seksi: Identitas Pribadi, Alamat & Kontak, Data Ayah/Ibu/Wali, Riwayat Rombel (placeholder), Riwayat Keaktifan, Kesehatan/Periodik, Prestasi, Beasiswa.
+- **Foto profil**: kolom `foto_path` ditambahkan ke tabel `siswa` (migrasi `2026_12_03_032404`).
+- **OrangTuaWali**: method `nikMasked()` untuk menampilkan NIK termasker (*****1234).
+- **SiswaIndex**: tombol "Detail" dihapus; hanya tombol "Ubah" (edit identitas) yang tetap.
+- **Trait `HasUuidRouteKey`** (`app/Models/Concerns/HasUuidRouteKey.php`) dibuat sebagai standar reusable; `Siswa` di-refactor memakainya.
+
+### Keputusan
+- Buku Induk sebagai menu terpisah (bukan aksi di dalam daftar Siswa) sesuai desain eksklusif SISKEDO.
+- UUID sebagai route key mencegah enumerasi ID integer di URL; otorisasi Policy/RBAC tetap wajib.
+- Foto_path menyimpan path relatif di storage privat; download melalui signed URL akan diimplementasikan di Fase C.
+- Modul Rombel/tahun ajaran/kelas dipisahkan (master data) - di Buku Induk hanya menampilkan placeholder hingga modul dibuat.
+
+### Sisa / Catatan (lanjut Fase B-D)
+- **Fase B**: Riwayat Rombel/Kelas & Riwayat Keaktifan (tabel histori, CRUD di detail Buku Induk).
+- **Fase C**: Arsip Dokumen kependudukan (Akta/KK) - menu terpisah "Arsip Dokumen", upload privat, integrasi di Buku IndukShow.
+- **Fase D**: Template cetak PDF Buku Induk (DomPDF/mPDF).
+- **Fase E**: Foto profil upload, timeline visual, indikator kelengkapan arsip.
+- Test Pest untuk form/route-binding UUID dan komponen Buku Induk (disarankan fase selanjutnya).
+- 16 file debug di root (`check_*.php`, `test_*.py`) tetap untracked, tidak ikut commit.
