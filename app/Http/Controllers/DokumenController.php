@@ -55,7 +55,9 @@ class DokumenController extends Controller
 
         $path = Storage::disk('local')->path($dokumen->file_path);
         $namaAsli = $dokumen->jenis_label . '.' . pathinfo($dokumen->file_path, PATHINFO_EXTENSION);
-        $mime = Storage::disk('local')->mime($dokumen->file_path) ?: 'application/octet-stream';
+        $mime = $dokumen->mime
+            ?: Storage::disk('local')->mimeType($dokumen->file_path)
+            ?: 'application/octet-stream';
 
         return response()->file($path, [
             'Content-Type' => $mime,
