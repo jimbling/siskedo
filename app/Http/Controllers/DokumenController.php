@@ -37,7 +37,13 @@ class DokumenController extends Controller
             abort(404);
         }
 
-        $namaAsli = $dokumen->jenis_label . '.' . pathinfo($dokumen->file_path, PATHINFO_EXTENSION);
+        $dokumen->loadMissing('siswa');
+        $rawName = (string) ($dokumen->siswa?->nama_lengkap ?? 'siswa');
+        // Buang karakter yang tidak aman untuk nama file, rapikan spasi.
+        $namaSiswa = trim(preg_replace('/[\\\\\\/:*?"<>|]+/', ' ', $rawName));
+        $namaSiswa = preg_replace('/\s+/', ' ', $namaSiswa) ?: 'siswa';
+        $ekstensi = pathinfo($dokumen->file_path, PATHINFO_EXTENSION);
+        $namaAsli = $dokumen->jenis_label.'_'.$namaSiswa.'.'.$ekstensi;
 
         return Storage::disk('local')->download($dokumen->file_path, $namaAsli);
     }
