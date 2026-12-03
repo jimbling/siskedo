@@ -1,3 +1,4 @@
+<div class="space-y-6">
 <x-ui.page-header title="Buku Induk" description="Daftar lengkap data peserta didik SD Negeri Kedungrejo.">
     <div class="flex items-center gap-2">
         <a href="{{ route('siswa.create') }}"
@@ -89,3 +90,4 @@
         {{ $siswas->links() }}
     </div>
 </x-ui.card>
+</div>

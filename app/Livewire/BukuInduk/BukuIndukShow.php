@@ -26,9 +26,10 @@ class BukuIndukShow extends Component
 
         $agama = $siswa->agama;
         $ortuWali = $siswa->orangTuaWali;
-        $periodik = $siswa->pengukuranPeriodik->latest()->first();
-        $prestasi = $siswa->prestasi->latest()->first();
-        $beasiswa = $siswa->beasiswa->latest()->first();
+        // Relasi sudah diurutkan terbaru (latest) di model, ambil yang pertama.
+        $periodik = $siswa->pengukuranPeriodik->first();
+        $prestasi = $siswa->prestasi->first();
+        $beasiswa = $siswa->beasiswa->first();
 
         return view('livewire.buku-induk.buku-induk-show', [
             'siswa' => $siswa,
