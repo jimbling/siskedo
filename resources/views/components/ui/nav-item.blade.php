@@ -50,7 +50,8 @@
             $dot = $cActive ? 'bg-brand-500' : 'bg-ink-300 dark:bg-ink-600';
             $badge = $cSoon ? $soonBadge : '';
 
-            $out .= '<a href="'.e($cSoon ? '#' : $cUrl).'"'.$disabled
+            $out .= '<a href="'.e($cSoon ? '#' : $cUrl).'"'
+                .($cSoon ? '' : ' wire:navigate').$disabled
                 .' class="group flex items-center gap-3 rounded-siskedo-md px-3 py-2 text-sm font-medium transition-colors '.$cState.'"'.$current.'>'
                 .'<span class="h-1.5 w-1.5 shrink-0 rounded-full '.$dot.'"></span>'
                 .'<span class="flex-1 truncate" x-show="!collapsed" x-cloak>'.e($child->label).'</span>'
@@ -81,6 +82,7 @@
 {{-- Branch B: leaf / child item (plain link) --}}
 @if (! ($hasChildren && $level === 1))
     <a href="{{ $isSoon ? '#' : $url }}"
+       @if (! $isSoon) wire:navigate @endif
        @if ($isSoon) aria-disabled="true" tabindex="-1" @endif
        {{ $attributes->merge(['class' => $base.' '.$state.' '.$padding]) }}
        @if ($active) aria-current="page" @endif>

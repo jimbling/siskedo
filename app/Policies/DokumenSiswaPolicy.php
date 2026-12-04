@@ -16,8 +16,7 @@ class DokumenSiswaPolicy
 
     public function verify(User $user, DokumenSiswa $dokumen): bool
     {
-        return $user->hasPermissionTo('dokumen.verify')
-            && $user->canVerifyDokumen($dokumen->siswa);
+        return $user->hasPermissionTo('dokumen.verify');
     }
 
     public function download(User $user, DokumenSiswa $dokumen): bool

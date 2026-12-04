@@ -136,6 +136,23 @@ class Siswa extends Model
         return $this->hasMany(PengukuranPeriodik::class, 'siswa_id')->latest('tanggal_periode');
     }
 
+    /**
+     * Riwayat kesehatan terakhir (satu record terbaru saja).
+     */
+    public function kesehatanTerakhir(): HasOne
+    {
+        return $this->hasOne(PengukuranPeriodik::class, 'siswa_id')->latestOfMany();
+    }
+
+    /**
+     * Semua riwayat kesehatan siswa (termasuk lama yang belum punya semester/tahun).
+     */
+    public function riwayatKesehatan()
+    {
+        return $this->hasMany(PengukuranPeriodik::class, 'siswa_id')
+            ->latest('tanggal_periode');
+    }
+
     public function prestasi(): HasMany
     {
         return $this->hasMany(Prestasi::class, 'siswa_id')->latest('tahun');

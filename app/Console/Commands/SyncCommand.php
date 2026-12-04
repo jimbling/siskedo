@@ -45,6 +45,13 @@ class SyncCommand extends Command
         $stats = $menuSync->sync($menuDefs);
         $this->line("  - Menu: {$stats['created']} dibuat, {$stats['updated']} diperbarui.");
 
+        // 3. Pastikan Super Admin mendapat semua permission modul.
+        $superAdmin = \Spatie\Permission\Models\Role::where('name', 'Super Admin')->first();
+        if ($superAdmin) {
+            $superAdmin->syncPermissions($perms);
+            $this->line('  - Permission Super Admin disinkronkan.');
+        }
+
         $this->info('Sinkronisasi selesai.');
 
         return self::SUCCESS;

@@ -25,7 +25,7 @@ Baca juga: `docs/SPESIFIKASI-FIELD.md` (acuan field F-PD & ekspor Dapodik). Jika
 - Semua warna, font, radius, bayangan, dan jarak didefinisikan sebagai design token (CSS variables + konfigurasi Tailwind) di satu tempat, supaya identitas visual bisa diubah tanpa menyentuh halaman
 - Identitas: warna dan logo SDN Kedungrejo (tanyakan ke pemilik jika belum ada), tipografi khas, tema terang dan gelap, responsif HP/tablet
 - Larang tampilan generik: jangan biarkan hasil default starter kit. Rancang layout dashboard, kartu statistik, profil siswa, dan timeline dengan karakter sendiri
-- Interaktif dan informatif: dashboard dengan grafik, pencarian global (Cmd/Ctrl+K), filter tersimpan, empty state yang informatif, skeleton loading, toast, konfirmasi aksi berisiko, indikator kelengkapan data siswa
+- Interaktif dan informatif: dashboard dengan grafik, pencarian global (Cmd/Ctrl+K), filter tersimpan, empty state yang informatif, skeleton loading, toast, konfirmasi aksi berisiko **wajib pakai `<flux:modal>` (Flux gratis)**, indikator kelengkapan data siswa
 - Aksesibel: kontras cukup, navigasi keyboard, label form jelas
 
 ## Pustaka komponen internal (dibangun lebih dulu, dipakai semua modul)

@@ -32,6 +32,17 @@ Route::middleware(['web', 'guest'])->group(function () {
 Route::middleware(['web', 'EnsureInstalled', 'auth'])->group(function () {
     Route::get('/dashboard', Dashboard::class)->name('dashboard');
 
+    // Rute Pengelolaan Akun (hanya untuk administrator/Super Admin)
+    Route::middleware('can:users.manage')->group(function () {
+        Route::get('/pengaturan/akun', App\Livewire\Auth\AccountSettings::class)->name('settings.account');
+    });
+
+    // Rute Lupa Kata Sandi (bisa diakses semua user terlogin)
+    Route::get('/pengaturan/lupa-password', App\Livewire\Auth\ForgotPassword::class)->name('settings.forgot-password');
+
+    // Rute Reset Kata Sandi (dengan token)
+    Route::get('/reset-password/{token}/{email}', App\Livewire\Auth\ResetPassword::class)->name('password.reset');
+
     // Rute CRUD Siswa (Fase 3)
     Route::get('/siswa', App\Livewire\Siswa\SiswaIndex::class)->name('siswa.index');
     Route::get('/siswa/create', App\Livewire\Siswa\SiswaForm::class)->name('siswa.create');
@@ -55,6 +66,32 @@ Route::middleware(['web', 'EnsureInstalled', 'auth'])->group(function () {
     Route::get('/dokumen/{dokumen}/download', [App\Http\Controllers\DokumenController::class, 'download'])->name('dokumen.download');
     Route::get('/dokumen/{dokumen}/preview', [App\Http\Controllers\DokumenController::class, 'preview'])->name('dokumen.preview');
     Route::get('/siswa/{siswa:uuid}/foto', [App\Http\Controllers\DokumenController::class, 'foto'])->name('siswa.foto');
+
+    // Avatar Profil Pengguna
+    Route::middleware('auth')->group(function () {
+        Route::get('/pengguna/{user:uuid}/avatar', [App\Http\Controllers\UserAvatarController::class, 'show'])
+            ->name('user.avatar.show');
+
+        Route::post('/pengguna/{user:uuid}/avatar', [App\Http\Controllers\UserAvatarController::class, 'store'])
+            ->name('user.avatar.store');
+
+        Route::delete('/pengguna/{user:uuid}/avatar', [App\Http\Controllers\UserAvatarController::class, 'destroy'])
+            ->name('user.avatar.destroy');
+    });
+
+    // Rute Referensi (Admin Manajemen)
+    Route::middleware('can:referensi.manage')->group(function () {
+        Route::get('/referensi/akademik', App\Livewire\Referensi\Akademik::class)->name('referensi.akademik');
+        Route::get('/referensi/agama', App\Livewire\Referensi\ReferensiTable::class)->name('referensi.agama');
+        Route::get('/referensi/pendidikan', App\Livewire\Referensi\ReferensiTable::class)->name('referensi.pendidikan');
+        Route::get('/referensi/pekerjaan', App\Livewire\Referensi\ReferensiTable::class)->name('referensi.pekerjaan');
+        Route::get('/referensi/penghasilan', App\Livewire\Referensi\ReferensiTable::class)->name('referensi.penghasilan');
+        Route::get('/referensi/kebutuhan_khusus', App\Livewire\Referensi\ReferensiTable::class)->name('referensi.kebutuhan_khusus');
+        Route::get('/referensi/tempat_tinggal', App\Livewire\Referensi\ReferensiTable::class)->name('referensi.tempat_tinggal');
+        Route::get('/referensi/moda_transportasi', App\Livewire\Referensi\ReferensiTable::class)->name('referensi.moda_transportasi');
+        Route::get('/referensi/alasan_layak_pip', App\Livewire\Referensi\ReferensiTable::class)->name('referensi.alasan_layak_pip');
+        Route::get('/referensi/program_bantuan', App\Livewire\Referensi\ReferensiTable::class)->name('referensi.program_bantuan');
+    });
 
     Route::post('/logout', [LogoutController::class, 'store'])->name('logout');
 });

@@ -21,12 +21,17 @@ class PengukuranPeriodik extends Model
         'berat_badan',
         'lingkar_kepala',
         'catatan',
+        'semester',
+        'tahun_ajaran',
+        'tahun_ajaran_id',
+        'created_by',
     ];
 
     protected $casts = [
         'tinggi_badan' => 'float',
         'berat_badan' => 'float',
         'lingkar_kepala' => 'float',
+        'tanggal_periode' => 'date',
     ];
 
     public $timestamps = true;
@@ -34,5 +39,15 @@ class PengukuranPeriodik extends Model
     public function siswa(): BelongsTo
     {
         return $this->belongsTo(Siswa::class, 'siswa_id');
+    }
+
+    public function tahunAjaran(): BelongsTo
+    {
+        return $this->belongsTo(TahunAjaran::class, 'tahun_ajaran_id');
+    }
+
+    public function pencatat(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
     }
 }

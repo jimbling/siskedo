@@ -6,6 +6,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Str;
 use Spatie\Permission\Traits\HasRoles;
 
 class User extends Authenticatable
@@ -22,6 +23,11 @@ class User extends Authenticatable
         'name',
         'email',
         'password',
+        'uuid',
+        'avatar_path',
+        'nomor_telepon',
+        'jabatan',
+        'alamat',
     ];
 
     /**
@@ -44,6 +50,41 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'last_login_at' => 'datetime',
         ];
+    }
+
+    /**
+     * URL avatar (disajikan lewat controller berotorisasi).
+     */
+    public function getAvatarUrlAttribute(): ?string
+    {
+        if (! $this->avatar_path) {
+            return null;
+        }
+
+        $version = $this->updated_at?->timestamp ?? time();
+
+        return route('user.avatar.show', $this) . '?v=' . $version;
+    }
+
+    /**
+     * Inisialisasi UUID otomatis saat creating
+     */
+    protected static function booted(): void
+    {
+        static::creating(function ($user) {
+            if (empty($user->uuid)) {
+                $user->uuid = (string) Str::uuid();
+            }
+        });
+    }
+
+    /**
+     * Get the route key name for model binding
+     */
+    public function getRouteKeyName(): string
+    {
+        return 'uuid';
     }
 }

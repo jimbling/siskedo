@@ -43,6 +43,13 @@ class Login extends Component
 
         RateLimiter::clear($key);
         session()->regenerate();
+
+        // Catat waktu login terakhir
+        $user = Auth::user();
+        if ($user && method_exists($user, 'forceFill')) {
+            $user->forceFill(['last_login_at' => now()])->save();
+        }
+
         $this->redirectIntended(route('dashboard'), navigate: true);
     }
 

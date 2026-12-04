@@ -52,14 +52,6 @@ class CoreModule implements Module
                         'route' => 'siswa.index',
                     ],
                     [
-                        'key' => 'siswa.create',
-                        'label' => 'Tambah Siswa',
-                        'icon' => 'users',
-                        'permission' => 'siswa.create',
-                        'sort' => 20,
-                        'route' => 'siswa.create',
-                    ],
-                    [
                         'key' => 'siswa.import',
                         'label' => 'Impor Dapodik',
                         'icon' => 'download',
@@ -142,10 +134,84 @@ class CoreModule implements Module
                 'sort' => 40,
                 'children' => [
                     [
+                        'key' => 'referensi.akademik',
+                        'label' => 'Akademik',
+                        'icon' => 'graduation-cap',
+                        'route' => 'referensi.akademik',
+                        'permission' => 'tahun_ajaran.manage',
+                        'sort' => 10,
+                    ],
+                    [
                         'key' => 'referensi.agama',
                         'label' => 'Agama',
-                        'sort' => 10,
-                        // Sub-sub menu omitted for 2-level limit; can add if needed
+                        'icon' => 'pray',
+                        'route' => 'referensi.agama',
+                        'permission' => 'referensi.manage',
+                        'sort' => 20,
+                    ],
+                    [
+                        'key' => 'referensi.pendidikan',
+                        'label' => 'Pendidikan',
+                        'icon' => 'graduation-cap',
+                        'route' => 'referensi.pendidikan',
+                        'permission' => 'referensi.manage',
+                        'sort' => 30,
+                    ],
+                    [
+                        'key' => 'referensi.pekerjaan',
+                        'label' => 'Pekerjaan',
+                        'icon' => 'briefcase',
+                        'route' => 'referensi.pekerjaan',
+                        'permission' => 'referensi.manage',
+                        'sort' => 40,
+                    ],
+                    [
+                        'key' => 'referensi.penghasilan',
+                        'label' => 'Penghasilan',
+                        'icon' => 'wallet',
+                        'route' => 'referensi.penghasilan',
+                        'permission' => 'referensi.manage',
+                        'sort' => 50,
+                    ],
+                    [
+                        'key' => 'referensi.kebutuhan_khusus',
+                        'label' => 'Kebutuhan Khusus',
+                        'icon' => 'heart',
+                        'route' => 'referensi.kebutuhan_khusus',
+                        'permission' => 'referensi.manage',
+                        'sort' => 60,
+                    ],
+                    [
+                        'key' => 'referensi.tempat_tinggal',
+                        'label' => 'Tempat Tinggal',
+                        'icon' => 'home',
+                        'route' => 'referensi.tempat_tinggal',
+                        'permission' => 'referensi.manage',
+                        'sort' => 70,
+                    ],
+                    [
+                        'key' => 'referensi.moda_transportasi',
+                        'label' => 'Moda Transportasi',
+                        'icon' => 'car',
+                        'route' => 'referensi.moda_transportasi',
+                        'permission' => 'referensi.manage',
+                        'sort' => 80,
+                    ],
+                    [
+                        'key' => 'referensi.alasan_layak_pip',
+                        'label' => 'Alasan Layak PIP',
+                        'icon' => 'clipboard-document',
+                        'route' => 'referensi.alasan_layak_pip',
+                        'permission' => 'referensi.manage',
+                        'sort' => 90,
+                    ],
+                    [
+                        'key' => 'referensi.program_bantuan',
+                        'label' => 'Program Bantuan',
+                        'icon' => 'gift',
+                        'route' => 'referensi.program_bantuan',
+                        'permission' => 'referensi.manage',
+                        'sort' => 100,
                     ],
                 ],
             ],
@@ -165,6 +231,14 @@ class CoreModule implements Module
                         'route' => 'settings.navigation',
                         'permission' => 'menu.manage',
                         'sort' => 10,
+                    ],
+                    [
+                        'key' => 'pengaturan.akun',
+                        'label' => 'Akun Saya',
+                        'icon' => 'users',
+                        'route' => 'settings.account',
+                        'permission' => 'users.manage',
+                        'sort' => 20,
                     ],
                 ],
             ],
@@ -199,12 +273,51 @@ class CoreModule implements Module
             // New permission for menu management
             'menu.manage',
 
+            // Manajemen akun
+            'users.manage',
+
             // Arsip Dokumen permission
             'dokumen.view',
             'dokumen.verify',
             'dokumen.upload',
             'dokumen.download',
             'dokumen.delete',
+
+            // Riwayat Kesehatan siswa
+            'kesehatan.manage',
+
+            // Manajemen Tahun Ajaran
+            'tahun_ajaran.manage',
+
+            // Manajemen Referensi umum
+            'referensi.manage',
+
+            // Manajemen Referensi Agama
+            'agama.manage',
+
+            // Manajemen Referensi Pendidikan
+            'pendidikan.manage',
+
+            // Manajemen Referensi Pekerjaan
+            'pekerjaan.manage',
+
+            // Manajemen Referensi Penghasilan
+            'penghasilan.manage',
+
+            // Manajemen Referensi Kebutuhan Khusus
+            'kebutuhan_khusus.manage',
+
+            // Manajemen Referensi Tempat Tinggal
+            'tempat_tinggal.manage',
+
+            // Manajemen Referensi Moda Transportasi
+            'moda_transportasi.manage',
+
+            // Manajemen Referensi Alasan Layak PIP
+            'alasan_layak_pip.manage',
+
+            // Manajemen Referensi Program Bantuan
+            'program_bantuan.manage',
         ];
     }
 }

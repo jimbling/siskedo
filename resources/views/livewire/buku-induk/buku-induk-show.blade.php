@@ -200,26 +200,157 @@
     </div>
 </x-ui.card>
 
-<!-- ========================= SEKSI 6: KESEHATAN / PRESTASI / BEASISWAH ========================= -->
-<x-ui.card class="grid grid-cols-1 md:grid-cols-2 gap-4">
-    {{-- Kesehatan/Periodik --}}
-    <div>
-        <label class="block text-xs text-ink-500 dark:text-ink-400 mb-1">Periodik Terakhir</label>
-        @if($periodik)
-            <div class="p-3 rounded-siskedo-md bg-ink-50 dark:bg-ink-800">
-                <div class="text-sm font-medium text-ink-800 dark:text-ink-100">Tanggal Ukur</div>
-                <div class="font-medium">{{ \Carbon\Carbon::parse($periodik->tanggal_periode)->format('d F Y') }}</div>
-                <div class="text-sm text-ink-500 dark:text-ink-400 mt-1">Tinggi Badan</div>
-                <div class="font-medium">{{ $periodik->tinggi_badan ?: '—' }} cm</div>
-                <div class="text-sm text-ink-500 dark:text-ink-400">Berat Badan</div>
-                <div class="font-medium">{{ $periodik->berat_badan ?: '—' }} kg</div>
-            </div>
-        @else
-            <div class="py-3 text-center text-sm text-ink-500 dark:text-ink-400">Belum ada data periodik.</div>
-        @endif
+<!-- ========================= SEKSI 6: RIWAYAT KESEHATAN ========================= -->
+<x-ui.card>
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-4">
+        <div>
+            <label class="block text-sm font-medium text-ink-600 dark:text-ink-300">Riwayat Kesehatan</label>
+            <p class="text-xs text-ink-500 dark:text-ink-400">Pemantauan tinggi badan, berat badan, dan lingkar kepala per semester.</p>
+        </div>
+        @can('kesehatan.manage')
+            <button type="button" wire:click="bukaModalKesehatan"
+                class="inline-flex items-center gap-2 rounded-siskedo-md bg-brand-600 px-3 py-2 text-xs font-semibold text-white hover:bg-brand-700">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+                Tambah Pemeriksaan
+            </button>
+        @endcan
     </div>
 
-    {{-- Prestasi --}}
+    @php
+        $trendBadge = function ($label, $delta, $unit) {
+            $color = match ($label) {
+                'Naik' => 'green',
+                'Turun' => 'red',
+                'Stagnan' => 'amber',
+                default => 'zinc',
+            };
+            $text = $label;
+            if ($delta !== null && $label !== '-') {
+                $sign = $delta > 0 ? '+' : '';
+                $text .= ' (' . $sign . number_format($delta, 1) . ' ' . $unit . ')';
+            }
+            return [$color, $text];
+        };
+        [$tbColor, $tbText] = $trendBadge($kesehatanStats['tinggi_label'], $kesehatanStats['tinggi_delta'], 'cm');
+        [$bbColor, $bbText] = $trendBadge($kesehatanStats['berat_label'], $kesehatanStats['berat_delta'], 'kg');
+        [$lkColor, $lkText] = $trendBadge($kesehatanStats['lingkar_label'], $kesehatanStats['lingkar_delta'], 'cm');
+    @endphp
+
+    {{-- Ringkasan & Tren --}}
+    <div class="grid grid-cols-2 gap-3 md:grid-cols-4 mb-4">
+        <div class="rounded-siskedo-md bg-ink-50 p-3 dark:bg-ink-800/60">
+            <div class="text-xs text-ink-500 dark:text-ink-400">Total Pemeriksaan</div>
+            <div class="mt-1 text-xl font-semibold text-ink-900 dark:text-white">{{ $kesehatanStats['total_pemeriksaan'] }}</div>
+        </div>
+        <div class="rounded-siskedo-md bg-ink-50 p-3 dark:bg-ink-800/60">
+            <div class="text-xs text-ink-500 dark:text-ink-400">Tren Tinggi Badan</div>
+            <div class="mt-1"><x-ui.badge :color="$tbColor">{{ $tbText }}</x-ui.badge></div>
+        </div>
+        <div class="rounded-siskedo-md bg-ink-50 p-3 dark:bg-ink-800/60">
+            <div class="text-xs text-ink-500 dark:text-ink-400">Tren Berat Badan</div>
+            <div class="mt-1"><x-ui.badge :color="$bbColor">{{ $bbText }}</x-ui.badge></div>
+        </div>
+        <div class="rounded-siskedo-md bg-ink-50 p-3 dark:bg-ink-800/60">
+            <div class="text-xs text-ink-500 dark:text-ink-400">Tren Lingkar Kepala</div>
+            <div class="mt-1"><x-ui.badge :color="$lkColor">{{ $lkText }}</x-ui.badge></div>
+        </div>
+    </div>
+
+    {{-- Grafik sederhana (SVG inline, tanpa lib eksternal) --}}
+    @if($kesehatanKronologis->count() >= 2)
+        @php
+            $chartW = 600; $chartH = 160; $pad = 24;
+            $points = function ($key) use ($kesehatanKronologis, $chartW, $chartH, $pad) {
+                $vals = $kesehatanKronologis->pluck($key)->filter(fn($v) => $v !== null)->values();
+                if ($vals->isEmpty()) return '';
+                $min = $vals->min(); $max = $vals->max();
+                if ($max == $min) { $min -= 1; $max += 1; }
+                $n = max($kesehatanKronologis->count() - 1, 1);
+                $pts = [];
+                foreach ($kesehatanKronologis->values() as $i => $r) {
+                    $v = $r->{$key};
+                    if ($v === null) continue;
+                    $x = $pad + ($i / $n) * ($chartW - 2 * $pad);
+                    $y = $chartH - $pad - (($v - $min) / ($max - $min)) * ($chartH - 2 * $pad);
+                    $pts[] = round($x,1) . ',' . round($y,1);
+                }
+                return implode(' ', $pts);
+            };
+            $tbPts = $points('tinggi_badan');
+            $bbPts = $points('berat_badan');
+            $lkPts = $points('lingkar_kepala');
+        @endphp
+        <div class="mb-4 rounded-siskedo-md border border-ink-200 p-3 dark:border-ink-700">
+            <div class="mb-2 flex flex-wrap gap-4 text-xs text-ink-600 dark:text-ink-300">
+                <span class="inline-flex items-center gap-1"><span class="inline-block h-2 w-4 rounded bg-brand-500"></span>Tinggi (cm)</span>
+                <span class="inline-flex items-center gap-1"><span class="inline-block h-2 w-4 rounded bg-sky-500"></span>Berat (kg)</span>
+                <span class="inline-flex items-center gap-1"><span class="inline-block h-2 w-4 rounded bg-amber-500"></span>Lingkar Kepala (cm)</span>
+            </div>
+            <svg viewBox="0 0 {{ $chartW }} {{ $chartH }}" class="w-full h-40">
+                <line x1="{{ $pad }}" y1="{{ $pad }}" x2="{{ $pad }}" y2="{{ $chartH-$pad }}" stroke="currentColor" class="text-ink-200 dark:text-ink-700" stroke-width="1"/>
+                <line x1="{{ $pad }}" y1="{{ $chartH-$pad }}" x2="{{ $chartW-$pad }}" y2="{{ $chartH-$pad }}" stroke="currentColor" class="text-ink-200 dark:text-ink-700" stroke-width="1"/>
+                @if($tbPts)<polyline fill="none" stroke="#22c55e" stroke-width="2.5" points="{{ $tbPts }}"/>@endif
+                @if($bbPts)<polyline fill="none" stroke="#0ea5e9" stroke-width="2.5" points="{{ $bbPts }}"/>@endif
+                @if($lkPts)<polyline fill="none" stroke="#f59e0b" stroke-width="2.5" points="{{ $lkPts }}"/>@endif
+            </svg>
+            <div class="flex justify-between text-[11px] text-ink-400 px-1">
+                <span>{{ $kesehatanKronologis->first()?->tanggal_periode?->format('d/m/Y') }}</span>
+                <span>{{ $kesehatanKronologis->last()?->tanggal_periode?->format('d/m/Y') }}</span>
+            </div>
+        </div>
+    @endif
+
+    {{-- Tabel riwayat --}}
+    @if($riwayatKesehatan->isNotEmpty())
+        <div class="overflow-x-auto">
+            <table class="w-full min-w-[720px] text-left text-sm">
+                <thead>
+                    <tr class="border-b border-ink-200 text-xs uppercase tracking-wide text-ink-500 dark:border-ink-700 dark:text-ink-400">
+                        <th class="py-2 pr-3">Semester</th>
+                        <th class="py-2 pr-3">Tahun Ajaran</th>
+                        <th class="py-2 pr-3">Tanggal</th>
+                        <th class="py-2 pr-3">Tinggi (cm)</th>
+                        <th class="py-2 pr-3">Berat (kg)</th>
+                        <th class="py-2 pr-3">L. Kepala (cm)</th>
+                        <th class="py-2 pr-3">Catatan</th>
+                        @can('kesehatan.manage')<th class="py-2 text-right">Aksi</th>@endcan
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach($riwayatKesehatan as $row)
+                        <tr class="border-b border-ink-100 last:border-0 dark:border-ink-800">
+                            <td class="py-2 pr-3 font-medium">{{ $row->semester ?: '—' }}</td>
+                            <td class="py-2 pr-3">{{ $row->tahunAjaran?->tahun_ajaran ?? ($row->tahun_ajaran ?: '—') }}</td>
+                            <td class="py-2 pr-3">{{ $row->tanggal_periode ? \Carbon\Carbon::parse($row->tanggal_periode)->format('d/m/Y') : '—' }}</td>
+                            <td class="py-2 pr-3">{{ $row->tinggi_badan !== null ? number_format($row->tinggi_badan, 1) : '—' }}</td>
+                            <td class="py-2 pr-3">{{ $row->berat_badan !== null ? number_format($row->berat_badan, 1) : '—' }}</td>
+                            <td class="py-2 pr-3">{{ $row->lingkar_kepala !== null ? number_format($row->lingkar_kepala, 1) : '—' }}</td>
+                            <td class="py-2 pr-3 text-xs text-ink-500 dark:text-ink-400 max-w-[180px] truncate" title="{{ $row->catatan }}">{{ $row->catatan ?: '—' }}</td>
+                            @can('kesehatan.manage')
+                                <td class="py-2 text-right">
+                                    <div class="inline-flex items-center gap-1">
+                                        <button type="button" wire:click="editKesehatan({{ $row->id }})"
+                                            class="rounded border border-ink-200 px-2 py-1 text-xs text-ink-600 hover:bg-ink-50 dark:border-ink-700 dark:text-ink-300 dark:hover:bg-ink-800">Edit</button>
+                                        <button type="button" wire:click="hapusKesehatan({{ $row->id }})"
+                                            class="rounded border border-red-200 px-2 py-1 text-xs text-red-600 hover:bg-red-50 dark:border-red-800 dark:text-red-400 dark:hover:bg-red-900/20">Hapus</button>
+                                    </div>
+                                </td>
+                            @endcan
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+    @else
+        <div class="rounded-siskedo-md bg-ink-50 dark:bg-ink-800/50 p-6 text-center">
+            <p class="text-sm text-ink-500 dark:text-ink-400">Belum ada riwayat kesehatan.</p>
+            <p class="mt-1 text-xs text-ink-400">Tambahkan pemeriksaan pertama untuk mulai memantau perkembangan fisik siswa.</p>
+        </div>
+    @endif
+</x-ui.card>
+
+<!-- ========================= SEKSI 6B: PRESTASI & BEASISWA ========================= -->
+<x-ui.card class="grid grid-cols-1 md:grid-cols-2 gap-4">
     <div>
         <label class="block text-xs text-ink-500 dark:text-ink-400 mb-1">Prestasi Terakhir</label>
         @if($prestasi)
@@ -232,8 +363,6 @@
             <div class="py-3 text-center text-sm text-ink-500 dark:text-ink-400">Belum ada data prestasi.</div>
         @endif
     </div>
-
-    {{-- Beasiswa --}}
     <div>
         <label class="block text-xs text-ink-500 dark:text-ink-400 mb-1">Beasiswa</label>
         @if($beasiswa)
@@ -458,4 +587,104 @@
     </div>
 </div>
 @endif
+
+{{-- Modal riwayat kesehatan --}}
+@if($showKesehatanModal)
+<div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+    <div class="w-full max-w-lg rounded-siskedo-lg bg-white p-5 shadow-xl dark:bg-ink-900">
+        <div class="flex items-center justify-between mb-4">
+            <h3 class="text-sm font-semibold text-ink-800 dark:text-ink-100">
+                {{ $editingKesehatanId ? 'Edit Riwayat Kesehatan' : 'Tambah Riwayat Kesehatan' }}
+            </h3>
+            <button type="button" wire:click="tutupModalKesehatan" class="text-ink-400 hover:text-ink-600">&times;</button>
+        </div>
+
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <label class="block">
+                <span class="mb-1 block text-xs font-medium text-ink-600 dark:text-ink-300">Semester <span class="text-red-500">*</span></span>
+                <select wire:model="kesehatanSemester"
+                    class="w-full rounded-siskedo-md border border-ink-200 bg-white px-3 py-2 text-sm dark:border-ink-700 dark:bg-ink-900">
+                    <option value="">Pilih semester</option>
+                    <option value="Ganjil">Ganjil</option>
+                    <option value="Genap">Genap</option>
+                </select>
+                @error('kesehatanSemester') <span class="mt-1 block text-xs text-red-600">{{ $message }}</span> @enderror
+            </label>
+
+            <label class="block">
+                <span class="mb-1 block text-xs font-medium text-ink-600 dark:text-ink-300">Tahun Ajaran <span class="text-red-500">*</span></span>
+                <select wire:model="kesehatanTahunAjaranId"
+                    class="w-full rounded-siskedo-md border border-ink-200 bg-white px-3 py-2 text-sm dark:border-ink-700 dark:bg-ink-900">
+                    <option value="">Pilih tahun ajaran</option>
+                    @foreach($tahunAjaran as $ta)
+                        <option value="{{ $ta->id }}">{{ $ta->tahun_ajaran }}{{ $ta->aktif ? ' (Aktif)' : '' }}</option>
+                    @endforeach
+                </select>
+                @error('kesehatanTahunAjaranId') <span class="mt-1 block text-xs text-red-600">{{ $message }}</span> @enderror
+            </label>
+
+            <label class="block sm:col-span-2">
+                <span class="mb-1 block text-xs font-medium text-ink-600 dark:text-ink-300">Tanggal Pemeriksaan <span class="text-red-500">*</span></span>
+                <input type="date" wire:model="kesehatanTanggal"
+                    class="w-full rounded-siskedo-md border border-ink-200 bg-white px-3 py-2 text-sm dark:border-ink-700 dark:bg-ink-900" />
+                @error('kesehatanTanggal') <span class="mt-1 block text-xs text-red-600">{{ $message }}</span> @enderror
+            </label>
+
+            <label class="block">
+                <span class="mb-1 block text-xs font-medium text-ink-600 dark:text-ink-300">Tinggi Badan (cm)</span>
+                <input type="number" step="0.1" min="50" max="250" wire:model="kesehatanTinggi" placeholder="Opsional"
+                    class="w-full rounded-siskedo-md border border-ink-200 bg-white px-3 py-2 text-sm dark:border-ink-700 dark:bg-ink-900" />
+                @error('kesehatanTinggi') <span class="mt-1 block text-xs text-red-600">{{ $message }}</span> @enderror
+            </label>
+
+            <label class="block">
+                <span class="mb-1 block text-xs font-medium text-ink-600 dark:text-ink-300">Berat Badan (kg)</span>
+                <input type="number" step="0.1" min="20" max="150" wire:model="kesehatanBerat" placeholder="Opsional"
+                    class="w-full rounded-siskedo-md border border-ink-200 bg-white px-3 py-2 text-sm dark:border-ink-700 dark:bg-ink-900" />
+                @error('kesehatanBerat') <span class="mt-1 block text-xs text-red-600">{{ $message }}</span> @enderror
+            </label>
+
+            <label class="block sm:col-span-2">
+                <span class="mb-1 block text-xs font-medium text-ink-600 dark:text-ink-300">Lingkar Kepala (cm)</span>
+                <input type="number" step="0.1" min="40" max="60" wire:model="kesehatanLingkar" placeholder="Opsional"
+                    class="w-full rounded-siskedo-md border border-ink-200 bg-white px-3 py-2 text-sm dark:border-ink-700 dark:bg-ink-900" />
+                @error('kesehatanLingkar') <span class="mt-1 block text-xs text-red-600">{{ $message }}</span> @enderror
+            </label>
+
+            <label class="block sm:col-span-2">
+                <span class="mb-1 block text-xs font-medium text-ink-600 dark:text-ink-300">Catatan</span>
+                <textarea wire:model="kesehatanCatatan" rows="2" placeholder="Catatan gizi, alergi, atau kondisi khusus (opsional)"
+                    class="w-full rounded-siskedo-md border border-ink-200 bg-white px-3 py-2 text-sm dark:border-ink-700 dark:bg-ink-900"></textarea>
+                @error('kesehatanCatatan') <span class="mt-1 block text-xs text-red-600">{{ $message }}</span> @enderror
+            </label>
+        </div>
+
+        <p class="mt-3 text-xs text-ink-400">Minimal isi salah satu dari tinggi, berat, atau lingkar kepala. Data dapat diperbaiki kapan saja.</p>
+
+        <div class="mt-4 flex justify-end gap-2">
+            <button type="button" wire:click="tutupModalKesehatan"
+                class="rounded-siskedo-md border border-ink-200 px-3 py-2 text-xs text-ink-600 hover:bg-ink-50 dark:border-ink-700 dark:text-ink-300 dark:hover:bg-ink-800">Batal</button>
+            <button type="button" wire:click="simpanKesehatan" wire:loading.attr="disabled" wire:target="simpanKesehatan"
+                class="rounded-siskedo-md bg-brand-600 px-3 py-2 text-xs font-semibold text-white hover:bg-brand-700 disabled:opacity-50">
+                {{ $editingKesehatanId ? 'Perbarui' : 'Simpan' }}
+            </button>
+        </div>
+    </div>
+</div>
+@endif
+
+{{-- Modal Hapus Konfirmasi Kesehatan --}}
+<flux:modal name="hapus-kesehatan">
+    <div>
+        <flux:heading size="lg">Konfirmasi Hapus</flux:heading>
+        <flux:text class="mt-2">Yakin ingin menghapus riwayat kesehatan ini? Tindakan ini tidak dapat dibatalkan.</flux:text>
+        <div class="flex gap-2">
+            <flux:modal.close>
+                <flux:button variant="ghost">Batal</flux:button>
+            </flux:modal.close>
+            <flux:button type="button" wire:click="hapusKesehatanConfirmed" variant="danger">Hapus</flux:button>
+        </div>
+    </div>
+</flux:modal>
+
 </div>

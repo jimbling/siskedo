@@ -158,6 +158,23 @@
 
     @endauth
 
+
+    <!-- Livewire navigate progress bar (NProgress bawaan, warna disesuaikan SISKEDO) -->
+    <style>
+        :root {
+            --livewire-progress-bar-color: var(--color-brand-500, #22c55e);
+        }
+
+        #nprogress .bar {
+            background: var(--livewire-progress-bar-color) !important;
+            height: 3px !important;
+        }
+
+        #nprogress .peg {
+            box-shadow: 0 0 10px var(--livewire-progress-bar-color), 0 0 5px var(--livewire-progress-bar-color) !important;
+        }
+    </style>
+
     @livewireScripts
     @fluxScripts
 
@@ -167,3 +184,5 @@
 
 </body>
 </html>
+
+

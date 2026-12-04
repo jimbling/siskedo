@@ -17,6 +17,7 @@
 
 <a
     href="{{ $soon ? '#' : $href }}"
+    wire:navigate
     @if ($soon) aria-disabled="true" tabindex="-1" @endif
     {{ $attributes->merge(['class' => "{$base} {$state}"]) }}
 >

@@ -18,6 +18,7 @@ class DatabaseSeeder extends Seeder
             RolePermissionSeeder::class,
             SimpleMenuSeeder::class,
             ReferenceSeeder::class,
+            AkademikSeeder::class,
         ]);
     }
 }
