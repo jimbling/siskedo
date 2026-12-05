@@ -768,3 +768,36 @@ Aturan:
 - Perlu uji ulang end-to-end di staging/produksi (email sama, 5 kali gagal → locked → tunggu 60 detik → aktif).
 - Opsional: pertimbangkan menambah lapisan throttle global per IP (lintas email) untuk mencegah enumerasi email massal.
 - Reset untuk testing: `php artisan cache:clear` atau `RateLimiter::clear('login:email|ip')`.
+
+---
+
+## Fase: Halaman Arsip Dokumen (split-screen) + modal unggah & konfirmasi hapus
+
+**Tanggal:** 2026-12-05  
+**Commit:** `8d34cbf` (pushed ke `main`)
+
+### Selesai
+- `app/Livewire/ArsipDokumen.php` dirombak ke layout split-screen:
+  - Kiri: daftar siswa (foto inisial, nama, NISN, progress bar dokumen wajib, status Lengkap/Belum Lengkap) + pencarian & filter status.
+  - Kanan: ringkasan progres + checklist dokumen wajib (Akta Kelahiran, Kartu Keluarga) dengan aksi per item.
+  - `mount()` menginisialisasi state; `updatedPencarian/updatedStatusFilter()` mereset seleksi & pagination; `pilihSiswa()` reset state upload.
+  - Statistik: Total Peserta Didik / Dokumen Lengkap / Perlu Dilengkapi (menghitung berbasis kehadiran kedua dokumen wajib).
+- Upload dokumen via modal Flux (`unggah-dokumen`) dengan field jenis (terkunci ke siswa terpilih), nama tampilan opsional, file (pdf/jpg/jpeg/png/webp, maks 5MB), catatan.
+  - Simpan ke disk `local` path `private/dokumen/{uuid}.{ext}`, record `DokumenSiswa` (`is_verified=false`). Rate-limited per user.
+- Verifikasi / batalkan verifikasi toggle per dokumen (rate-limited), update `is_verified` + `verified_at`.
+- Hapus dokumen memakai `<flux:modal name="hapus-dokumen">` (konfirmasi aksi berisiko, sesuai aturan harness) + `hapusDokumenConfirmed()`; file fisik dihapus lalu record dihapus.
+- Aksi per baris: Lihat (eye, route `dokumen.show`), Verifikasi/Batal (check-circle), Unduh (download, route `dokumen.download`), Hapus (trash) — hanya muncul saat siswa terpilih.
+- `resources/views/components/ui/stat-card.blade.php`: tambah ikon `user-group`, `document`, `exclamation` (inline SVG, konsisten dengan icon pack existing).
+- Route halaman tetap `/arsip-dokumen` (nama `arsip-dokumen`). Link "Buka Buku Induk" ke `/buku-induk/{siswa:uuid}`.
+
+### Keputusan
+- Hapus link "Lengkapi" per-item; satu tombol "Lengkapi Dokumen" di panel kanan yang membuka modal unggah (konteks siswa terpilih).
+- Upload tidak menandai terverifikasi otomatis (`is_verified=false`); verifikasi adalah aksi eksplisit terpisah.
+- Konfirmasi hapus wajib via `<flux:modal>` (bukan `confirm()` browser) sesuai AGENTS.md.
+- Icon pack tetap custom inline SVG di Blade (bukan Heroicons/external icon set).
+
+### Sisa / Catatan
+- Perlu uji manual end-to-end: pilih siswa → unggah (akta/KK) → verifikasi → unduh → pratinjau → hapus; cek status "Lengkap" berubah.
+- Belum ada otorisasi Policy eksplisit di komponen (`ArsipDokumen` hanya gated `auth` via route); pertimbangkan gate `kelola-dokumen`/`verifikasi-dokumen` saat RBAC per-peran diaktifkan.
+- File debug ad-hoc di root repo sudah dibersihkan dari working tree (tidak ikut commit). `docs/import-errors-*.csv` masih untracked (artefak lokal).
+- `DokumenSiswa.jenis` masih string bebas (belum enum/tabel referensi); saat modul dokumen diperluas, pertimbangkan normalisasi.
