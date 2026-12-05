@@ -30,13 +30,13 @@
              role="alert" aria-live="assertive">
             <div class="flex items-start gap-2.5">
                 <svg class="mt-0.5 h-5 w-5 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                    <rect x="3" y="11" width="18" height="10" rx="2"/>
-                    <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                    <circle class="opacity-50" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
+                    <path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 0 1 8-8v3a5 5 0 0 0-5 5H4z"></path>
                 </svg>
                 <div class="space-y-1">
-                    <p class="text-sm font-semibold">Terlalu banyak percobaan login</p>
+                    <p class="text-sm font-medium">Akun terkunci sementara</p>
                     <p class="text-xs">
-                        Demi keamanan, form dikunci sementara setelah {{ $maxAttempts }} percobaan gagal.
+                        Demi keamanan, form dikunci sementara setelah {{ $maxAttempts }} percobaan login gagal.
                     </p>
                     <p class="text-xs font-medium">
                         Coba lagi dalam <span class="tabular-nums">{{ $lockoutText ?? 'sebentar' }}</span>.
@@ -46,7 +46,7 @@
         </div>
     @endif
 
-    {{-- Error lain (email tidak terdaftar / password salah) - hanya saat tidak terkunci --}}
+    {{-- Error lain (email tidak terdaftar / password salah) --}}
     @if ($errors->any() && ! $isLocked)
         <div class="mt-6">
             <x-ui.alert type="error">
@@ -59,7 +59,22 @@
         </div>
     @endif
 
+    {{-- Ringkasan percobaan & kebijakan login --}}
+    <div class="mt-4 text-center text-sm text-ink-500 dark:text-ink-400">
+        {{-- Menampilkan nomor percobaan saat belum terkunci --}}
+        @if (! $isLocked && $attemptsRemaining < self::MAX_ATTEMPTS)
+            <p role="status" aria-live="polite">
+                Percobaan ke-{{ $nextAttemptNumber }} dari {{ self::MAX_ATTEMPTS }}.
+            </p>
+        @endif
+
+        {{-- Kebijakan keamanan (lihat di bawah form) --}}
+        {{-- Tidak perlu menampilkan di sini jika sudah ada di bawah --}}
+    </div>
+
     <form wire:submit="login" class="mt-6 space-y-4">
+        {{-- Indikator loading: input & tombol disable selama proses --}}
+        {{-- Input email --}}
         <div>
             <label class="mb-1 block text-sm font-medium text-ink-700 dark:text-ink-200" for="email">Email</label>
             <input id="email" type="email" name="email" wire:model="email" autocomplete="email" required
@@ -68,6 +83,7 @@
                 placeholder="nama@sekolah.id" wire:loading.attr="disabled" wire:target="login" />
         </div>
 
+        {{-- Input password --}}
         <div>
             <label class="mb-1 block text-sm font-medium text-ink-700 dark:text-ink-200" for="password">Kata Sandi</label>
             <input id="password" type="password" name="password" wire:model="password" autocomplete="current-password" required
@@ -76,6 +92,7 @@
                 placeholder="••••••••" wire:loading.attr="disabled" wire:target="login" />
         </div>
 
+        {{-- Checkbox remember --}}
         <label class="flex cursor-pointer items-center gap-2 text-sm text-ink-600 dark:text-ink-300">
             <input type="checkbox" name="remember" wire:model="remember"
                 @if ($isLocked) disabled @endif
@@ -84,11 +101,12 @@
             Ingat saya
         </label>
 
-        {{-- Tombol submit: tampil loading, dan disabled saat terkunci --}}
+        {{-- Tombol submit dengan indikator loading & disabled saat terkunci --}}
         <button type="submit"
                 wire:loading.attr="disabled" wire:target="login"
                 @if ($isLocked) disabled @endif
                 class="inline-flex w-full items-center justify-center gap-2 rounded-siskedo-md bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-80 dark:focus-visible:ring-offset-ink-900">
+            {{-- Saat login sedang berjalan: tampil spinner + teks proses --}}
             <span wire:loading.remove wire:target="login">
                 @if ($isLocked) Terkunci @else Masuk @endif
             </span>
@@ -101,26 +119,27 @@
             </span>
         </button>
 
-        {{-- Sisa percobaan: tampil jelas saat belum terkunci --}}
-        @if (! $isLocked && $attemptsRemaining < $maxAttempts)
-            <p class="text-center text-xs font-medium text-amber-600 dark:text-amber-400" role="status" aria-live="polite">
-                Sisa percobaan: <span class="tabular-nums">{{ $attemptsRemaining }}</span> dari {{ $maxAttempts }}.
-            </p>
-        @endif
-
-        {{-- Informasi kebijakan percobaan login --}}
-        <p class="text-center text-xs text-ink-500 dark:text-ink-400">
-            Untuk keamanan, maksimal {{ $maxAttempts }} percobaan login. Setelah gagal {{ $maxAttempts }} kali,
-            form dikunci sementara.
-        </p>
-
-        {{-- Pesan proses saat verifikasi berjalan --}}
+        {{-- Pesan status below form saat verifikasi berjalan --}}
         <p wire:loading wire:target="login" class="text-center text-xs text-ink-500 dark:text-ink-400" role="status" aria-live="polite">
             Sedang memverifikasi akun Anda, mohon tunggu.
         </p>
+
+        {{-- Sisa percobaan: muncul jelas saat belum terkunci --}}
+        @if (! $isLocked && $attemptsRemaining < self::MAX_ATTEMPTS)
+            <p class="text-center text-xs font-medium text-amber-600 dark:text-amber-400 mt-2"
+                 role="status" aria-live="polite">
+                Sisa percobaan: <span class="tabular-nums">{{ $attemptsRemaining }}</span> dari {{ self::MAX_ATTEMPTS }}.
+            </p>
+        @endif
     </form>
 
+    {{-- Informasi kebijakan login di bawah form --}}
     <p class="mt-6 text-xs text-ink-500 dark:text-ink-400">
+        Untuk keamanan, {{ self::MAX_ATTEMPTS }} percobaan login gagal berturut-turut akan mengunci akun sementara. <span class="font-medium" id="lockout-countdown-mobile">{{ $lockoutText ?? '60 detik' }}</span> menunggu sebelum coba lagi.
+    </p>
+
+    {{-- Informasi akun --}}
+    <p class="mt-2 text-xs text-ink-500 dark:text-ink-400">
         Akun hanya dapat dibuat oleh Super Admin melalui halaman installer.
     </p>
 </div>

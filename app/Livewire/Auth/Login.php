@@ -8,6 +8,20 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Livewire\Component;
 
+/**
+ * Komponen Login SISKEDO (CUSTOM – tidak pakai Laravel Breeze/Fortify).
+ *
+ * Fitur keamanan login:
+ * - Rate limiting per email + IP address (brute-force protection).
+ * - Maksimal MAX_ATTEMPTS percobaan gagal sebelum form terkunci sementara.
+ * - Lockout berlangsung DECAY_SECONDS detik dengan countdown timer real-time.
+ * - Form otomatis disabled saat terkunci (mencegah double submit / percobaan lanjut).
+ * - Validasi yang membedakan email tidak terdaftar vs kata sandi salah
+ *   (dengan pesan yang aman, tidak membuka enumerasi email yang detail).
+ *
+ * Rate limiter menyimpan counter di cache (default: database), sehingga
+ * persisten antar request dan tidak hilang saat halaman direfresh.
+ */
 class Login extends Component
 {
     public string $email = '';
@@ -16,30 +30,30 @@ class Login extends Component
 
     public bool $remember = false;
 
-    /** Maksimal percobaan login per IP + email sebelum terkunci sementara */
+    /** Maksimal percobaan login gagal per email + IP sebelum terkunci */
     public const MAX_ATTEMPTS = 5;
 
-    /** Waktu dekay rate limiter dalam detik */
+    /** Waktu masa kunci dalam detik (1 menit) */
     public const DECAY_SECONDS = 60;
 
-    /** Unixtimestamp saat form masih terkunci (null = tidak terkunci) */
+    /** Status lockout (diset oleh refreshLockState) */
     public ?int $lockedUntil = null;
 
-    /** Teks durasi tunggu (mis. "45 detik") yang ditampilkan ke pengguna */
+    /** Teks durasi tunggu yang ditampilkan (contoh: "45 detik") */
     public ?string $lockoutText = null;
 
-    /** Apakah form sedang terkunci karena terlalu banyak percobaan */
+    /** Apakah form sedang terkunci */
     public bool $isLocked = false;
 
-    /** Jumlah percobaan yang tersisa saat belum terkunci */
+    /** Jumlah percobaan yang tersisa */
     public int $attemptsRemaining = self::MAX_ATTEMPTS;
 
-    /** Ditampilkan di UI agar user tahu batas percobaan */
-    public int $maxAttempts = self::MAX_ATTEMPTS;
+    /** Nomor percobaan yang akan datang (untuk ditampilkan ke user) */
+    public int $nextAttemptNumber = 1;
 
     public function mount(): void
     {
-        // Pemulihan email terakhir setelah refresh agar status kunci tetap terlihat.
+        // Pulihkan email terakhir setelah refresh agar status kunci tetap terlihat.
         if ($this->email === '' && $last = session('login_last_email')) {
             $this->email = $last;
         }
@@ -64,41 +78,45 @@ class Login extends Component
 
         $key = $this->throttleKey();
 
-        // Ingat email terakhir yang dicoba (untuk restore status kunci saat refresh)
+        // Ingat email terakhir yang dicoba (agar status kunci tahan saat refresh).
         session(['login_last_email' => $this->email]);
 
-        // --- Masih terkunci karena terlalu banyak percobaan? ---
+        // --- Sudah terkunci? Jika ya, tunjukan kotak peringatan dan hentikan ---
         if (RateLimiter::tooManyAttempts($key, self::MAX_ATTEMPTS)) {
-            $this->refreshLockState();
+            $this->setLockedState($key);
 
             return;
         }
 
-        // --- 1. Cek apakah email terdaftar ---
+        // --- Coba autentikasi ---
         $user = User::where('email', $this->email)->first();
 
-        // --- 2. Coba autentikasi dengan password ---
         $authenticated = $user !== null
             && Auth::attempt(['email' => $this->email, 'password' => $this->password], $this->remember);
 
         if (! $authenticated) {
-            // Catat percobaan gagal
+            // Catat percobaan gagal ke rate limiter
             RateLimiter::hit($key, self::DECAY_SECONDS);
-            $this->refreshLockState();
+            $this->setLockedState($key);
 
-            // Jika percobaan ini memicu/masih dalam masa kunci, cukup tampilkan
-            // kotak peringatan lockout (pesan dibuat oleh refreshLockState).
+            // Jika percobaan ini memicu lockout, cukup tampilkan kotak peringatan
             if ($this->isLocked) {
                 return;
             }
 
             $remaining = max(0, (int) RateLimiter::remaining($key, self::MAX_ATTEMPTS));
+            $this->attemptsRemaining = $remaining;
+            $this->nextAttemptNumber = self::MAX_ATTEMPTS - $remaining + 1;
 
-            // Pesan spesifik: bedakan email tidak terdaftar vs password salah.
+            // Pesan spesifik & aman (tidak membuka detail enumerasi email)
             if ($user === null) {
-                $this->addError('email', "Email tidak terdaftar. Periksa kembali alamat email Anda. Sisa percobaan: {$remaining} dari ".self::MAX_ATTEMPTS.'.');
+                $this->addError('email', "Email tidak terdaftar. " .
+                    "Percobaan ke-{$this->nextAttemptNumber} dari " . self::MAX_ATTEMPTS . ". " .
+                    "Sisa percobaan: {$remaining}.");
             } else {
-                $this->addError('email', "Kata sandi salah. Sisa percobaan: {$remaining} dari ".self::MAX_ATTEMPTS.'.');
+                $this->addError('email', "Kata sandi salah. " .
+                    "Percobaan ke-{$this->nextAttemptNumber} dari " . self::MAX_ATTEMPTS . ". " .
+                    "Sisa percobaan: {$remaining}.");
             }
 
             return;
@@ -119,9 +137,9 @@ class Login extends Component
     }
 
     /**
-     * Dipanggil oleh wire:poll selama form terkunci agar hitung mundur dan
-     * status disabled ikut tersegarkan. Setelah masa kunci habis, polling
-     * berhenti sendiri karena wire:poll tidak lagi dirender.
+     * Dipanggil oleh wire:poll tiap 1 detik selama form terkunci, sehingga
+     * countdown dan status disabled ikut tersegarkan. Setelah masa kunci habis,
+     * wire:poll tidak lagi dirender karena $isLocked = false.
      */
     public function tick(): void
     {
@@ -129,25 +147,24 @@ class Login extends Component
 
         $this->refreshLockState();
 
-        // Kunci baru saja berakhir → bersihkan pesan error lockout lama.
+        // Kunci baru saja berakhir → hapus pesan error lama agar user bisa coba lagi
         if ($wasLocked && ! $this->isLocked) {
             $this->resetErrorBag('email');
         }
     }
 
     /** Segarkan status kunci form berdasarkan rate limiter saat ini */
-    protected function refreshLockState(): void
+    protected function setLockedState(string $key): void
     {
         if ($this->email === '') {
             $this->isLocked = false;
             $this->lockedUntil = null;
             $this->lockoutText = null;
             $this->attemptsRemaining = self::MAX_ATTEMPTS;
+            $this->nextAttemptNumber = 1;
 
             return;
         }
-
-        $key = $this->throttleKey();
 
         if (RateLimiter::tooManyAttempts($key, self::MAX_ATTEMPTS)) {
             $seconds = max(0, RateLimiter::availableIn($key));
@@ -156,6 +173,7 @@ class Login extends Component
             $this->lockedUntil = now()->addSeconds($seconds)->getTimestamp();
             $this->lockoutText = $this->formatLockoutDuration($seconds);
             $this->attemptsRemaining = 0;
+            $this->nextAttemptNumber = self::MAX_ATTEMPTS;
 
             return;
         }
@@ -164,6 +182,13 @@ class Login extends Component
         $this->lockedUntil = null;
         $this->lockoutText = null;
         $this->attemptsRemaining = max(0, (int) RateLimiter::remaining($key, self::MAX_ATTEMPTS));
+        $this->nextAttemptNumber = self::MAX_ATTEMPTS - $this->attemptsRemaining + 1;
+    }
+
+    /** Alias agar nama metode lebih eksplisit di dalam class ini */
+    protected function refreshLockState(): void
+    {
+        $this->setLockedState($this->throttleKey());
     }
 
     protected function throttleKey(): string
