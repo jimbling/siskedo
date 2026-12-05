@@ -735,3 +735,36 @@ Aturan:
 - `SiswaImportService::saveOrangTua()` perlu dipastikan menyimpan field lengkap (nama, NIK, tahun lahir, pendidikan/pekerjaan/penghasilan id) agar kasus serupa tidak terulang.
 - Pertimbangkan opsi import: "lewati jika duplikat" vs "update data existing" (termasuk relasi orang tua/wali).
 - File debug ad-hoc di root (`check_*.php`, `test_*.py`, dll.) tetap untracked dan sebaiknya dibersihkan manual jika sudah tidak dipakai.
+
+
+---
+
+## Fase: Perbaikan UI/UX Login (Loading, Validasi, Rate Limit & Lockout)
+
+**Status: Selesai**
+**Tanggal:** 2026-12-05
+
+### Selesai
+- **Login custom (bukan Breeze/Fortify)**: komponen `App\Livewire\Auth\Login` dibangun dari nol.
+- **Indikator loading**: saat tombol "Masuk" ditekan, muncul spinner `animate-spin`, teks berubah "Memproses masuk...", input + tombol disabled, serta pesan status "Sedang memverifikasi akun Anda".
+- **Validasi spesifik**:
+  - Email tidak terdaftar → "Email tidak terdaftar."
+  - Password salah → "Kata sandi salah."
+  - Keduanya menampilkan "Percobaan ke-X dari Y" dan "Sisa percobaan: N".
+- **Rate limit / lockout (brute-force protection)**:
+  - Maksimal 5 percobaan gagal per email + IP (`MAX_ATTEMPTS = 5`, `DECAY_SECONDS = 60`), counter disimpan di cache (driver `database`, persisten antar request).
+  - Setelah 5 kali gagal → form terkunci, input + tombol disabled, muncul kotak peringatan rose "Akun terkunci sementara" dengan countdown "Coba lagi dalam X menit Y detik".
+  - Countdown diperbarui via `wire:poll.1s="tick"` (hanya aktif saat `$isLocked`), otomatis berhenti dan mengaktifkan lagi form setelah 60 detik.
+  - Status kunci dipulihkan setelah refresh lewat session `login_last_email`.
+- **Fix bug**: `Undefined variable $maxAttempts` saat 5/5 — ditambahkan public property `$maxAttempts` di component (Livewire tidak mengekspos const ke view).
+
+### Keputusan
+- Login tetap custom Livewire (tidak menambah paket Breeze/Fortify).
+- Rate limit per email + IP; email terakhir disimpan di session hanya untuk restore status kunci.
+- Pesan email-tidak-terdaftar dibuat spesifik demi kejelasan UX (single-tenant, risiko enumerasi dimitigasi oleh rate limit).
+- Countdown memakai polling server per detik selama lockout agar status selalu otoritatif dari server.
+
+### Sisa / Catatan
+- Perlu uji ulang end-to-end di staging/produksi (email sama, 5 kali gagal → locked → tunggu 60 detik → aktif).
+- Opsional: pertimbangkan menambah lapisan throttle global per IP (lintas email) untuk mencegah enumerasi email massal.
+- Reset untuk testing: `php artisan cache:clear` atau `RateLimiter::clear('login:email|ip')`.
