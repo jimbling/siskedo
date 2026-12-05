@@ -33,6 +33,9 @@ class Login extends Component
     /** Maksimal percobaan login gagal per email + IP sebelum terkunci */
     public const MAX_ATTEMPTS = 5;
 
+    /** Maksimal percobaan (diujikan di view Blade via Livewire public property) */
+    public $maxAttempts = self::MAX_ATTEMPTS;
+
     /** Waktu masa kunci dalam detik (1 menit) */
     public const DECAY_SECONDS = 60;
 
