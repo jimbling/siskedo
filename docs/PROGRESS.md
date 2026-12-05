@@ -801,3 +801,34 @@ Aturan:
 - Belum ada otorisasi Policy eksplisit di komponen (`ArsipDokumen` hanya gated `auth` via route); pertimbangkan gate `kelola-dokumen`/`verifikasi-dokumen` saat RBAC per-peran diaktifkan.
 - File debug ad-hoc di root repo sudah dibersihkan dari working tree (tidak ikut commit). `docs/import-errors-*.csv` masih untracked (artefak lokal).
 - `DokumenSiswa.jenis` masih string bebas (belum enum/tabel referensi); saat modul dokumen diperluas, pertimbangkan normalisasi.
+
+---
+
+## Fase: Pengaturan Identitas Sekolah (singleton)
+
+**Tanggal:** 2026-12-06  
+**Status:** Selesai (local, siap push)
+
+### Selesai
+- Migrasi `school_identity` (singleton): nama satuan pendidikan, alamat, NPSN (unik), email, no. telp, nama/NIP kepala sekolah, path KOP/logo/favicon, timestamps. (`database/migrations/2026_12_07_000001_create_school_identity_table.php`)
+- Model `App\Models\SchoolIdentity` dengan `instance()` (first-or-create), `kopExists()/logoExists()/faviconExists()`.
+- Helper global `school_identity()` (`app/Support/helpers.php`, autoload via `composer.json` + require di `AppServiceProvider`).
+- Livewire `Settings\IdentitasSekolah` (`/pengaturan/identitas-sekolah`, gate `settings.manage` / Super Admin saja):
+  - Form edit data identitas + upload KOP (.png), Logo (.png), Favicon (.ico), maks 2MB, validasi mime/size.
+  - Simpan ke disk `local` di `private/identitas-sekolah/{uuid}.{ext}`; file lama dihapus saat ganti.
+  - Audit log `school_identity.updated` (old/new values, ip, ua) via `AuditLog`.
+- Controller `SchoolIdentityController`: serve favicon publik (`/favicon.ico`, cache public), logo & kop privat (auth) via `Storage::disk('local')`.
+- Favicon dinamis dari DB: `SchoolIdentityComposer` inject `faviconUrl` (cache-bust `?v=updated_at`) ke `layouts.app`; `<link rel="icon">` hanya dirender bila ada favicon tersimpan. `public/favicon.ico` default dihapus agar route dinamis tidak tertimpa file statis kosong.
+- Menu `Pengaturan > Identitas Sekolah` ditambah di `CoreModule` dan `SimpleMenuSeeder`; record menu disisipkan ke DB lokal.
+- Route: `settings.sekolah-identity` (auth+can:settings.manage), `school-identity.kop/logo` (auth), `school-identity.favicon` (publik).
+
+### Keputusan
+- Tabel tunggal `school_identity` (bukan key-value) agar mudah di-query modul lain (surat/dokumen resmi) dan scalable.
+- Akses edit hanya Super Admin (`settings.manage`).
+- File privat di disk `local`; favicon disajikan lewat controller publik (bukan storage symlink).
+- Favicon dibatasi `.ico`; KOP/Logo `.png`; 2MB.
+
+### Sisa / Catatan
+- Perlu uji end-to-end: simpan data, upload ketiganya, verifikasi preview + favicon tab terganti, ganti ulang (file lama terhapus).
+- Belum ada pemakaian identitas di template surat/PDF (modul berikutnya).
+- `docs/import-errors-*.csv` artefak lokal, tidak di-commit.

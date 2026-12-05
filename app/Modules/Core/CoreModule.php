@@ -249,6 +249,14 @@ class CoreModule implements Module
                         'permission' => 'backup.manage',
                         'sort' => 30,
                     ],
+                    [
+                        'key' => 'pengaturan.sekolah-identity',
+                        'label' => 'Identitas Sekolah',
+                        'icon' => 'building-office',
+                        'route' => 'settings.sekolah-identity',
+                        'permission' => 'settings.manage',
+                        'sort' => 40,
+                    ],
                 ],
             ],
         ];

@@ -82,6 +82,13 @@ Route::middleware(['web', 'EnsureInstalled', 'auth'])->group(function () {
 
     Route::get('/pengaturan/navigasi', App\Livewire\Settings\Navigation::class)->name('settings_navigasi');
 
+    // Identitas Sekolah (hanya Super Admin / settings.manage)
+    Route::middleware('can:settings.manage')->group(function () {
+        Route::get('/pengaturan/identitas-sekolah', App\Livewire\Settings\IdentitasSekolah::class)->name('settings.sekolah-identity');
+        Route::get('/identitas-sekolah/logo', [App\Http\Controllers\SchoolIdentityController::class, 'logo'])->name('school-identity.logo');
+        Route::get('/identitas-sekolah/kop', [App\Http\Controllers\SchoolIdentityController::class, 'kop'])->name('school-identity.kop');
+    });
+
     // Rute Buku Induk
     Route::get('/buku-induk', App\Livewire\BukuInduk\BukuIndukIndex::class)->name('buku-induk.index');
     Route::get('/buku-induk/{siswa:uuid}', App\Livewire\BukuInduk\BukuIndukShow::class)->name('buku-induk.show');
@@ -134,3 +141,7 @@ Route::get('/', function () {
     }
     return redirect()->route('login');
 });
+
+// Favicon publik (dapat diakses sebelum login)
+Route::get('/favicon.ico', [App\Http\Controllers\SchoolIdentityController::class, 'favicon'])->name('school-identity.favicon');
+

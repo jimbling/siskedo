@@ -136,5 +136,19 @@ class SimpleMenuSeeder extends Seeder
                 'parent_id' => $referensi->id,
             ]);
         }
+
+        // Add children to pengaturan menu
+        $pengaturan = Menu::where('key', 'pengaturan')->first();
+        if ($pengaturan) {
+            Menu::firstOrCreate([
+                'key' => 'pengaturan.sekolah-identity',
+                'label' => 'Identitas Sekolah',
+                'icon' => 'building-office',
+                'route' => 'settings.sekolah-identity',
+                'permission' => 'settings.manage',
+                'sort' => 40,
+                'parent_id' => $pengaturan->id,
+            ]);
+        }
     }
 }

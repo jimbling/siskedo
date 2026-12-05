@@ -12,6 +12,10 @@
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @fluxAppearance
+
+    @if (!empty($faviconUrl))
+    <link rel="icon" href="{{ $faviconUrl }}" type="image/x-icon">
+    @endif
 </head>
 <body class="min-h-full bg-ink-50 text-ink-800 antialiased dark:bg-ink-950 dark:text-ink-100 selection:bg-brand-500 selection:text-white">
 
