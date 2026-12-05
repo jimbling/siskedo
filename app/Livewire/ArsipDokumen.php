@@ -5,71 +5,240 @@ declare(strict_types=1);
 namespace App\Livewire;
 
 use App\Models\DokumenSiswa;
+use App\Models\Siswa;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Component;
+use Livewire\WithFileUploads;
 use Livewire\WithPagination;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 
 class ArsipDokumen extends Component
 {
-    use WithPagination;
+    use WithPagination, WithFileUploads;
 
-    public string $q = '';
-    public string $jenis_filter = '';
-    public bool $show_verified_only = false;
-
-    public bool $showPreviewModal = false;
-    public ?string $previewDokumenId = null;
-
-    public function updatedQ(): void { $this->resetPage(); }
-    public function updatedJenisFilter(): void { $this->resetPage(); }
-    public function updatedShowVerifiedOnly(): void { $this->resetPage(); }
-
-    public function render(): View
+    /** Default state saat halaman dimuat */
+    public function mount(): void
     {
-        $query = DokumenSiswa::query()
-            ->with(['siswa' => fn($q) => $q->select('id', 'nama_lengkap', 'nipd', 'uuid')]);
-
-        if (! empty($this->q)) {
-            $query->whereHas('siswa', fn($q) =>
-                $q->where('nama_lengkap', 'like', "%{$this->q}%")
-                    ->orWhere('nipd', 'like', "%{$this->q}%")
-            );
-        }
-
-        if (! empty($this->jenis_filter)) {
-            $query->where('jenis', $this->jenis_filter);
-        }
-
-        if ($this->show_verified_only) {
-            $query->where('is_verified', true);
-        }
-
-        $dokumens = $query
-            ->latest('created_at')
-            ->paginate(25);
-
-        $previewDokumen = $this->previewDokumenId
-            ? DokumenSiswa::with('siswa')->find($this->previewDokumenId)
-            : null;
-
-        return view('livewire.arsip-dokumen', [
-            'dokumens' => $dokumens,
-            'previewDokumen' => $previewDokumen,
-        ])->layout('layouts.app');
+        $this->q = '';
+        $this->statusFilter = '';
+        $this->selectedUuid = null;
     }
 
+    /** Pencarian siswa (nama, NIPD, NISN) */
+    public string $q = '';
+
+    /** Filter kelengkapan: '' | 'lengkap' | 'belum' */
+    public string $statusFilter = '';
+
+    /** UUID siswa yang dipilih di panel kiri */
+    public ?string $selectedUuid = null;
+
+    /** Modal unggah dokumen */
+    public bool $showDokumenModal = false;
+    public ?TemporaryUploadedFile $fileDokumen = null;
+    public string $jenisDokumen = 'akta_kelahiran';
+    public string $nomorDokumen = '';
+    public ?string $tanggalDokumen = null;
+
+    /** Modal hapus konfirmasi */
+    public ?string $dokumenHapusId = null;
+
+    /** Modal verifikasi konfirmasi (opsional) */
+    public ?string $dokumenVerifikasiId = null;
+
+    public int $perPage = 12;
+
+    public function updatedQ(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatedStatusFilter(): void
+    {
+        $this->resetPage();
+    }
+
+    public function pilihSiswa(string $uuid): void
+    {
+        $this->selectedUuid = $uuid;
+    }
+
+    public function clearSelection(): void
+    {
+        $this->selectedUuid = null;
+    }
+
+    public function setStatusFilter(string $status): void
+    {
+        $this->statusFilter = $status;
+        $this->resetPage();
+    }
+
+    /**
+     * Hitung ID siswa yang sudah lengkap dokumen wajibnya.
+     * Satu query agregasi, dipakai ulang untuk filter & statistik.
+     */
+    private function lengkapIds(): array
+    {
+        $required = DokumenSiswa::JENIS_WAJIB;
+        $requiredCount = count($required);
+
+        if ($requiredCount === 0) {
+            return Siswa::query()->pluck('id')->all();
+        }
+
+        return DokumenSiswa::query()
+            ->select('siswa_id')
+            ->whereNotNull('file_path')
+            ->whereIn('jenis', $required)
+            ->groupBy('siswa_id')
+            ->havingRaw('COUNT(DISTINCT jenis) >= ?', [$requiredCount])
+            ->pluck('siswa_id')
+            ->all();
+    }
+
+    /**
+     * Buka modal unggah dokumen.
+     */
+    public function bukaModalDokumen(): void
+    {
+        $this->resetValidation();
+        $this->resetDokumenForm();
+        $this->showDokumenModal = true;
+    }
+
+    /**
+     * Tutup modal unggah dokumen.
+     */
+    public function tutupModalDokumen(): void
+    {
+        $this->showDokumenModal = false;
+        $this->resetDokumenForm();
+        $this->resetValidation();
+    }
+
+    /**
+     * Reset form unggah dokumen.
+     */
+    private function resetDokumenForm(): void
+    {
+        $this->fileDokumen = null;
+        $this->jenisDokumen = 'akta_kelahiran';
+        $this->nomorDokumen = '';
+        $this->tanggalDokumen = null;
+    }
+
+    /**
+     * Proses unggah dokumen.
+     */
+    public function uploadDokumen(): void
+    {
+        abort_unless(Auth::user()?->can('dokumen.upload'), 403);
+
+        $this->validate([
+            'fileDokumen' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:5120'],
+            'jenisDokumen' => ['required', 'string', 'in:' . implode(',', array_keys(DokumenSiswa::JENIS))],
+            'nomorDokumen' => ['nullable', 'string', 'max:100'],
+            'tanggalDokumen' => ['nullable', 'date'],
+        ], [
+            'fileDokumen.required' => 'Pilih file dokumen.',
+            'fileDokumen.mimes' => 'Format dokumen harus PDF, JPG, PNG, atau WebP.',
+            'fileDokumen.max' => 'Ukuran dokumen maksimal 5 MB.',
+            'jenisDokumen.required' => 'Pilih jenis dokumen.',
+            'jenisDokumen.in' => 'Jenis dokumen tidak valid.',
+        ]);
+
+        $siswa = Siswa::query()
+            ->where('uuid', $this->selectedUuid)
+            ->first();
+
+        abort_unless($siswa, 404);
+
+        $ext = $this->fileDokumen->getClientOriginalExtension();
+        $safeJenis = str_replace('_', '-', $this->jenisDokumen);
+        $path = $this->fileDokumen->storeAs(
+            'private/dokumen/' . $siswa->uuid,
+            $safeJenis . '-' . now()->format('YmdHis') . '.' . $ext,
+            'local'
+        );
+
+        DokumenSiswa::create([
+            'siswa_id' => $siswa->id,
+            'jenis' => $this->jenisDokumen,
+            'nomor' => $this->nomorDokumen ?: null,
+            'tanggal_terbit' => $this->tanggalDokumen ?: null,
+            'file_path' => $path,
+            'mime' => $this->fileDokumen->getMimeType(),
+            'ukuran' => $this->fileDokumen->getSize(),
+            'is_verified' => false,
+            'uploaded_by' => Auth::id(),
+        ]);
+
+        $this->tutupModalDokumen();
+        Flux::toast(text: 'Dokumen berhasil diunggah. Menunggu verifikasi admin.', variant: 'success');
+    }
+
+    /**
+     * Hapus dokumen (dibuka melalui Flux modal konfirmasi).
+     */
+    public function bukaModalHapus(string $dokumenId): void
+    {
+        $this->dokumenHapusId = $dokumenId;
+        $this->modal('hapus-dokumen')->show();
+    }
+
+    /**
+     * Tutup modal hapus konfirmasi.
+     */
+    public function tutupModalHapus(): void
+    {
+        $this->dokumenHapusId = null;
+        $this->modal('hapus-dokumen')->close();
+    }
+
+    /**
+     * Eksekusi hapus dokumen setelah user konfirmasi.
+     */
+    public function hapusDokumenConfirmed(): void
+    {
+        abort_unless(Auth::user()?->can('dokumen.delete'), 403);
+
+        $this->modal('hapus-dokumen')->close();
+
+        $siswa = Siswa::query()
+            ->where('uuid', $this->selectedUuid ?? '')
+            ->first();
+
+        abort_unless($siswa, 404);
+
+        $dokumen = DokumenSiswa::where('id', $this->dokumenHapusId)
+            ->where('siswa_id', $siswa->id)
+            ->firstOrFail();
+
+        if ($dokumen->file_path && Storage::disk('local')->exists($dokumen->file_path)) {
+            Storage::disk('local')->delete($dokumen->file_path);
+        }
+
+        $dokumen->delete();
+        $this->tutupModalHapus();
+        Flux::toast(text: 'Dokumen berhasil dihapus.', variant: 'success');
+    }
+
+    /**
+     * Verifikasi dokumen.
+     */
     public function verifikasi(string $dokumenId): void
     {
         $user = Auth::user();
         abort_unless($user && $user->can('dokumen.verify'), 403);
 
-        $key = 'dokumen.verify:'.$user->id.':'.$dokumenId;
+        $key = 'dokumen.verify:' . $user->id . ':' . $dokumenId;
         if (RateLimiter::tooManyAttempts($key, 10)) {
-            $seconds = RateLimiter::availableIn($key);
-            throw new \Exception("Terlalu banyak verifikasi. Coba lagi dalam {$seconds} detik.");
+            throw new \Exception('Terlalu banyak verifikasi. Coba lagi dalam ' . RateLimiter::availableIn($key) . ' detik.');
         }
         RateLimiter::hit($key);
 
@@ -80,18 +249,20 @@ class ArsipDokumen extends Component
             'verified_by' => $user->id,
         ]);
 
-        Flux::toast(text: 'Dokumen ditandai terverifikasi.', variant: 'success', duration: 3000, position: 'bottom-end');
+        Flux::toast(text: 'Dokumen ditandai terverifikasi.', variant: 'success');
     }
 
+    /**
+     * Batal verifikasi dokumen.
+     */
     public function batalkanVerifikasi(string $dokumenId): void
     {
         $user = Auth::user();
         abort_unless($user && $user->can('dokumen.verify'), 403);
 
-        $key = 'dokumen.batalkan_verify:'.$user->id.':'.$dokumenId;
+        $key = 'dokumen.batalkan_verify:' . $user->id . ':' . $dokumenId;
         if (RateLimiter::tooManyAttempts($key, 10)) {
-            $seconds = RateLimiter::availableIn($key);
-            throw new \Exception("Terlalu banyak batal verifikasi. Coba lagi dalam {$seconds} detik.");
+            throw new \Exception('Terlalu banyak aksi. Coba lagi dalam ' . RateLimiter::availableIn($key) . ' detik.');
         }
         RateLimiter::hit($key);
 
@@ -102,18 +273,102 @@ class ArsipDokumen extends Component
             'verified_by' => null,
         ]);
 
-        Flux::toast(text: 'Verifikasi dokumen dibatalkan.', variant: 'success', duration: 3000, position: 'bottom-end');
+        Flux::toast(text: 'Verifikasi dokumen dibatalkan.', variant: 'success');
     }
 
-    public function bukaPreview(string $dokumenId): void
+    public function render(): View
     {
-        $this->previewDokumenId = $dokumenId;
-        $this->showPreviewModal = true;
-    }
+        $required = DokumenSiswa::JENIS_WAJIB;
+        $requiredCount = count($required);
+        $lengkapIds = $this->lengkapIds();
 
-    public function tutupPreview(): void
-    {
-        $this->showPreviewModal = false;
-        $this->previewDokumenId = null;
+        $totalSiswa = Siswa::query()->count();
+        $lengkapCount = count($lengkapIds);
+        $belumCount = max($totalSiswa - $lengkapCount, 0);
+
+        // Statistik per siswa (jumlah dokumen wajib yang sudah diupload)
+        $uploadedStats = DokumenSiswa::query()
+            ->selectRaw('siswa_id, COUNT(DISTINCT jenis) as uploaded_count')
+            ->whereNotNull('file_path')
+            ->whereIn('jenis', $required)
+            ->groupBy('siswa_id')
+            ->pluck('uploaded_count', 'siswa_id');
+
+        $siswaQuery = Siswa::query()
+            ->select(['id', 'uuid', 'nama_lengkap', 'nipd', 'nisn', 'status'])
+            ->orderBy('nama_lengkap');
+
+        if ($this->q !== '') {
+            $q = trim($this->q);
+            $siswaQuery->where(function ($sub) use ($q) {
+                $sub->where('nama_lengkap', 'like', "%{$q}%")
+                    ->orWhere('nipd', 'like', "%{$q}%")
+                    ->orWhere('nisn', 'like', "%{$q}%");
+            });
+        }
+
+        if ($this->statusFilter === 'lengkap') {
+            $siswaQuery->whereIn('id', $lengkapIds ?: [-1]);
+        } elseif ($this->statusFilter === 'belum') {
+            $siswaQuery->whereNotIn('id', $lengkapIds ?: [-1]);
+        }
+
+        $siswas = $siswaQuery->paginate($this->perPage)->through(function (Siswa $s) use ($uploadedStats, $requiredCount) {
+            $uploaded = (int) ($uploadedStats[$s->id] ?? 0);
+            $uploaded = min($uploaded, $requiredCount);
+
+            return [
+                'id' => $s->id,
+                'uuid' => $s->uuid,
+                'nama' => $s->nama_lengkap,
+                'nipd' => $s->nipd ?: '-',
+                'nisn' => $s->nisn ?: '-',
+                'status' => $s->status ?? 'aktif',
+                'uploaded' => $uploaded,
+                'required' => $requiredCount,
+                'persen' => $requiredCount > 0 ? (int) round(($uploaded / $requiredCount) * 100) : 100,
+                'lengkap' => $uploaded >= $requiredCount,
+            ];
+        });
+
+        // Detail siswa terpilih
+        $selected = null;
+        $selectedDocs = collect();
+        $selectedUploaded = 0;
+
+        if ($this->selectedUuid) {
+            $selected = Siswa::query()
+                ->select(['id', 'uuid', 'nama_lengkap', 'nipd', 'nisn', 'status', 'foto_path'])
+                ->where('uuid', $this->selectedUuid)
+                ->first();
+
+            if ($selected) {
+                $selectedDocs = DokumenSiswa::query()
+                    ->where('siswa_id', $selected->id)
+                    ->latest()
+                    ->get();
+                $selectedUploaded = $selectedDocs
+                    ->whereNotNull('file_path')
+                    ->pluck('jenis')
+                    ->intersect($required)
+                    ->unique()
+                    ->count();
+            } else {
+                $this->selectedUuid = null;
+            }
+        }
+
+        return view('livewire.arsip-dokumen', [
+            'siswas' => $siswas,
+            'required' => $required,
+            'requiredCount' => $requiredCount,
+            'jenisLabels' => DokumenSiswa::JENIS,
+            'totalSiswa' => $totalSiswa,
+            'lengkapCount' => $lengkapCount,
+            'belumCount' => $belumCount,
+            'selected' => $selected,
+            'selectedDocs' => $selectedDocs,
+            'selectedUploaded' => min($selectedUploaded, $requiredCount),
+        ])->layout('layouts.app');
     }
 }
