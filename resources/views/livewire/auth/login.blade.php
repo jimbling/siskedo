@@ -37,27 +37,39 @@
         <div>
             <label class="mb-1 block text-sm font-medium text-ink-700 dark:text-ink-200" for="email">Email</label>
             <input id="email" type="email" name="email" wire:model="email" autocomplete="email" required
-                class="w-full rounded-siskedo-md border border-ink-200 bg-white px-3 py-2.5 text-sm text-ink-800 placeholder:text-ink-400 focus:border-brand-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 dark:border-ink-700 dark:bg-ink-900 dark:text-ink-100"
-                placeholder="nama@sekolah.id" />
+                class="w-full rounded-siskedo-md border border-ink-200 bg-white px-3 py-2.5 text-sm text-ink-800 placeholder:text-ink-400 focus:border-brand-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 disabled:cursor-not-allowed disabled:opacity-70 dark:border-ink-700 dark:bg-ink-900 dark:text-ink-100"
+                placeholder="nama@sekolah.id" wire:loading.attr="disabled" wire:target="login" />
         </div>
 
         <div>
             <label class="mb-1 block text-sm font-medium text-ink-700 dark:text-ink-200" for="password">Kata Sandi</label>
             <input id="password" type="password" name="password" wire:model="password" autocomplete="current-password" required
-                class="w-full rounded-siskedo-md border border-ink-200 bg-white px-3 py-2.5 text-sm text-ink-800 placeholder:text-ink-400 focus:border-brand-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 dark:border-ink-700 dark:bg-ink-900 dark:text-ink-100"
-                placeholder="••••••••" />
+                class="w-full rounded-siskedo-md border border-ink-200 bg-white px-3 py-2.5 text-sm text-ink-800 placeholder:text-ink-400 focus:border-brand-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 disabled:cursor-not-allowed disabled:opacity-70 dark:border-ink-700 dark:bg-ink-900 dark:text-ink-100"
+                placeholder="••••••••" wire:loading.attr="disabled" wire:target="login" />
         </div>
 
         <label class="flex cursor-pointer items-center gap-2 text-sm text-ink-600 dark:text-ink-300">
             <input type="checkbox" name="remember" wire:model="remember"
-                class="h-4 w-4 cursor-pointer rounded-siskedo-sm border-2 border-ink-300 accent-brand-600 focus-visible:ring-2 focus-visible:ring-brand-300" />
+                class="h-4 w-4 cursor-pointer rounded-siskedo-sm border-2 border-ink-300 accent-brand-600 focus-visible:ring-2 focus-visible:ring-brand-300 disabled:cursor-not-allowed"
+                wire:loading.attr="disabled" wire:target="login" />
             Ingat saya
         </label>
 
-        <button type="submit"
-            class="w-full rounded-siskedo-md bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-ink-900">
-            Masuk
+        <button type="submit" wire:loading.attr="disabled" wire:target="login"
+            class="inline-flex w-full items-center justify-center gap-2 rounded-siskedo-md bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-80 dark:focus-visible:ring-offset-ink-900">
+            <span wire:loading.remove wire:target="login">Masuk</span>
+            <span wire:loading.flex wire:target="login" class="items-center gap-2">
+                <svg class="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
+                    <path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 0 1 8-8v3a5 5 0 0 0-5 5H4z"></path>
+                </svg>
+                <span>Memproses masuk...</span>
+            </span>
         </button>
+
+        <p wire:loading wire:target="login" class="text-center text-xs text-ink-500 dark:text-ink-400" role="status" aria-live="polite">
+            Sedang memverifikasi akun Anda, mohon tunggu.
+        </p>
     </form>
 
     <p class="mt-6 text-xs text-ink-500 dark:text-ink-400">
