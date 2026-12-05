@@ -236,7 +236,7 @@ class CoreModule implements Module
                     [
                         'key' => 'pengaturan.akun',
                         'label' => 'Akun Saya',
-                        'icon' => 'users',
+                        'icon' => 'user',
                         'route' => 'settings.account',
                         'permission' => 'users.manage',
                         'sort' => 20,

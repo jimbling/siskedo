@@ -132,6 +132,7 @@ class SimpleMenuSeeder extends Seeder
             Menu::firstOrCreate([
                 'key' => 'referensi.agama',
                 'label' => 'Agama',
+                'icon' => 'pray',
                 'sort' => 10,
                 'parent_id' => $referensi->id,
             ]);
