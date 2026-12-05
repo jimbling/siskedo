@@ -55,6 +55,31 @@ Route::middleware(['web', 'EnsureInstalled', 'auth'])->group(function () {
         return redirect()->route('siswa.index')->with('status', 'Siswa berhasil dihapus.');
     })->name('siswa.destroy');
 
+    // Rute Import Data Siswa (Livewire)
+    Route::get('/siswa/import', App\Livewire\Siswa\ImportSiswa::class)->name('siswa.import');
+
+    // Unduh template Excel import
+    Route::get('/siswa/import-template', function () {
+        $path = base_path('docs/import-template-siswa.xlsx');
+        if (! file_exists($path)) {
+            abort(404);
+        }
+        return response()->download($path, 'import-template-siswa.xlsx', [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ]);
+    })->name('siswa.import.template');
+
+    // Unduh log error import (CSV)
+    Route::get('/siswa/import/download-log/{filename}', function (string $filename) {
+        $path = storage_path('app/private/siskedo/import-logs/' . $filename);
+        if (! file_exists($path)) {
+            abort(404);
+        }
+        return response()->download($path, $filename, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+        ]);
+    })->name('siswa.import.download-log');
+
     Route::get('/pengaturan/navigasi', App\Livewire\Settings\Navigation::class)->name('settings_navigasi');
 
     // Rute Buku Induk
@@ -94,6 +119,12 @@ Route::middleware(['web', 'EnsureInstalled', 'auth'])->group(function () {
     });
 
     Route::post('/logout', [LogoutController::class, 'store'])->name('logout');
+
+    // Rute Backup & Restore Database (hanya Super Admin/Operator yang punya backup.manage)
+    Route::middleware('can:backup.manage')->group(function () {
+        Route::get('/pengaturan/backup', App\Livewire\Settings\Backup::class)->name('settings.backup');
+        Route::get('/pengaturan/backup/download/{uuid}', App\Http\Controllers\BackupDownloadController::class.'@download')->name('backup.download');
+    });
 });
 
 // Rute awal (redirect ke dashboard atau login)

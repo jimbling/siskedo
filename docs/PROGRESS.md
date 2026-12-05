@@ -513,3 +513,225 @@ bootstrap/app.php (registrasi middleware alias)
 - **Fase E**: Foto profil upload, timeline visual, indikator kelengkapan arsip.
 - Test Pest untuk form/route-binding UUID dan komponen Buku Induk (disarankan fase selanjutnya).
 - 16 file debug di root (`check_*.php`, `test_*.py`) tetap untracked, tidak ikut commit.
+
+---
+
+## Fase 3: Backup & Restore Database (Selesai)
+
+**Tanggal:** 2026-12-08  
+**Target:** Modul backup & restore di `/pengaturan/backup` (pure PHP PDO + ZipArchive, tanpa exec/shell_exec)
+
+### Selesai
+
+1. **Migrasi & Model**
+   - `database/migrations/2026_12_08_000001_create_backup_tables.php` — tabel `backup_logs` + `settings`.
+   - `app/Models/BackupLog.php` — kolom `uuid` unique (route key), `disk_path`, `size_bytes`, `steps` (array), `payload` (array), `error_message`, `finished_at`; method `appendStep`, `finish`, `statusLabel`, `statusColor`, `getRouteKeyName` → `uuid`.
+   - `app/Models/Settings.php` — static `get` / `put` key–value (untuk `backup.retention_days`).
+
+2. **Service** — `app/Services/BackupService.php`
+   - **SQLite**: `VACUUM INTO` dump → ZIP `dump.sqlite` + `manifest.json` (checksum SHA-256) → selesai dalam satu request.
+   - **MySQL**: inisialisasi payload di `run()`, lanjut via `processStep()` polling per tabel (struktur + data chunk 500 baris) sampai ZIP `dump.sql` dibuat.
+   - **Restore**: validasi integritas ZIP → manifest → checksum SHA-256 → driver cocok → `executeRestore`; `SET FOREIGN_KEY_CHECKS=0` untuk MySQL; SQLite copy snapshot ke `database.sqlite` (+ hapus `-wal`/`-shm`).
+   - **Prune**: hapus ZIP di atas retensi (default 30 hari) + bersihkan log lama.
+
+3. **Livewire** — `app/Livewire/Settings/Backup.php`
+   - Form retensi (min 1, max 365), tombol **Backup Sekarang** / **Restore dari File** / **Bersihkan > 30 hari**.
+   - Modal `<flux:modal name="restore-backup">` (existing / external) + `<flux:modal name="hapus-backup">` (konfirmasi hapus).
+   - Restore external: unggah file `.zip`/`.sql`/`.sqlite` (max 1 GB, validasi ekstensi via closure) + password admin (`Hash::check`).
+   - `runPrune` + `saveRetention` menyimpan ke tabel `settings`.
+   - Toast via `Flux::toast()`; audit log via `AuditLogger::record('backup.started|completed|failed|restored|deleted|pruned', ...)`.
+
+4. **View** — `resources/views/livewire/settings/backup.blade.php`
+   - Desain SISKEDO: `x-ui.page-header`, `x-ui.card`, `x-ui.badge`, status & progress area dengan `wire:poll.2s="processStep"` saat `isRunning`.
+   - Riwayat backup (15 entri terakhir) dengan tombol Unduh / Restore / Hapus.
+
+5. **Routes** — `routes/web.php`
+   - `GET /pengaturan/backup` → `App\Livewire\Settings\Backup` (`settings.backup`).
+   - `GET /pengaturan/backup/download/{uuid}` → `App\Http\Controllers\BackupDownloadController` (`backup.download`).
+   - Keduanya dalam grup `Route::middleware('can:backup.manage')`.
+
+6. **Controller** — `app/Http\Controllers\BackupDownloadController@download`
+   - Cari `BackupLog` by `uuid`, cek `auth()->user()->can('backup.manage')`, stream download dari disk `local` (`storage/app/private/siskedo/backups/`).
+
+7. **Console** — `app\Console\Commands\BackupPruneCommand` (`siskedo:backup-prune`)
+   - `routes/console.php`: `Schedule::command('siskedo:backup-prune')->dailyAt('02:00');` + backup bulanan via `Schedule::call(...)` jam 02:30.
+
+8. **Menu & Sinkronisasi** — `app/Modules/Core/CoreModule.php`
+   - Child `pengaturan.backup` (sort 30, icon `download`, permission `backup.manage`).
+   - `php artisan siskedo:sync` → menu baru tersinkron (1 dibuat, 25 diperbarui, 34 permission).
+
+### Keputusan
+
+- Backup disimpan di `storage/app/private/siskedo/backups/` (private disk, bukan publik).
+- Restore SQLite tidak memerlukan koneksi aktif: file lama di-rename `database.sqlite.old_*`, salinan di-`copy`, lalu `VACUUM` dijalankan (aman di Windows).
+- Manifest + checksum SHA-256 wajib untuk file ZIP eksternal; driver manifest harus sama dengan driver DB aktif (SQLite ↔ SQLite, MySQL ↔ MySQL/MariaDB).
+- Prune otomatis per hari jam 02:00 via scheduler hosting; backup bulanan dijadwal via `Schedule::call(...)->monthly()->at('02:30')`.
+- `backup.manage` permission sudah ada; route download wajib memverifikasi permission di controller untuk defensif tambahan.
+
+### Verifikasi UI & Perbaikan Bug (2026-12-04, SQLite/Laragon)
+
+**Checklist uji browser (semua lulus, belum ditemukan bug):**
+
+| # | Fitur | Hasil |
+|---|-------|-------|
+| 1 | Backup Sekarang (progress live) | ✅ Lulus — ZIP + `manifest.json` + checksum SHA-256 terbentuk |
+| 2 | Unduh backup | ✅ Lulus — lewat `/pengaturan/backup/download/{uuid}` berotorisasi |
+| 3 | Restore dari riwayat UI | ✅ Lulus — password salah ditolak, password benar memulihkan data |
+| 4 | Restore upload `.zip` | ✅ Lulus — validasi ekstensi/integritas/manifest/checksum/driver |
+| 5 | Hapus manual | ✅ Lulus — konfirmasi `<flux:modal>`, file + log terkait terhapus |
+| 6 | Auto hapus (prune) | ✅ Lulus via `php artisan siskedo:backup-prune` + scheduler harian 02:00 |
+
+- Data uji: siswa ID 1 (`Intan Pariwara Upa99`, NISN `1231213123`, UUID `6a34fe54-db5e-4d45-b060-ee155eb49401`) dihapus lalu pulih dua kali (history + upload ZIP); total 3 siswa aktif setelah restore.
+- Waktu tampilan memakai `Asia/Jakarta` (`config/app.php` → `env('APP_TIMEZONE','Asia/Jakarta')`, `.env`/`.env.example` diperbarui).
+
+**Bug yang ditemukan saat uji & diperbaiki:**
+
+1. **`MultipleRootElementsDetectedException`** — modal diletakkan di dalam satu root `<div>` di `backup.blade.php`.
+2. **`TypeError` pada download** — `BackupDownloadController::download()` mengembalikan `\Symfony\Component\HttpFoundation\Response`.
+3. **Judul halaman `&amp;`** — diperbaiki di view.
+4. **Error 500 upload ZIP**: `Call to undefined method BackupService::repairRestoredLogs()` — method dipanggil di tiga jalur restore tapi definisinya gagal ditambahkan. Sekarang ditambahkan (private) dan dipanggil setelah `executeRestore`/`restoreSqliteFile`. Log `running` hasil snapshot lama diperbaiki: `success` + `filename`/`disk_path`/`size_bytes` jika file ZIP ada, otherwise `failed` dengan pesan `Proses terputus karena restore database`.
+5. **Status "Gagal" + toast "Berhasil"** — stale log (id=8, uuid `35cd2252-…`, jam 09:52) tersangkut `failed` karena filenya sudah dihapus saat cleanup. Log stale dihapus, backup baru dibuat (id=9, uuid `73c934c6-c114-45b0-872e-e14d0260b824`, status `success`).
+6. **Log `type=prune` tampil seperti backup** — ditambah `BackupLog::typeLabel()` (`Backup` / `Pembersihan` / `Restore`) dan `isBackup()`. Riwayat: baris pembersihan menampilkan pesan langkah (mis. *"Hapus 0 file lama (retention 30 hari)"*) tanpa tombol Unduh/Restore/Hapus; `refreshLogs()` memfilter `type=backup` agar kartu "Status Backup Terbaru" tidak diambil alih log prune.
+7. **Duplikasi logika prune** — `BackupPruneCommand` direfactor memakai `BackupService::prune()` sebagai satu-sumber logika, lalu menghapus baris log DB yang lewat retensi.
+
+**Catatan penting tentang log PRUNE:** kemunculan tipe "Pembersihan" di riwayat adalah **perilaku yang diharapkan** — ini catatan audit kapan cleanup dijalankan (manual via UI/artisan atau otomatis via scheduler). Status `success` berarti proses selesai tanpa error, **bukan** berarti ada file yang terhapus; "Hapus 0 file lama" berarti semua backup masih di bawah batas retensi (30 hari). Log ini tidak memiliki file fisik sehingga tidak bisa diunduh/di-restore.
+
+### Sisa / Catatan
+
+- **Belum diuji di MySQL** — implementasi chunked `processStep` siap tapi butuh uji dengan database MySQL sesungguhnya.
+- **Retensi default 30 hari** — `backup.retention_days` dapat diubah admin (1–365 hari); jika tidak pernah diubah, default 30 dipakai.
+- **Belum ada Pest** — pertimbangkan test untuk `BackupService::run()` (SQLite), `restoreFromArchive`, `repairRestoredLogs`, dan `splitSqlStatements`.
+- **Belum ada fitur restore eksternal multi-driver** — hanya mendukung driver yang sama; file `.sql` tidak bisa di-restore ke SQLite dan sebaliknya.
+- **Belum ada backup otomatis saat update sistem** — jadwal bulanan yang terpasang seharusnya menangani; cek manual saat deploy.
+- **Uji shared hosting** — verifikasi cron scheduler + path relatif storage privat saat deploy.
+
+---
+
+## Fase: Dashboard Akademik (Data Peserta Didik Realtime)
+
+**Status: Selesai (cukup untuk saat ini, dikembangkan lebih lanjut nanti)**
+
+**Tanggal:** 2026-12-04
+
+### Selesai
+- **`app/Livewire/Dashboard.php`** dirombak: semua data diambil realtime dari database di `mount()` (bukan embed HTML statis).
+- **`resources/views/livewire/dashboard.blade.php`** didesain ulang fokus **data peserta didik & akademik**, bukan overview sistem.
+
+### Data yang Ditampilkan (semua real dari DB)
+- **Statistik siswa** (`Siswa`): total, aktif, lulus, pindah/keluar, layak PIP, penerima KIP.
+- **Grafik status siswa** — distribusi `aktif/lulus/pindah/keluar` (`groupBy status`).
+- **Grafik jenis kelamin** (`groupBy jenis_kelamin`) + **distribusi agama** (`Siswa` × `Agama`).
+- **Grafik angkatan** — jumlah siswa per `tahun_masuk`.
+- **Kelengkapan dokumen** — memakai `DokumenSiswa::JENIS_WAJIB` (akta_kelahiran + kk): hitung siswa lengkap vs belum + persentase.
+- **Tahun ajaran aktif** dari `TahunAjaran` (badge hero).
+- **Aktivitas terbaru** — backup terakhir (`BackupLog`) + siswa terbaru (`Siswa.created_at`).
+- **Status sistem** — hanya **1 kartu kecil** (DB terhubung, T.A. aktif, backup tersedia) + ringkasan backup.
+
+### Keputusan
+- Grafik dibuat dengan **progress bar Tailwind + CSS variable design token** (tanpa library chart eksternal, aman untuk shared hosting).
+- Data dipindah ke komponen Livewire (bukan query di Blade) agar idiomatik dan mudah dikembangkan (grafik/polling lanjutan).
+- Sistem sengaja diminimalkan: dari 4 kartu + checklist penuh → **1 kartu "Status Sistem"**; fokus utama = peserta didik/akademik.
+
+### Verifikasi
+- `php -l app/Livewire/Dashboard.php` → OK.
+- `php artisan view:cache` → Blade valid.
+- Smoke test sementara (`Livewire::test(Dashboard::class)->assertOk()` + assert "Total Siswa"/"Status Siswa"/"Kelengkapan Dokumen"/"Status Sistem") → **lulus (1 test, 5 assertions)**, lalu file test dihapus.
+- `tests/Feature/BukuIndukTest.php` tetap lulus (tanpa regresi). `ExampleTest` 302 (auth) sudah ada sebelumnya, tidak terkait perubahan.
+
+### Sisa / Lanjutan (saat dikembangkan lagi)
+- Grafik tren kelulusan per tahun ajaran (butuh data status/riwayat per T.A.).
+- Filter dashboard per tahun ajaran / kelas (setelah modul rombel tersedia).
+- Tambah grafik prestasi/beasiswa bila datanya sudah terisi.
+- Pertimbangkan widget "siswa perlu perhatian" (dokumen belum lengkap) dengan tautan langsung ke buku induk.
+- Chart library lokal (kalau perlu grafik lebih kaya) harus dibundel di build, bukan CDN.
+
+---
+
+## Fase: Import Data Siswa dari Excel (Dapodik)
+
+**Status: Selesai (dengan catatan uji di browser)**
+
+**Tanggal:** 2026-12-04
+
+### Selesai
+- **pp/Services/Import/ReferenceResolver.php** � Preload 9 tabel referensi (Agama, Pendidikan, Pekerjaan, PenghasilanRangkaian, KebutuhanKhusus, TempatTinggal, ModaTransportasi, AlasanLayakPip, ProgramBantuan) ke memory sekali per import; pencocokan nilai (kode/label/alias) dari Excel Dapodik ke ID DB dengan normalisasi 	rim + lowercase + collapse spasi. Urutan: kode persis ? label/alias ? fuzzy fallback.
+- **pp/Services/Import/SiswaImportService.php** � Baca Excel (PhpSpreadsheet), mapping header (termasuk alias Dapodik Indonesia), validasi wajib + duplikat NIK/NISN (by hash), resolve referensi, simpan chunk 50 baris dalam transaksi, buat relasi OrangTuaWali, tulis log error CSV ke storage/app/private/siskedo/import-logs/.
+- **pp/Livewire/Siswa/ImportSiswa.php** + **esources/views/livewire/siswa/import-siswa.blade.php** � UI upload (.xlsx/.xls/.csv, max 10MB), ringkasan hasil (total/berhasil/dilewati/kosong), tombol unduh log error CSV, tautan unduh template.
+- **Route**: siswa.import (halaman), siswa.import.template (unduh template), siswa.import.download-log/{filename} (unduh log error, auth-protected).
+- **Menu**: CoreModule menu siswa.import ("Impor Dapodik", permission importer.run, route siswa.import) + record DB diperbarui.
+
+### Keputusan
+- User **tidak perlu ubah referensi** manual; cukup copas hasil unduh Dapodik ke template. Mapping referensi otomatis by kode/label/alias.
+- Strategi error referensi: **lewati + catat** ke log CSV yang bisa diunduh (bukan gagalkan seluruh import). Duplikat NIK/NISN juga dilewati + dicatat.
+- Performa 100-an baris: aman (preload ref 1x, lookup array O(1) per baris, insert chunked transaksi). Tanpa queue/daemon.
+- NIK/No KK tetap lewat model Eloquent (cast encrypted + hash otomatis).
+- Privasi: log error hanya menyimpan baris/nama/alasan; file di storage privat, akses via route auth.
+
+### Verifikasi
+- php -l untuk ImportSiswa.php, SiswaImportService.php, ReferenceResolver.php ? OK.
+- Route & menu terdaftar (menu DB siswa.import route+permission diperbaiki).
+- **Bugfix sidebar hilang**: komponen Livewire **wajib** pakai layout layouts.app (lihat konvensi di bawah).
+
+### Sisa
+- Uji import end-to-end dengan file Dapodik nyata (format kolom bisa bervariasi antar sekolah).
+- Pertimbangkan dry-run/preview sebelum commit.
+- Pertimbangkan opsi "update jika NIK/NISN sudah ada" (saat ini default lewati).
+- Tambah test Pest untuk ReferenceResolver (kode/label/alias/normalisasi) dan SiswaImportService (duplikat, baris gagal tidak gagalkan baris valid).
+
+---
+
+## Konvensi Wajib: Layout Halaman Livewire (JANGAN LUPA)
+
+**Setiap halaman Livewire baru WAJIB menggunakan layout layouts.app** agar sidebar, header, navigasi, toast, dan tema konsisten.
+
+Pola yang dipakai di seluruh proyek (contoh: Dashboard, SiswaIndex, BukuInduk, Backup, dll.):
+
+`php
+public function render()
+{
+    return view('livewire.nama-komponen')
+        ->layout('layouts.app', [
+            'title' => 'Judul Halaman',
+        ]);
+}
+`
+
+Aturan:
+- Jangan membuat komponen Livewire full-page tanpa ->layout('layouts.app', ...) � sidebar/menu akan hilang.
+- Gunakan 	itle yang jelas (ditampilkan di header/topbar).
+- Tetap pakai pola komponen x-ui.* dan design token SISKEDO (jangan style ad-hoc yang bertabrakan).
+- Untuk halaman yang butuh konfirmasi berisiko, pakai <flux:modal>.
+- Setelah menambah menu baru di CoreModule.php, pastikan record di tabel menus punya oute & permission yang sesuai (jalankan sync/seed menu jika tersedia) lalu clear cache (oute:clear, iew:clear, config:clear).
+
+
+---
+
+## Fase: Perbaikan Import Excel & Form Edit Siswa (Bugfix)
+
+**Status: Selesai (siap uji ulang)**
+**Tanggal:** 2026-12-05
+
+### Selesai
+- **Import Excel (`SiswaImportService`)**: diperbaiki masalah mapping/normalisasi cell sehingga data dari template `excel_dapodik.xlsx` (66 kolom) terbaca benar; 28 field utama berhasil tersimpan.
+- **Data orang tua (ayah/ibu)**: kasus data Adela Febriantina (NISN `3170001236`) ditemukan tidak punya relasi `orang_tua_wali` karena import awal gagal duplikat NIK (skip). Relasi ayah/ibu dibuat manual untuk memastikan data tampil.
+- **`SiswaForm` (Livewire)**:
+  - `mount()` diperbaiki agar memuat data inti + normalisasi `tanggal_lahir`/`tanggal_masuk` ke format `Y-m-d` (fix input date tidak tampil).
+  - Memuat data ayah/ibu/wali dari relasi `orang_tua_wali` dengan 3 slot tetap (Ayah, Ibu, Wali).
+  - `save()` dibersihkan dari duplikasi transaksi, menormalisasi tanggal kosong menjadi `null`, dan **mengecualikan field ayah/ibu** dari update tabel `siswa` (fix error `no such column: ayah`). Data ayah/ibu tetap disimpan via relasi `orang_tua_wali`.
+  - Validasi diperjelas (pesan Bahasa Indonesia): tanggal lahir/masuk, NIK/NISN/No. KK, tahun lahir ayah/ibu (integer tahun, bukan tanggal lengkap).
+- **`SiswaForm` (Blade/UI)**:
+  - Ditambah ringkasan error validasi di atas form + highlight border merah pada field bermasalah.
+  - Field Kebutuhan Khusus diubah dari multi-select ke **single select** agar konsisten dengan field lain; penyimpanan disesuaikan (`sync` satu ID).
+  - Perbaikan kecil UX: placeholder/struktur input RT/RW, pesan bantuan tanggal lahir.
+- **`Siswa` model**: field ayah/ibu yang tidak ada di tabel DB dihapus dari `$fillable` (mencegah mass-assignment ke kolom yang tidak ada).
+
+### Keputusan
+- Data ayah/ibu/wali **sumber kebenarannya** adalah tabel relasi `orang_tua_wali`, bukan kolom di tabel `siswa`.
+- Tahun lahir ayah/ibu/wali disimpan/validasi sebagai **tahun (integer)**, bukan tanggal lengkap.
+- Import yang kena duplikat NIK/NISN tetap di-skip + dicatat (aman), tapi perlu ditindaklanjuti dengan strategi update-or-skip yang lebih jelas untuk kasus data relasi.
+
+### Sisa / Catatan
+- Belum ada penambahan bug baru setelah perbaikan ini; **uji ulang end-to-end** tetap diperlukan (import file nyata, edit-simpan, reload form, cek relasi ayah/ibu/wali).
+- `SiswaImportService::saveOrangTua()` perlu dipastikan menyimpan field lengkap (nama, NIK, tahun lahir, pendidikan/pekerjaan/penghasilan id) agar kasus serupa tidak terulang.
+- Pertimbangkan opsi import: "lewati jika duplikat" vs "update data existing" (termasuk relasi orang tua/wali).
+- File debug ad-hoc di root (`check_*.php`, `test_*.py`, dll.) tetap untracked dan sebaiknya dibersihkan manual jika sudah tidak dipakai.
