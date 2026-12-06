@@ -1,175 +1,142 @@
-# SISKEDO Design System — Master Documentation
+﻿# SISKEDO Design System — Master Documentation
 
-**Versi:** 1.0.0  
-**Dibuat:** 2026-12-02  
-**Fase:** 1b — Fondasi, Auth, RBAC, Layout, Komponen `x-ui.*`  
-
----
-
-## 🎨 Design Tokens (CSS Variables)
-
-Semua warna, radius, shadow didefinisikan di `resources/css/app.css` dan diakses melalui variabel root `:root`.
-
-### 1.1 Palet Warna (Opsi B: Modern Minimal)
-
-| Variabel | Nilai | Keterangan |
-|----------|-------|------------|
-| `--color-brand-50` | `#f0fdf4` | Brand lightest |
-| `--color-brand-100` | `#dcfce7` | |
-| `--color-brand-200` | `#bbf7d0` | |
-| `--color-brand-300` | `#86efac` | |
-| `--color-brand-400` | `#4ade80` | Primary / accent |
-| `--color-brand-500` | `#22c55e` | **Primary utama** |
-| `--color-brand-600` | `#16a34a` | Hover/active state |
-| `--color-brand-700` | `#15803d` | Darker state |
-| `--color-brand-800` | `#166534` | |
-| `--color-brand-900` | `#14532d` | |
-| `--color-brand-950` | `#052e16` | Deepest (mode gelap) |
-| `--color-ink-50` | `#f8fafc` | Neutral lightest |
-| `--color-ink-100` | `#f1f5f9` | |
-| `--color-ink-200` | `#e2e8f0` | Border/garis |
-| `--color-ink-300` | `#cbd5e1` | |
-| `--color-ink-400` | `#94a3b8` | |
-| `--color-ink-500` | `#64748b` | Text sekunder |
-| `--color-ink-600` | `#475569` | |
-| `--color-ink-700` | `#334155` | Text primary (terang) |
-| `--color-ink-800` | `#1e293b` | Text primary (gelap) |
-| `--color-ink-900` | `#0f172a` | |
-| `--color-ink-950` | `#020617` | Deepest (mode gelap) |
-
-### 1.2 Radius
-
-| Variabel | Nilai | Keterangan |
-|----------|-------|------------|
-| `--radius-siskedo-sm` | `0.375rem` | Badge, ikon |
-| `--radius-siskedo-md` | `0.625rem` | Input, card default |
-| `--radius-siskedo-lg` | `0.875rem` | Stat-card, sidebar |
-| `--radius-siskedo-xl` | `1.25rem` | Hero, section besar |
-
-### 1.3 Bayangan
-
-| Variabel | Nilai | Keterangan |
-|----------|-------|------------|
-| `--shadow-siskedo-soft` | `0 1px 2px 0 rgba(15, 23, 42, 0.04), 0 4px 16px -4px rgba(15, 23, 42, 0.08)` | Ringan (card, hover) |
-| `--shadow-siskedo-float` | `0 10px 30px -12px rgba(15, 23, 42, 0.22)` | Mengambang (hero, modal) |
-
-### 1.4 Font
-
-- **Font utama:** `Poppins` (Google Fonts via Bunny CDN)
-- **Fallback:** `Inter, system-ui, sans-serif`
-- Gunakan kelas Tailwind: `text-*, font-semibold, font-medium, uppercase tracking-widest`
-
-### 1.5 Spacing
-
-Dihasilkan dari `--space-*` Tailwind config. Gunakan kelas: `px-4, py-6, gap-2, sm:px-6, lg:pl-6, max-w-7xl`.
+**Versi:** 2.0.0  
+**Diperbarui:** 2026-12-06  
+**Status:** Aktif — aturan ini dipakai untuk kelanjutan proyek.
 
 ---
 
-## 🧩 Pustaka Komponen `x-ui.*`
+## 1. Prinsip Identitas
 
-Semua komponen di `resources/views/components/ui/*.blade.php`.
+- SISKEDO adalah aplikasi milik **SD Negeri Kedungrejo** (single-tenant). Tampilan harus eksklusif, hangat, dan khas sekolah — bukan template admin generik.
+- Palet resmi: **Cream + Navy + Orange**.
+- Semua warna/font/radius/shadow didefinisikan sebagai design token di satu tempat: `resources/css/app.css` (`@theme` + `:root`). Jangan hardcode warna di halaman.
 
-### Komponen & Contoh Penggunaan
+## 2. Design Tokens (Sumber: `resources/css/app.css`)
 
-| Komponen | File | Contoh Penggunaan |
-|----------|------|-------------------|
-| `x-ui.stat-card` | `stat-card.blade.php` | `<x-ui.stat-card label="Pengguna" :value="42" icon="users" tone="brand" />` |
-| `x-ui.badge` | `badge.blade.php` | `<x-ui.badge color="brand" :dot="true">Super Admin</x-ui.badge>` |
-| `x-ui.empty-state` | `empty-state.blade.php` | `<x-ui.empty-state title="Belum ada data" icon="inbox" />` |
-| `x-ui.page-header` | `page-header.blade.php` | `<x-ui.page-header title="Dashboard" description="Selamat datang" />` |
-| `x-ui.timeline` | `timeline.blade.php` | `<x-ui.timeline :items="[{title=>'Fase 1b',time=>'Selesai'}]" />` |
-| `x-ui.alert` | `alert.blade.php` | `<x-ui.alert type="error">Terjadi kesalahan.</x-ui.alert>` |
-| `x-ui.nav-link` | `nav-link.blade.php` | `<x-ui.nav-link :icon="'home'" :active="routeIs('dashboard')">Dashboard</x-ui.nav-link>` |
-| `x-ui.theme-toggle` | `theme-toggle.blade.php` | `<x-ui.theme-toggle />` — toggle terang/gelap |
+### 2.1 Palet Resmi
 
-### 1.1 Contoh Prop Detail
+| Peran | Token | Hex | Penggunaan |
+|---|---|---|---|
+| Cream (dasar terang) | `--color-cream-100` | `#F7F2EA` | Latar utama light mode, permukaan hangat |
+| Navy (identitas utama) | `--color-navy-700` | `#1C2B5A` | Sidebar, header gelap, teks kuat |
+| Orange (aksen) | `--color-orange-500` / `--color-brand-500` | `#FF7A1A` | Aksi utama, item aktif, focus ring, highlight |
 
-- **stat-card:** `label` (text), `:value` (number/dash), `hint` (tooltips ringkas), `icon` (nama ikon), `tone` (brand/sky/amber/red/info).
-- **badge:** `color` (brand/amber/red/info/gray), `:dot` (boolean).
-- **nav-link:** `icon` (string), `:active` (boolean untuk route aktif), `soon` (menandakan belum sepenuhnya aktif).
-- **theme-toggle:** Menggunakan Alpine.js, `x-data="{ dark: document.documentElement.classList.contains('dark') }"`. Ikon: mode gelap → matahari, mode terang → bulan. Hover: `dark:hover:text-white`.
+### 2.2 Skala Cream
+
+| Token | Hex |
+|---|---|
+| `--color-cream-50` | `#FDFCFA` |
+| `--color-cream-100` | `#F7F2EA` |
+| `--color-cream-200` | `#EFE7D9` |
+| `--color-cream-300` | `#E5D8C4` |
+| `--color-cream-400` | `#D1BFAC` |
+| `--color-cream-500` | `#B7A88F` |
+
+### 2.3 Skala Navy
+
+| Token | Hex |
+|---|---|
+| `--color-navy-50` | `#EEF1F8` |
+| `--color-navy-100` | `#D9E0EF` |
+| `--color-navy-200` | `#B6C3E0` |
+| `--color-navy-300` | `#8C9FCA` |
+| `--color-navy-400` | `#5870A4` |
+| `--color-navy-500` | `#384C83` |
+| `--color-navy-600` | `#2A3B66` |
+| `--color-navy-700` | `#1C2B5A` |
+| `--color-navy-800` | `#142045` |
+| `--color-navy-900` | `#0D1630` |
+| `--color-navy-950` | `#060B1D` |
+
+### 2.4 Skala Brand/Orange (alias aksi)
+
+`--color-brand-50..950` dipetakan ke skala Orange (`#FF7A1A` sebagai 500). Gunakan `brand-*` untuk aksi/aksen; gunakan `orange-*` saat butuh nama eksplisit.
+
+### 2.5 Skala Ink (Netral Cream→Navy)
+
+`--color-ink-50..950` adalah netral hangat yang menggabungkan cream (terang) dan navy (gelap) agar teks/latar serasi di light & dark mode.
+
+| Token | Hex | Peran |
+|---|---|---|
+| `--color-ink-50` | `#F8F3EA` | Latar halaman light |
+| `--color-ink-100` | `#EFE5D6` | Surface lembut |
+| `--color-ink-200` | `#E3D6C1` | Border light |
+| `--color-ink-300` | `#CBBBAA` | Border/muted |
+| `--color-ink-400` | `#A2958A` | Teks muted |
+| `--color-ink-500` | `#736C62` | Teks sekunder |
+| `--color-ink-600` | `#505565` | Teks body |
+| `--color-ink-700` | `#3B4255` | Teks kuat |
+| `--color-ink-800` | `#232B42` | Surface gelap |
+| `--color-ink-900` | `#141C30` | Card gelap |
+| `--color-ink-950` | `#091020` | Latar halaman dark |
+
+### 2.6 Radius, Bayangan, Tipografi
+
+- Radius: `--radius-siskedo-sm` (0.375rem), `-md` (0.625rem), `-lg` (0.875rem), `-xl` (1.25rem).
+- Shadow: `--shadow-siskedo-soft`, `--shadow-siskedo-float`.
+- Font: **Poppins** (utama), fallback Inter/system-ui. Base 14px.
+- Focus: `outline: 2px solid var(--color-brand-500)` (`.siskedo-focus`).
+
+## 3. Aturan Light & Dark Mode
+
+- Light mode: latar `ink-50` (cream hangat), teks `ink-800`, kartu putih/cream dengan border `ink-200`.
+- Dark mode: latar `ink-950` (navy pekat), teks `ink-100`, kartu `ink-900` border `ink-800`.
+- Keduanya harus tetap terbaca (kontras cukup) dan serasi — jangan pakai putih/abu generik yang memutus palet.
+- Toggle tema memakai `x-ui.theme-toggle` (persist `localStorage` key `flux.appearance`, sinkron Flux).
+
+## 4. Sidebar (Aturan Baru — Wajib)
+
+Sidebar adalah identitas visual utama SISKEDO.
+
+- Background: `bg-navy-700` (light) / `dark:bg-navy-900` (dark), border navy.
+- Logo mark: kotak `bg-brand-500 text-navy-900` (orange dengan ikon navy) + teks "SISKEDO" cream.
+- Item default: teks `cream-100/80`, ikon `cream-200/70`, hover `bg-white/10 text-white`.
+- Item aktif: `bg-brand-500 text-navy-900` + shadow orange lembut; ikon navy.
+- Badge "Segera": `bg-white/10 text-cream-100/70`.
+- Logout: teks cream, hover `bg-white/10`.
+- Collapse/expand: state di `localStorage` key `siskedo.sidebar`; lebar `lg:w-64` / `lg:w-20`.
+- Implementasi: `resources/views/layouts/app.blade.php` + `resources/views/components/ui/nav-item.blade.php`. Jangan duplikasi style nav di halaman.
+
+## 5. Pustaka Komponen `x-ui.*`
+
+Semua komponen di `resources/views/components/ui/`.
+
+| Komponen | Fungsi |
+|---|---|
+| `x-ui.page-header` | Judul + deskripsi halaman |
+| `x-ui.card` | Kontainer kartu standar |
+| `x-ui.stat-card` | Kartu statistik dashboard |
+| `x-ui.badge` | Badge status (`brand`=orange, `green`=sukses/emerald, `amber`, `red`, `gray`) |
+| `x-ui.alert` | Alert (`success`=emerald, `error`, `warning`, `info`) |
+| `x-ui.empty-state` | State kosong informatif |
+| `x-ui.nav-item` / `x-ui.nav-link` | Navigasi sidebar |
+| `x-ui.theme-toggle` | Toggle light/dark |
+| `x-ui.timeline` | Timeline aktivitas/riwayat |
+
+Catatan semantik warna:
+- **Brand/Orange** = aksi utama, aktif, highlight, identitas.
+- **Emerald/Green** = sukses/terverifikasi (bukan brand).
+- **Amber** = peringatan/pending. **Rose/Red** = bahaya/error. **Sky** = info.
+
+## 6. Pola UI
+
+- Gunakan komponen Flux gratis (`flux:*`) untuk form, modal, toast, table primitives. Komponen Flux Pro harus dibungkus `x-ui.*`.
+- Konfirmasi aksi berisiko pakai `<flux:modal>`.
+- Tabel data: pencarian, filter, sort, paginasi, aksi massal — pola generik, jangan CRUD dari nol.
+- Empty state wajib informatif (ikon + judul + aksi).
+- Responsif mobile-first; aksesibel (kontras, keyboard, label jelas).
+
+## 7. Keamanan & Privasi (berdampak ke UI)
+
+- Data sensitif (NIK/KK) tampil masked by default; aksi reveal butuh izin + audit.
+- Dokumen privat diakses lewat controller berotorisasi/signed URL.
+- Jangan tampilkan/log data siswa nyata di contoh/screenshot/dummy.
+
+## 8. Cara Restore Desain Sebelumnya (Rebrand 2026-12-06)
+
+- Git branch: `backup/sebelum-rebrand-sidebar` (commit sebelum rebrand).
+- Salinan file: `storage/app/private/backup-ui/rebrand-20261206-172856/`.
 
 ---
-
-## 📐 Tata Letak (Layout)
-
-### Struktur Utama
-
-```
-<body class="min-h-full bg-ink-50 text-ink-800 antialiased dark:bg-ink-950 dark:text-ink-100">
-```
-
-- **Header guest:** Hero branding, tombol login, subtitle SD Negeri Kedungrejo.
-- **Header auth:** Tombol collapse sidebar, judul halaman, nama user + badge peran, tombol logout, theme-toggle, navigasi.
-- **Sidebar:** Dinamis via Alpine.js (`x-data`, `x-on`). Width: `lg:w-64` (default) ↔ `lg:w-20` (collapse). Status disimpan di `localStorage.getItem('siskedo.sidebar')`.
-- **Main Content:** Lebar dinamis: saat collapse → `max-w-full lg:pl-2 lg:pr-2`, saat expand → `max-w-7xl lg:pl-6 lg:pr-6`.
-- **Footer:** © date + brand.
-
-### Dark Mode / Light Mode
-
-- Toggle via `x-ui.theme-toggle`.
-- Status disimpan di `localStorage.flux.appearance`.
-- Ikon: mode gelap → ☀️ Matahari; mode terang → 🌙 Bulan.
-- Hover kontras: `dark:hover:text-white` di tombol utama.
-
-### Navigasi & RBAC
-
-| Rute | Middleware | Izin |
-|------|-----------|------|
-| `/install` | `web` | Sebelum terinstall |
-| `/login` | `web, guest` | Guest |
-| `/dashboard` | `web, EnsureInstalled, auth` | Setelah login+install |
-| `/logout` | `web, auth` | Logout |
-| `/` | `web` | Redirect |
-
-**Peran & Izin (Spatie Permission):**
-- **Super Admin:** Semua izin (14 permission).
-- **Operator Sekolah:** Bisa lihat siswa, bantuan, referensi.
-- **Viewer:** Batasan terbatas.
-
-**Contoh Blade:**
-```blade
-@can('siswa.view')
-    <x-ui.nav-link soon :icon="'users'" href="#">Siswa</x-ui.nav-link>
-@endcan
-```
-
----
-
-## 🔒 Privasi & Keamanan
-
-- **Jangan pernah** menyertakan data siswa nyata di repo/seeder/test/log. Pakai data dummy factory.
-- RBAC: Super Admin, Operator Sekolah, Viewer.
-- NIK, No. KK, rekening: enkripsi di DB atau masking di UI + audit log.
-- Dokumen arsip di storage privat, akses lewat controller berotorisasi/signed URL.
-
----
-
-## 📦 Status Kode (Fase 1b)
-
-| File | Keterangan |
-|------|------------|
-| `resources/views/layouts/app.blade.php` | Layout utama dengan collapse + theme-toggle |
-| `resources/views/components/ui/*.blade.php` (8 komponen) | Semua sudah terintegrasi |
-| `resources/views/livewire/dashboard.blade.php` | 4 stat cards + timeline + checklist |
-| `resources/views/livewire/auth/login.blade.php` | Form login modern (sudah diperbaiki) |
-| `app/Livewire/Dashboard.php` | Dashboard Livewire |
-| `app/Livewire/Auth/Login.php` | Login Livewire + rate limiter |
-| `docs/PROGRESS.md` | Ringkasan Fase 1b |
-| `docs/DESIGN-SYSTEM.md` | **File ini** (Master Design) |
-
----
-
-## 🚀 Langkah Selanjutnya (Fase 2)
-
-Setelah Fase 1b divalidasi, melangkah ke:
-
-1. **Seed data tabel referensi** dari PDF/Excel (agama, pendidikan, pekerjaan, dll.).
-2. **Migrasi & Model:** siswa, orang_tua_wali, periode, prestasi, beasiswa.
-3. **CRUD Siswa:** form dinamis, validasi NIK/NISN/KK, search global.
-4. **Impor Dapodik dry-run.**
-5. **Modul Bantuan:** PIP/KIP/PKH, alur layak PIP, data rekening.
-
----
-
-*Akhir kata: Dokumentasi ini adalah pedoman mutlak untuk seluruh pengembangan SISKEDO. Setiap halaman/komponen baru sebaiknya merelken file ini sebelum implementasi.*
+*Dokumen ini adalah pedoman mutlak identitas visual SISKEDO. Setiap halaman/komponen baru harus mengikuti token dan aturan di sini.*

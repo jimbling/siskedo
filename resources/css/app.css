@@ -10,42 +10,75 @@
 @source "../**/*.vue";
 
 /* ==========================================================================
-   SISKEDO DESIGN TOKENS — Opsi B: Modern Minimal
-   Warna: hijau muda + gris soft (terang), charcoal + highlight hijau (gelap)
-   Semua perubahan identitas visual cukup diubah di sini.
+   SISKEDO DESIGN TOKENS – Cream / Navy / Orange Rebrand
+   Palet: Cream (#F7F2EA) + Navy (#1C2B5A) + Orange (#FF7A1A)
+   Skala neutral (ink) terbuat dari perpaduan cream & navy agar harmoni light/dark.
    ========================================================================== */
 @theme {
     /* Font: Poppins sebagai font khas SISKEDO */
     --font-sans: 'Poppins', Inter, ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
 
-    /* Brand / primary */
-    --color-brand-50:  #f0fdf4;
-    --color-brand-100: #dcfce7;
-    --color-brand-200: #bbf7d0;
-    --color-brand-300: #86efac;
-    --color-brand-400: #4ade80;
-    --color-brand-500: #22c55e;
-    --color-brand-600: #16a34a;
-    --color-brand-700: #15803d;
-    --color-brand-800: #166534;
-    --color-brand-900: #14532d;
-    --color-brand-950: #052e16;
+    /* == Cream Scale (terang) == */
+    --color-cream-50:  #FDFCFA;
+    --color-cream-100: #F7F2EA;
+    --color-cream-200: #EFE7D9;
+    --color-cream-300: #E5D8C4;
+    --color-cream-400: #D1BFAC;
+    --color-cream-500: #B7A88F;
 
-    /* Neutral / gris soft */
-    --color-ink-50:  #f8fafc;
-    --color-ink-100: #f1f5f9;
-    --color-ink-200: #e2e8f0;
-    --color-ink-300: #cbd5e1;
-    --color-ink-400: #94a3b8;
-    --color-ink-500: #64748b;
-    --color-ink-600: #475569;
-    --color-ink-700: #334155;
-    --color-ink-800: #1e293b;
-    --color-ink-900: #0f172a;
-    --color-ink-950: #020617;
+    /* == Navy Scale (gelap & sidebar) == */
+    --color-navy-50:  #EEF1F8;
+    --color-navy-100: #D9E0EF;
+    --color-navy-200: #B6C3E0;
+    --color-navy-300: #8C9FCA;
+    --color-navy-400: #5870A4;
+    --color-navy-500: #384C83;
+    --color-navy-600: #2A3B66;
+    --color-navy-700: #1C2B5A;
+    --color-navy-800: #142045;
+    --color-navy-900: #0D1630;
+    --color-navy-950: #060B1D;
 
-    /* Radius, shadow */
+    /* == Orange Accent == */
+    --color-orange-50: #FFF7EE;
+    --color-orange-100: #FFE8D5;
+    --color-orange-200: #FFCDAD;
+    --color-orange-300: #FFA975;
+    --color-orange-400: #FF8E44;
+    --color-orange-500: #FF7A1A;
+    --color-orange-600: #E56E00;
+    --color-orange-700: #BC5600;
+    --color-orange-800: #934200;
+    --color-orange-900: #743400;
+
+    /* Brand remap → Orange (50..950) */
+    --color-brand-50:  #FFF7EE;
+    --color-brand-100: #FFE8D5;
+    --color-brand-200: #FFCDAD;
+    --color-brand-300: #FFA975;
+    --color-brand-400: #FF8E44;
+    --color-brand-500: #FF7A1A;
+    --color-brand-600: #E56E00;
+    --color-brand-700: #BC5600;
+    --color-brand-800: #934200;
+    --color-brand-900: #743400;
+    --color-brand-950: #5A2900;
+
+    /* Ink = blend cream/navy neutral (light to dark) */
+    --color-ink-50:  #F8F3EA;
+    --color-ink-100: #EFE5D6;
+    --color-ink-200: #E3D6C1;
+    --color-ink-300: #CBBBAA;
+    --color-ink-400: #A2958A;
+    --color-ink-500: #736C62;
+    --color-ink-600: #505565;
+    --color-ink-700: #3B4255;
+    --color-ink-800: #232B42;
+    --color-ink-900: #141C30;
+    --color-ink-950: #091020;
+
+    /* == Radius, shadow == */
     --radius-siskedo-sm: 0.375rem;
     --radius-siskedo-md: 0.625rem;
     --radius-siskedo-lg: 0.875rem;

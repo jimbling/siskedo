@@ -7,15 +7,15 @@
     $url = ($item->route && \Illuminate\Support\Facades\Route::has($item->route)) ? route($item->route) : '#';
     $isSoon = ! $isAvailable;
 
-    $base = 'group flex w-full items-center gap-3 rounded-siskedo-md px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300';
+    $base = 'group flex w-full items-center gap-3 rounded-siskedo-md px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400';
     $state = $active
-        ? 'bg-brand-50 text-brand-700 dark:bg-brand-900/30 dark:text-brand-300'
+        ? 'bg-brand-500 text-navy-900 shadow-[0_8px_18px_-10px_rgba(255,122,26,0.95)]'
         : ($isSoon
-            ? 'cursor-default text-ink-400 dark:text-ink-500'
-            : 'text-ink-600 hover:bg-ink-100 hover:text-ink-900 dark:text-ink-300 dark:hover:bg-ink-800 dark:hover:text-white');
+            ? 'cursor-default text-cream-200/40'
+            : 'text-cream-100/80 hover:bg-white/10 hover:text-white');
     $iconWrap = $active
-        ? 'bg-brand-100 text-brand-700 dark:bg-brand-800/50 dark:text-brand-200'
-        : 'bg-ink-100 text-ink-500 group-hover:text-ink-700 dark:bg-ink-800 dark:text-ink-400 dark:group-hover:text-ink-200';
+        ? 'bg-navy-900/15 text-navy-900'
+        : 'bg-white/10 text-cream-200/70 group-hover:bg-white/15 group-hover:text-white';
     $padding = $level >= 2 ? 'pl-11' : '';
 
     $icon = function (?string $name, int $size = 17): string {
@@ -46,7 +46,7 @@
     };
 
     $iconSvg = $icon($item->icon, 17);
-    $soonBadge = '<span x-show="!collapsed" x-cloak class="rounded-full bg-ink-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-ink-500 dark:bg-ink-800 dark:text-ink-400">Segera</span>';
+    $soonBadge = '<span x-show="!collapsed" x-cloak class="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-cream-100/70">Segera</span>';
 
     // Pre-render children links (level 1 with children only).
     $childrenHtml = '';
@@ -58,16 +58,16 @@
             $cActive = $child->hasActiveChild();
             $cSoon = ! $cAvailable;
             $cState = $cActive
-                ? 'bg-brand-50 text-brand-700 dark:bg-brand-900/30 dark:text-brand-300'
+                ? 'bg-brand-500 text-navy-900 shadow-[0_8px_18px_-10px_rgba(255,122,26,0.95)]'
                 : ($cSoon
-                    ? 'cursor-default text-ink-400 dark:text-ink-500'
-                    : 'text-ink-600 hover:bg-ink-100 hover:text-ink-900 dark:text-ink-300 dark:hover:bg-ink-800 dark:hover:text-white');
+                    ? 'cursor-default text-cream-200/40'
+                    : 'text-cream-100/75 hover:bg-white/10 hover:text-white');
 
             $disabled = $cSoon ? ' aria-disabled="true" tabindex="-1"' : '';
             $current = $cActive ? ' aria-current="page"' : '';
             $cIconColor = $cActive
-                ? 'text-brand-600 dark:text-brand-300'
-                : ($cSoon ? 'text-ink-300 dark:text-ink-600' : 'text-ink-400 group-hover:text-ink-700 dark:text-ink-500 dark:group-hover:text-ink-200');
+                ? 'text-navy-900'
+                : ($cSoon ? 'text-cream-200/30' : 'text-cream-200/60 group-hover:text-white');
             $badge = $cSoon ? $soonBadge : '';
             $cIcon = '<span class="flex h-5 w-5 shrink-0 items-center justify-center '.$cIconColor.'">'.$icon($child->icon, 16).'</span>';
 
@@ -110,7 +110,7 @@
         @if ($level === 1)
             <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-siskedo-sm {{ $iconWrap }}">{!! $iconSvg !!}</span>
         @else
-            @php $leafColor = $active ? 'text-brand-600 dark:text-brand-300' : ($isSoon ? 'text-ink-300 dark:text-ink-600' : 'text-ink-400 group-hover:text-ink-700 dark:text-ink-500 dark:group-hover:text-ink-200'); @endphp
+            @php $leafColor = $active ? 'text-navy-900' : ($isSoon ? 'text-cream-200/30' : 'text-cream-200/60 group-hover:text-white'); @endphp
             <span class="flex h-5 w-5 shrink-0 items-center justify-center {{ $leafColor }}">{!! $icon($item->icon, 16) !!}</span>
         @endif
         <span class="flex-1 truncate" x-show="!collapsed" x-cloak>{{ $item->label }}</span>

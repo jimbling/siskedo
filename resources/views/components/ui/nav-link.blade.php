@@ -1,4 +1,4 @@
-@props([
+﻿@props([
     'href' => '#',
     'icon' => 'dot',
     'active' => false,
@@ -6,13 +6,13 @@
 ])
 
 @php
-    $base = 'group flex items-center gap-3 rounded-siskedo-md px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300';
+    $base = 'group flex items-center gap-3 rounded-siskedo-md px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400';
 
     $state = $active
-        ? 'bg-brand-50 text-brand-700 dark:bg-brand-900/30 dark:text-brand-300'
+        ? 'bg-brand-500 text-navy-900 shadow-[0_8px_18px_-10px_rgba(255,122,26,0.95)]'
         : ($soon
-            ? 'cursor-not-allowed text-ink-400 dark:text-ink-500'
-            : 'text-ink-600 hover:bg-ink-100 hover:text-ink-900 dark:text-ink-300 dark:hover:bg-ink-800 dark:hover:text-white');
+            ? 'cursor-not-allowed text-cream-200/40'
+            : 'text-cream-100/80 hover:bg-white/10 hover:text-white');
 @endphp
 
 <a
@@ -21,7 +21,7 @@
     @if ($soon) aria-disabled="true" tabindex="-1" @endif
     {{ $attributes->merge(['class' => "{$base} {$state}"]) }}
 >
-    <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-siskedo-sm {{ $active ? 'bg-brand-100 text-brand-700 dark:bg-brand-800/50 dark:text-brand-200' : 'bg-ink-100 text-ink-500 group-hover:text-ink-700 dark:bg-ink-800 dark:text-ink-400 dark:group-hover:text-ink-200' }}">
+    <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-siskedo-sm {{ $active ? 'bg-navy-900/15 text-navy-900' : 'bg-white/10 text-cream-200/70 group-hover:bg-white/15 group-hover:text-white' }}">
         @switch($icon)
             @case('home')
                 <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
@@ -71,6 +71,6 @@
     <span class="flex-1 truncate" x-show="!collapsed" x-cloak>{{ $slot }}</span>
 
     @if ($soon)
-        <span class="rounded-full bg-ink-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-ink-500 dark:bg-ink-800 dark:text-ink-400" x-show="!collapsed" x-cloak>Segera</span>
+        <span class="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-cream-100/70" x-show="!collapsed" x-cloak>Segera</span>
     @endif
 </a>

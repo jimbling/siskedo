@@ -1,11 +1,11 @@
-# Fase 1b: Sistem Desain + Pustaka Komponen Internal ✅
+# Fase 1b: Sistem Desain + Pustaka Komponen Internal âœ…
 
 **Tanggal:** 2026-12-02  
 **Target:** Fondasi visual + pustaka komponen `x-ui.*` + layout + auth + installer
 
 ---
 
-## ✅ 1. Design Token & Visual (Opsi B – Modern Minimal)
+## âœ… 1. Design Token & Visual (Opsi B â€“ Modern Minimal)
 
 - `resources/css/app.css` berisi desain token SISKEDO:
   - **Palet:** hijau muda + gris soft (terang), charcoal + hijau (gelap)
@@ -13,7 +13,7 @@
   - **Radius & Shadow:** `var(--radius-siskedo-sm/-md/-lg/-xl)` dan `var(--shadow-siskedo-soft/float)`
 - Layout utama `resources/views/layouts/app.blade.php` dengan desain konsisten
 
-## ✅ 2. Pustaka Komponen `x-ui.*` (Blade Components)
+## âœ… 2. Pustaka Komponen `x-ui.*` (Blade Components)
 
 | Komponen | File | Deskripsi |
 |----------|------|-----------|
@@ -26,49 +26,49 @@
 | `x-ui.nav-link` | `resources/views/components/ui/nav-link.blade.php` | Link navigasi sidebar (aktif/soon/collapse) |
 | `x-ui.theme-toggle` | `resources/views/components/ui/theme-toggle.blade.php` | Tombol ganti tema (terang/gelap/sistem) |
 
-## ✅ 3. Tata Letak & Navigasi
+## âœ… 3. Tata Letak & Navigasi
 
 - Layout `resources/views/layouts/app.blade.php`:
   - **Header guest:** Hero branding "SISKEDO", subtitle, tombol theme-toggle, link login
   - **Header auth:** Judul halaman, nama user + badge peran, tombol logout (form POST), theme-toggle, navigasi toggle sidebar
   - **Sidebar:** Dinamis via AlpineJS (`x-data`, `x-on`):
-    - Width: `lg:w-64` (default) ↔ `lg:w-20` (collapse)
+    - Width: `lg:w-64` (default) â†” `lg:w-20` (collapse)
     - Tombol toggle di header kiri (ikona panah)
     - Menyembunyikan label teks saat collapse; icon tetap terlihat
     - Footer logout menyembunyikan teks "Keluar" saat collapsed
     - Persist status ke `localStorage.getItem('siskedo.sidebar')`
-  - **Footer:** © date + brand
+  - **Footer:** Â© date + brand
 
-## ✅ 4. Komponen Livewire
+## âœ… 4. Komponen Livewire
 
-- `App\Livewire\Auth\Login.php` — Login dengan rate limiter (5 percobaan/IP, 60 detik kunci)
-- `App\Livewire\Dashboard.php` — Dashboard dengan 4 `x-ui.stat-card`, timeline aktivitas, checklist kesiapan sistem
-- `resources/views/livewire/auth/login.blade.php` — Form login desain SISKEDO
-- `resources/views/livewire/dashboard.blade.php` — Halaman dashboard dengan grid kartu, timeline, checklist
+- `App\Livewire\Auth\Login.php` â€” Login dengan rate limiter (5 percobaan/IP, 60 detik kunci)
+- `App\Livewire\Dashboard.php` â€” Dashboard dengan 4 `x-ui.stat-card`, timeline aktivitas, checklist kesiapan sistem
+- `resources/views/livewire/auth/login.blade.php` â€” Form login desain SISKEDO
+- `resources/views/livewire/dashboard.blade.php` â€” Halaman dashboard dengan grid kartu, timeline, checklist
 
-## ✅ 5. Auth & RBAC
+## âœ… 5. Auth & RBAC
 
 - Model `User` dilengkapi trait `HasRoles` Spatie
 - 14 permission inti + role **Super Admin** sudah di-seed
 - Middleware `EnsureInstalled` (terdaftar di `bootstrap/app.php`):
-  - Jika `storage/app/installed.lock` tidak ada → redirect ke `/install`
-  - Jika sudah terinstal → izinkan akses route terproteksi
-- Rute: `/install` → `/login` → `/dashboard` → `/logout`
+  - Jika `storage/app/installed.lock` tidak ada â†’ redirect ke `/install`
+  - Jika sudah terinstal â†’ izinkan akses route terproteksi
+- Rute: `/install` â†’ `/login` â†’ `/dashboard` â†’ `/logout`
 - `/dashboard` hanya bisa diakses setelah login + sistem terinstall
 
-## ✅ 6. Installer Flow
+## âœ… 6. Installer Flow
 
 - `app/Http/Controllers/Install/InstallerController.php`:
   - **Index:** Cek persyaratan server (PHP version, ekstensi, writable path, APP_KEY)
   - **Store:** Buat user Super Admin, assign role, buat file `storage/app/installed.lock`, redirect ke login dengan pesan sukses
-- `resources/views/install/index.blade.php` — Form input nama, email, password (+ konfirmasi) jika persyaratan terpenuhi; menampilkan daftar gagal jika belum
+- `resources/views/install/index.blade.php` â€” Form input nama, email, password (+ konfirmasi) jika persyaratan terpenuhi; menampilkan daftar gagal jika belum
 
-## ✅ 7. Build Asset
+## âœ… 7. Build Asset
 
 - `npm run build` menghasilkan `public/build/manifest.json`, `public/build/assets/app-*.css`, `app-*.js`
 - Layout menggunakan `@vite(['resources/css/app.css', 'resources/js/app.js'])` untuk memuat asset
 
-## ✅ 8. Struktur File Penting (Fase 1b)
+## âœ… 8. Struktur File Penting (Fase 1b)
 
 ```
 app/Http/Middleware/EnsureInstalled.php
@@ -85,14 +85,14 @@ routes/web.php
 bootstrap/app.php (registrasi middleware alias)
 ```
 
-## ✅ 9. Dependensi Sudah Terinstal
+## âœ… 9. Dependensi Sudah Terinstal
 
 - `laravel/framework` v12.75.0
 - `livewire/livewire` v4.4.10
 - `livewire/flux` v2.22.0 (free: Button, Dropdown, Icon, Separator, Tooltip)
 - `spatie/laravel-permission` v8.5.2
 
-## 📋 10. Checklist Validasi Fase 1b
+## ðŸ“‹ 10. Checklist Validasi Fase 1b
 
 - [x] Design token CSS (palette, font, radius, shadow)
 - [x] 8 komponen `x-ui.*` siap pakai (termasih theme-toggle baru)
@@ -108,7 +108,7 @@ bootstrap/app.php (registrasi middleware alias)
 
 ---
 
-## ✅ 11. Git & Dokumentasi Desain (Baru)
+## âœ… 11. Git & Dokumentasi Desain (Baru)
 
 - **Repo Git diinisialisasi** dengan commit awal: `Fase 1b: fondasi SISKEDO (layout, komponen x-ui, auth, installer, design system)`.
 - **File `docs/DESIGN-SYSTEM.md` dibuat** sebagai Master Design SISKEDO. Referensi ini **WAJIB** dibaca sebelum menambah halaman baru.
@@ -117,12 +117,12 @@ bootstrap/app.php (registrasi middleware alias)
   - `database/*.sqlite*` tidak di-commit.
   - `.env` dan `storage/app/installed.lock` tidak di-commit.
 - **Validasi build & test:**
-  - `npm run build` sukses → `public/build/assets/app-*.css` & `app-*.js`.
+  - `npm run build` sukses â†’ `public/build/assets/app-*.css` & `app-*.js`.
   - `php artisan view:clear` sukses.
   - Livewire test `Login` & `Dashboard` OK (cek status 200).
-- **Catatan kompatibilitas:** Pastikan menjalankan perintah artisan dengan PHP 8.4 (path bin PHP 8.4.24 dari Laragon), bukan PHP default 8.2, karena `composer.lock` menuntut ≥8.4.1.
+- **Catatan kompatibilitas:** Pastikan menjalankan perintah artisan dengan PHP 8.4 (path bin PHP 8.4.24 dari Laragon), bukan PHP default 8.2, karena `composer.lock` menuntut â‰¥8.4.1.
 
-## ✅ Fase 2 (Fondasi): Menu Dinamis & Registry Modul
+## âœ… Fase 2 (Fondasi): Menu Dinamis & Registry Modul
 
 **Tanggal:** 2026-12-02 (lanjutan sesi)
 
@@ -147,15 +147,15 @@ bootstrap/app.php (registrasi middleware alias)
 **Penyebab:** Komponen `nav-item.blade.php` memakai Blade `@switch`/`@case`/`@break`/`@endswitch` **di dalam** blok `@if`/`@else`/`@endif`. Compiler `ExtendBlade` milik Livewire membungkus tiap kontrol-arus Blade dengan `isRenderingLivewireComponent()` + `<?php endif; ?>`, sehingga struktur bersarang menghasilkan **duplikasi `endif`** yang memicu error sintaks.
 
 **Perbaikan:**
-1. Seluruh kondisi dikalkulasi di blok `@php` memakai `match()` (PHP 8) — tanpa `@switch`.
-2. HTML anak (`$childrenHtml`) dirender sebagai string PHP sekali, output via `{!! $childrenHtml !!}` — tanpa `@foreach` di dalam komponen.
+1. Seluruh kondisi dikalkulasi di blok `@php` memakai `match()` (PHP 8) â€” tanpa `@switch`.
+2. HTML anak (`$childrenHtml`) dirender sebagai string PHP sekali, output via `{!! $childrenHtml !!}` â€” tanpa `@foreach` di dalam komponen.
 3. Body view murni `{{ }}` + Alpine `x-show`; hanya **dua** `@if...@endif` terpisah di bagian akhir (tanpa `@else`) untuk dua cabang render, sehingga `endif` seimbang saat dibungkus Livewire.
 4. Ikon SVG disimpan sebagai string `$iconSvg` yang sudah dikalkulasi, output `{!! $iconSvg !!}`.
 
-**Validasi:** `php artisan view:clear` + `view:cache` sukses; `GET /dashboard` → **HTTP 200**.
+**Validasi:** `php artisan view:clear` + `view:cache` sukses; `GET /dashboard` â†’ **HTTP 200**.
 
 ### Verifikasi Fase 2
-- `php artisan siskedo:sync` → 15 permission + 12 menu tersinkron (idempotent).
+- `php artisan siskedo:sync` â†’ 15 permission + 12 menu tersinkron (idempotent).
 - Akun `admin@siskedo.id` (Super Admin) dapat login dan membuka `/dashboard`.
 - Menu tree dari `Menu::treeFor($user)` menampilkan 5 root menu + children (Data Siswa, Bantuan, Referensi, Pengaturan).
 
@@ -166,50 +166,50 @@ bootstrap/app.php (registrasi middleware alias)
 **Penyebab:** Komponen `nav-item.blade.php` memakai Blade `@switch`/`@case`/`@break`/`@endswitch` **di dalam** blok `@if`/`@else`/`@endif`. Compiler `ExtendBlade` milik Livewire membungkus tiap kontrol-arus Blade dengan cek `isRenderingLivewireComponent()` + `<?php endif; ?>`, sehingga struktur bersarang menghasilkan **duplikasi `endif`** yang memicu error sintaks.
 
 **Perbaikan:**
-1. Seluruh kondisi dikalkulasi di blok `@php` memakai `match()` (PHP 8) — tanpa `@switch`.
-2. HTML anak (`$childrenHtml`) dirender sebagai string PHP sekali, output via `{!! $childrenHtml !!}` — tanpa `@foreach` di dalam komponen.
+1. Seluruh kondisi dikalkulasi di blok `@php` memakai `match()` (PHP 8) â€” tanpa `@switch`.
+2. HTML anak (`$childrenHtml`) dirender sebagai string PHP sekali, output via `{!! $childrenHtml !!}` â€” tanpa `@foreach` di dalam komponen.
 3. Body view murni `{{ }}` + Alpine `x-show`; hanya **dua** `@if...@endif` terpisah di bagian akhir (tanpa `@else`) untuk dua cabang render, sehingga `endif` seimbang saat dibungkus Livewire.
 4. Ikon SVG disimpan sebagai string `$iconSvg` yang sudah dikalkulasi, output `{!! $iconSvg !!}`.
 
-**Validasi:** `php artisan view:clear` + `view:cache` sukses; `GET /dashboard` → **HTTP 200**.
+**Validasi:** `php artisan view:clear` + `view:cache` sukses; `GET /dashboard` â†’ **HTTP 200**.
 
 ### Verifikasi Fase 2
-- `php artisan siskedo:sync` → 15 permission + 12 menu tersinkron (idempotent).
+- `php artisan siskedo:sync` â†’ 15 permission + 12 menu tersinkron (idempotent).
 - Akun `admin@siskedo.id` (Super Admin) dapat login dan membuka `/dashboard`.
 - Menu tree dari `Menu::treeFor($user)` menampilkan 5 root menu + children (Data Siswa, Bantuan, Referensi, Pengaturan).
 
 ### Sisa / Lanjutan (Fase 3)
 
-**Sudah Dikerjakan (Fase 3 — Fondasi Data):**
+**Sudah Dikerjakan (Fase 3 â€” Fondasi Data):**
 
-1. **Migrasi Database** — 3 file migrasi baru:
-   - `2026_12_02_140000_create_reference_tables.php` — 9 tabel referensi (agama, pendidikan, pekerjaan, penghasilan_rangkaian, kebutuhan_khusus, tempat_tinggal, moda_transportasi, alasan_layak_pip, program_bantuan) dengan struktur seragam `kode`, `label`, `alias`, `sort`, `is_active`.
-   - `2026_12_02_140100_create_siswa_table.php` — tabel `siswa` lengkap field inti (NIK, No. KK, nisn, nis, nama, jeniskelamin, agama, alamat, kontak, pendaftaran, status, soft delete, hash NIK/No KK untuk pencarian/cek duplikat).
-   - `2026_12_02_140200_create_siswa_detail_tables.php` — 5 tabel relasi/histori: `orang_tua_wali`, `pengukuran_periodik`, `prestasi`, `beasiswa`, `kesejahteraan`, `rekening_bank`.
+1. **Migrasi Database** â€” 3 file migrasi baru:
+   - `2026_12_02_140000_create_reference_tables.php` â€” 9 tabel referensi (agama, pendidikan, pekerjaan, penghasilan_rangkaian, kebutuhan_khusus, tempat_tinggal, moda_transportasi, alasan_layak_pip, program_bantuan) dengan struktur seragam `kode`, `label`, `alias`, `sort`, `is_active`.
+   - `2026_12_02_140100_create_siswa_table.php` â€” tabel `siswa` lengkap field inti (NIK, No. KK, nisn, nis, nama, jeniskelamin, agama, alamat, kontak, pendaftaran, status, soft delete, hash NIK/No KK untuk pencarian/cek duplikat).
+   - `2026_12_02_140200_create_siswa_detail_tables.php` â€” 5 tabel relasi/histori: `orang_tua_wali`, `pengukuran_periodik`, `prestasi`, `beasiswa`, `kesejahteraan`, `rekening_bank`.
 
 2. **Model Eloquent** (15 file baru):
-   - `Agama`, `Pendidikan`, `Pekerjaan`, `PenghasilanRangkaian`, `KebutuhanKhusus`, `ProgramBantuan`, `TempatTinggal`, `ModaTransportasi`, `AlasanLayakPip` — tabel referensi sederhana.
-   - `Siswa` — model inti dengan cast `encrypted` untuk `nik`/`no_kk`, hash SHA-256 columns `nik_hash`/`no_kk_hash`, scope `aktif` & `cari`, mutator `nikMasked()`/`noKkMasked()`, relasi ke agama, orangTuaWali, pengukuranPeriodik, prestasi, beasiswa, kesejahteraan, rekeningBank, kebutuhanKhusus (BelongsToMany).
-   - `OrangTuaWali` — ayah/ibu/wali satu tabel dengan kolom `hubungan`.
-   - `PengukuranPeriodik`, `Prestasi`, `Beasiswa`, `Kesejahteraan`, `RekeningBank` — tabel histori per siswa.
+   - `Agama`, `Pendidikan`, `Pekerjaan`, `PenghasilanRangkaian`, `KebutuhanKhusus`, `ProgramBantuan`, `TempatTinggal`, `ModaTransportasi`, `AlasanLayakPip` â€” tabel referensi sederhana.
+   - `Siswa` â€” model inti dengan cast `encrypted` untuk `nik`/`no_kk`, hash SHA-256 columns `nik_hash`/`no_kk_hash`, scope `aktif` & `cari`, mutator `nikMasked()`/`noKkMasked()`, relasi ke agama, orangTuaWali, pengukuranPeriodik, prestasi, beasiswa, kesejahteraan, rekeningBank, kebutuhanKhusus (BelongsToMany).
+   - `OrangTuaWali` â€” ayah/ibu/wali satu tabel dengan kolom `hubungan`.
+   - `PengukuranPeriodik`, `Prestasi`, `Beasiswa`, `Kesejahteraan`, `RekeningBank` â€” tabel histori per siswa.
 
 3. **Livewire Components** (2 component + 2 view):
-   - `SiswaIndex` — halaman daftar siswa dengan search, filter status/agama, pagination 15 per halaman.
-   - `SiswaForm` — form create/edit dengan validasi NIK (16 digit), No KK (16 digit), NISN (10 digit), semua field dari SPESIFIKASI-FIELD.md.
+   - `SiswaIndex` â€” halaman daftar siswa dengan search, filter status/agama, pagination 15 per halaman.
+   - `SiswaForm` â€” form create/edit dengan validasi NIK (16 digit), No KK (16 digit), NISN (10 digit), semua field dari SPESIFIKASI-FIELD.md.
    - Views: `resources/views/livewire/siswa/siswa-index.blade.php`, `siswa-form.blade.php`.
 
 4. **Routes** (routes/web.php):
-   - `GET /siswa` → daftar siswa.
-   - `GET /siswa/create` → form create.
-   - `GET /siswa/{siswa}/edit` → form edit.
-   - `POST /siswa/{siswa}` → update.
-   - `DELETE /siswa/{siswa}` → soft delete.
+   - `GET /siswa` â†’ daftar siswa.
+   - `GET /siswa/create` â†’ form create.
+   - `GET /siswa/{siswa}/edit` â†’ form edit.
+   - `POST /siswa/{siswa}` â†’ update.
+   - `DELETE /siswa/{siswa}` â†’ soft delete.
 
-5. **Verifikasi**: `GET /dashboard` → HTTP 200; `GET /siswa` → HTTP 200; `php artisan siskedo:sync` → 15 permission + 12 menu tersinkron.
+5. **Verifikasi**: `GET /dashboard` â†’ HTTP 200; `GET /siswa` â†’ HTTP 200; `php artisan siskedo:sync` â†’ 15 permission + 12 menu tersinkron.
 
-6. **Fix Layout Sidebar Gap**: Added `sticky top-0 overflow-y-auto` ke class sidebar di `resources/views/layouts/app.blade.php` — sidebar tetap menempel di atas saat discroll, overflow otomatis jika konten di luar viewport.
+6. **Fix Layout Sidebar Gap**: Added `sticky top-0 overflow-y-auto` ke class sidebar di `resources/views/layouts/app.blade.php` â€” sidebar tetap menempel di atas saat discroll, overflow otomatis jika konten di luar viewport.
 
-7. **Fix Menu Siswa di Sidebar**: Menambahkan `'route' => 'siswa.index'` ke definisi `siswa` di `CoreModule.php` lalu `php artisan siskedo:sync` — menu "Data Siswa" kini muncul di sidebar navigasi.
+7. **Fix Menu Siswa di Sidebar**: Menambahkan `'route' => 'siswa.index'` ke definisi `siswa` di `CoreModule.php` lalu `php artisan siskedo:sync` â€” menu "Data Siswa" kini muncul di sidebar navigasi.
 
 8. **Fix Tombol Batal di Form Siswa**: Menambahkan metode `cancel()` ke `SiswaForm` yang mereset form dan redirect ke `siswa.index`, serta mengganti `wire:click="$reset()"` menjadi `wire:click="cancel"` di view.
 
@@ -217,39 +217,39 @@ bootstrap/app.php (registrasi middleware alias)
 
 10. **Klarifikasi Menu `/siswa`**: Router `/siswa` terdaftar di menu **Daftar Siswa** (`siswa.index`, child dari root `Data Siswa`). Root `Data Siswa` juga memiliki `route=siswa.index` sebagai toggle/link utama. Struktur menu saat ini:
     - **Data Siswa** (root, `route=siswa.index`)
-      - **Daftar Siswa** (`route=siswa.index`) ← `/siswa`
-      - **Tambah Siswa** (`route=siswa.create`) ← `/siswa/create`
+      - **Daftar Siswa** (`route=siswa.index`) â† `/siswa`
+      - **Tambah Siswa** (`route=siswa.create`) â† `/siswa/create`
       - **Impor Dapodik** (tanpa route, aksi placeholder)
     - Diverifikasi via `php artisan siskedo:sync` + inspeksi DB `menus`.
 
 ### Belum Selesai (Fase 3 Lanjutan)
 
-1. **Master data referensi** — tabel referensi sudah dibuat migrasinya, belum di-seed data awal (agama 01-07, dll.). Bisa dilakukan melalui `php artisan tinker` atau seeder nanti.
+1. **Master data referensi** â€” tabel referensi sudah dibuat migrasinya, belum di-seed data awal (agama 01-07, dll.). Bisa dilakukan melalui `php artisan tinker` atau seeder nanti.
 
-2. **Tombol delete di daftar siswa** — sudah ada di view but dengan konfirmasi hapus; bisa aktifkan jika dibutuhkan.
+2. **Tombol delete di daftar siswa** â€” sudah ada di view but dengan konfirmasi hapus; bisa aktifkan jika dibutuhkan.
 
-3. **Halaman detail/semua field** — tombol "Detail" di daftar sekarang mengarah ke form edit (sudah cukup untuk edit data).
+3. **Halaman detail/semua field** â€” tombol "Detail" di daftar sekarang mengarah ke form edit (sudah cukup untuk edit data).
 
-4. **Integrasi menu ke buku induk/print** — belum dibuat template cetak khusus untuk siswa.
+4. **Integrasi menu ke buku induk/print** â€” belum dibuat template cetak khusus untuk siswa.
 
 ### Verifikasi Fase 2 & 3 Gabungan
 
-- `php artisan siskedo:sync` → 15 permission + 12 menu tersinkron (idempotent).
+- `php artisan siskedo:sync` â†’ 15 permission + 12 menu tersinkron (idempotent).
 - Akun `admin@siskedo.id` (Super Admin) dapat login dan membuka `/dashboard` (HTTP 200).
 - Menu tree dari `Menu::treeFor($user)` menampilkan 5 root menu + children (Data Siswa, Bantuan, Referensi, Pengaturan) serta siswa.index kini terdaftar di sidebar.
 - Layout sidebar telah diperbaiki agar tidak ada gap saat halaman discroll.
 - Tombol Batal di form siswa berfungsi dengan benar (redirect ke daftar siswa).
 - Badge `siswa.view` telah dihapus dari halaman utama/form siswa.
 - **Transisi halaman livewire smooth**: Implementasi `wire:navigate` pada link sidebar (`nav-item.blade.php` dan `nav-link.blade.php`) dan progres bar NProgress di layout `app.blade.php` dengan warna brand SISKEDO hijau. Klik menu sidebar sekarang menampilkan bar hijau tipis di atas dan animasi fade 250ms saat berpindah halaman.
-  - Link menu sidebar kini memakai `wire:navigate` (leaf + children) → Livewire client-side navigation + NProgress progress bar muncul → transisi halaman terasa smooth, bukan full reload.
+  - Link menu sidebar kini memakai `wire:navigate` (leaf + children) â†’ Livewire client-side navigation + NProgress progress bar muncul â†’ transisi halaman terasa smooth, bukan full reload.
   - Progress bar NProgress: warna di-set via CSS variable `--livewire-progress-bar-color: var(--color-brand-500, #22c55e)` di `:root` di layout.
-  - **Fix dark mode hilang saat navigate**: Karena `wire:navigate` menukar DOM dan `<html>` baru tidak membawa class `dark`, listener bawaan Flux `livewire:navigated` akan memakai nilai `e.appearance` — yang **stale** (`'system'`) jika toggle hanya menulis ke `localStorage`. **Cara bener**: toggle must mengupdate `window.Flux.dark` agar listener Flux kembali menerapkan mode yang benar (`'dark'`/`'light'`, bukan `'system'`). Lihat `resources/views/components/ui/theme-toggle.blade.php` untuk implementasi lengkap.
+  - **Fix dark mode hilang saat navigate**: Karena `wire:navigate` menukar DOM dan `<html>` baru tidak membawa class `dark`, listener bawaan Flux `livewire:navigated` akan memakai nilai `e.appearance` â€” yang **stale** (`'system'`) jika toggle hanya menulis ke `localStorage`. **Cara bener**: toggle must mengupdate `window.Flux.dark` agar listener Flux kembali menerapkan mode yang benar (`'dark'`/`'light'`, bukan `'system'`). Lihat `resources/views/components/ui/theme-toggle.blade.php` untuk implementasi lengkap.
 
 ### Sisa / Lanjutan (Fase 3 Lanjutan)
 
-1. **Seeder data referensi** — isi tabel agama, pendidikan, pekerjaan, dll. dari acuan F-PD/Dapodik.
+1. **Seeder data referensi** â€” isi tabel agama, pendidikan, pekerjaan, dll. dari acuan F-PD/Dapodik.
 
-2. **CRUD lengkap Siswa** — form create/edit sudah berfungsi dengan validasi NIK (16 digit), No KK (16 digit), NISN (10 digit), semua field dari SPESIFIKASI-FIELD.md. 
+2. **CRUD lengkap Siswa** â€” form create/edit sudah berfungsi dengan validasi NIK (16 digit), No KK (16 digit), NISN (10 digit), semua field dari SPESIFIKASI-FIELD.md. 
    - **Tampilan komponen**: 
      - Field tanggal gunakan `type="date"` (Flux UI date picker native fallback).
      - Dropdown referensi (agama, pendidikan, pekerjaan, dll.) diisi dari seeder dan bisa diedit dari halaman admin.
@@ -257,19 +257,19 @@ bootstrap/app.php (registrasi middleware alias)
 
 3. **Impor Dapodik** dry-run & commit, normalisasi encoding/header.
 
-4. **Modul Bantuan** (program, verifikasi, rekening masking) — sudah ada migrasi & model, perlu Livewire component & form.
+4. **Modul Bantuan** (program, verifikasi, rekening masking) â€” sudah ada migrasi & model, perlu Livewire component & form.
 
-5. **Modul Prestasi & Beasiswa** — sudah ada migrasi & model, perlu Livewire component & form.
+5. **Modul Prestasi & Beasiswa** â€” sudah ada migrasi & model, perlu Livewire component & form.
 
-6. **Implementasi alur "Layak PIP"** — service logic penghitung kelayakan berdasarkan penghasilan, kebutuhan khusus, dan status KIP.
+6. **Implementasi alur "Layak PIP"** â€” service logic penghitung kelayakan berdasarkan penghasilan, kebutuhan khusus, dan status KIP.
 
-7. **Laporan & Cetak** — laporan per-program, per-periode, cetak surat bantuan PDF via mPDF.
+7. **Laporan & Cetak** â€” laporan per-program, per-periode, cetak surat bantuan PDF via mPDF.
 
-8. **Uji coba di shared hosting** — test fitur di Lingkungan target (shared hosting, path relatif aman, fallback bila symlink storage tidak bisa).
+8. **Uji coba di shared hosting** â€” test fitur di Lingkungan target (shared hosting, path relatif aman, fallback bila symlink storage tidak bisa).
 
-9. **Riwayat Kesehatan Siswa** — table `pengukuran_periodik` diperluas kolom semester, tahun_ajaran, created_by; Livewire component `BukuIndukShow` menambah tab Riwayat Kesehatan dengan: ringkasan total pemeriksaan, grafik tren tinggi/berat/lingkar kepala (via SVG inline), tabel riwayat per semester, form tambah/edit/hapus untuk operator/guru Super Admin (`kesehatan.manage`). Grafik menunjukkan status naik/turun/stagnan per metrik dari data terlama ke terbaru.
+9. **Riwayat Kesehatan Siswa** â€” table `pengukuran_periodik` diperluas kolom semester, tahun_ajaran, created_by; Livewire component `BukuIndukShow` menambah tab Riwayat Kesehatan dengan: ringkasan total pemeriksaan, grafik tren tinggi/berat/lingkar kepala (via SVG inline), tabel riwayat per semester, form tambah/edit/hapus untuk operator/guru Super Admin (`kesehatan.manage`). Grafik menunjukkan status naik/turun/stagnan per metrik dari data terlama ke terbaru.
 
-### 🔐 Audit Keamanan — Pengaturan Akun (Selesai)
+### ðŸ” Audit Keamanan â€” Pengaturan Akun (Selesai)
 
 **Tanggal:** 2026-12-04 (lokal, PHP 8.4.24 / Laragon)
 
@@ -304,9 +304,9 @@ bootstrap/app.php (registrasi middleware alias)
 - **Audit log PII**: `old_values/new_values` bisa berisi email/telepon; pastikan tabel audit hanya bisa dibaca role berwenang (`audit.view`) dan tidak diekspor sembarangan.
 - **File avatar content-type**: `Storage::response` mengirim MIME dari file; sudah dibatasi upload mimes. Aman untuk konteks saat ini.
 
-**Status:** ✅ Aman untuk dipakai (Super Admin). Lanjut ke pengujian fungsional di browser & deploy ke hosting.
+**Status:** âœ… Aman untuk dipakai (Super Admin). Lanjut ke pengujian fungsional di browser & deploy ke hosting.
 
-### 📐 Aturan Desain: Flux UI Toast & Modal
+### ðŸ“ Aturan Desain: Flux UI Toast & Modal
 
 - **Toast (indikator sukses/gagal)**: 
   - **Solusi Utama**: Gunakan komponen Flux `<flux:toast position="bottom-end" />` di layout `resources/views/layouts/app.blade.php` yang sudah dipersist dengan `@persist('toast')`.
@@ -317,14 +317,14 @@ bootstrap/app.php (registrasi middleware alias)
   - *Catatan*: Penempatan `flux:toast` hanya perlu sekali di layout, tidak perlu di setiap view Livewire.
 
 - **Konfirmasi (hapus/aksi berisiko)**: 
-  - **Wajib pakai Flux modal** (`flux:modal`) untuk semua konfirmasi aksi berisiko/destruktif (hapus, nonaktifkan permanen, dll.) — jangan gunakan `wire:confirm` browser native.
+  - **Wajib pakai Flux modal** (`flux:modal`) untuk semua konfirmasi aksi berisiko/destruktif (hapus, nonaktifkan permanen, dll.) â€” jangan gunakan `wire:confirm` browser native.
   - **Pola standar**:
     - Trigger: tombol aksi memanggil method Livewire (mis. `wire:click="delete({{ $id }})"`) yang set ID + buka modal via `$this->modal('nama-modal')->show()`.
     - Modal: `<flux:modal name="nama-modal">` dengan `<flux:heading>`, `<flux:text>`, `<flux:modal.close>` untuk Batal, dan `<flux:button variant="danger">` untuk aksi destruktif.
     - Konfirmasi: method `deleteConfirmed()` menutup modal `$this->modal('...')->close()`, validasi, eksekusi, audit log, lalu `Flux::toast(...)`.
   - **Tombol destruktif wajib `variant="danger"`** agar pengguna waspada.
   - Untuk modal dinamis dalam loop, gunakan nama unik: `:name="'delete-item-'.$item->id"`.
-  - Flux modal adalah komponen **gratis** (tersedia di Flux free edition) — aman dipakai tanpa lisensi Pro.
+  - Flux modal adalah komponen **gratis** (tersedia di Flux free edition) â€” aman dipakai tanpa lisensi Pro.
 
 ---
 
@@ -335,7 +335,7 @@ bootstrap/app.php (registrasi middleware alias)
 - Komponen `x-ui.theme-toggle` menggunakan Alpine.js dan `localStorage` untuk menyimpan preferensi tema.
 - Sidebar collapse mengubah lebar dari `lg:w-64` ke `lg:w-20` dan menyimpannya di localStorage.
 - Semua perubahan desain (warna, radius, shadow) didefinisikan sebagai CSS variables di `resources/css/app.css`.
-- Pastikan menjalankan perintah artisan dengan PHP 8.4 (path bin PHP 8.4.24 dari Laragon), bukan PHP default 8.2, karena `composer.lock` menuntut ≥8.4.1.
+- Pastikan menjalankan perintah artisan dengan PHP 8.4 (path bin PHP 8.4.24 dari Laragon), bukan PHP default 8.2, karena `composer.lock` menuntut â‰¥8.4.1.
 
 ---
 
@@ -346,14 +346,14 @@ bootstrap/app.php (registrasi middleware alias)
 - Komponen `x-ui.theme-toggle` menggunakan Alpine.js dan `localStorage` untuk menyimpan preferensi tema
 - Sidebar collapse mengubah lebar dari `lg:w-64` ke `lg:w-20` dan menyimpannya di localStorage
 - Semua perubahan desain (warna, radius, shadow) didefinisikan sebagai CSS variables di `resources/css/app.css`
-- Pastikan menjalankan perintah artisan dengan PHP 8.4 (path bin PHP 8.4.24 dari Laragon), bukan PHP default 8.2, karena `composer.lock` menuntut ≥8.4.1
+- Pastikan menjalankan perintah artisan dengan PHP 8.4 (path bin PHP 8.4.24 dari Laragon), bukan PHP default 8.2, karena `composer.lock` menuntut â‰¥8.4.1
 
 ---
 
-## 📦 Status Kode yang Dihasilkan (Ringkas)
+## ðŸ“¦ Status Kode yang Dihasilkan (Ringkas)
 
-- `docs/PROGRESS.md` — Ringkasan Fase 1b (file ini)
-- `docs/PLAN.md` — Rencana lengkap FASE 0 (sudah dibuat sebelumnya)
+- `docs/PROGRESS.md` â€” Ringkasan Fase 1b (file ini)
+- `docs/PLAN.md` â€” Rencana lengkap FASE 0 (sudah dibuat sebelumnya)
 - Komponen UI dan layout Sudah siap digunakan di browser
 
 ---
@@ -382,7 +382,7 @@ bootstrap/app.php (registrasi middleware alias)
 - Section **Data Ayah/Ibu/Wali**: 3 slot (ayah/ibu/wali), masing-masing nama, NIK, tahun lahir, pendidikan, pekerjaan, penghasilan, masih hidup, keterangan. Model `OrangTuaWali` memakai cast `nik => encrypted` + hash SHA-256 di `booted()`.
 - Validasi lengkap + ringkasan error di atas tombol aksi; tombol simpan punya spinner "Menyimpan..." dan `wire:loading` disable.
 - Toast Flux (`Flux::toast(text, heading, duration, variant)`) untuk sukses simpan/batal.
-- **UUID route key** untuk `siswa`: migrasi `2026_12_03_025815` (kolom `uuid` unique + backfill), `getRouteKeyName()` → `uuid`, generate di event `creating`. URL edit kini `/siswa/{uuid}/edit` (anti-enumerasi).
+- **UUID route key** untuk `siswa`: migrasi `2026_12_03_025815` (kolom `uuid` unique + backfill), `getRouteKeyName()` â†’ `uuid`, generate di event `creating`. URL edit kini `/siswa/{uuid}/edit` (anti-enumerasi).
 - Tombol debug "Test Toast" dihapus dari index (penyebab `MethodNotFoundException`).
 
 ### Keputusan
@@ -421,50 +421,50 @@ bootstrap/app.php (registrasi middleware alias)
 ### Selesai
 
 1. **Migrasi Database**
-   - `2026_12_06_000001_create_tahun_ajaran_table.php` — tabel `tahun_ajaran` (id, `tahun_ajaran` unique string 10 format `2024/2025`, `keterangan` nullable text, `aktif` boolean default false, `tanggal_mulai`/`tanggal_selesai` nullable dates, timestamps).
-   - `2026_12_06_000002_add_tahun_ajaran_to_pengukuran_periodik.php` — menambah `tahun_ajaran_id` FK ke tabel `pengukuran_periodik` (constrained ke `tahun_ajaran`, nullOnDelete).
+   - `2026_12_06_000001_create_tahun_ajaran_table.php` â€” tabel `tahun_ajaran` (id, `tahun_ajaran` unique string 10 format `2024/2025`, `keterangan` nullable text, `aktif` boolean default false, `tanggal_mulai`/`tanggal_selesai` nullable dates, timestamps).
+   - `2026_12_06_000002_add_tahun_ajaran_to_pengukuran_periodik.php` â€” menambah `tahun_ajaran_id` FK ke tabel `pengukuran_periodik` (constrained ke `tahun_ajaran`, nullOnDelete).
 
 2. **Model Eloquent**
-   - `app/Models/TahunAjaran.php` — model baru dengan field `tahun_ajaran`, `semester_aktif`, `aktif`, `tanggal_mulai`, `tanggal_selesai`, `keterangan`. Relasi `HasMany` ke `PengukuranPeriodik` (via `tahun_ajaran_id`).
-   - `app/Models/PengukuranPeriodik.php` — ditambahkan `tahun_ajaran_id` ke fillable, relasi `belongsTo` ke `TahunAjaran` (method `tahunAjaran()`).
+   - `app/Models/TahunAjaran.php` â€” model baru dengan field `tahun_ajaran`, `semester_aktif`, `aktif`, `tanggal_mulai`, `tanggal_selesai`, `keterangan`. Relasi `HasMany` ke `PengukuranPeriodik` (via `tahun_ajaran_id`).
+   - `app/Models/PengukuranPeriodik.php` â€” ditambahkan `tahun_ajaran_id` ke fillable, relasi `belongsTo` ke `TahunAjaran` (method `tahunAjaran()`).
 
 3. **Seeder & Data Awal**
-   - `database/seeders/AkademikSeeder.php` — seed data awal: `2023/2024`, `2024/2025`, `2025/2026` (aktif), `2026/2027`.
+   - `database/seeders/AkademikSeeder.php` â€” seed data awal: `2023/2024`, `2024/2025`, `2025/2026` (aktif), `2026/2027`.
    - Terintegrasi ke `database/seeders/DatabaseSeeder::run()`.
 
 4. **Livewire Components**
-   - `app/Livewire/Referensi/Akademik.php` — CRUD lengkap: simpan, edit, activate/deactivate, delete. Validasi `regex:/^\d{4}\/\d{4}$/` untuk `tahun_ajaran`, unique per session (ignore editing id).
-   - `resources/views/livewire/referensi/akademik.blade.php` — view komponen satu root `<div>` (gagal MultipleRootElementsDetectedException), Tailwind/Flux desain SISKEDO, ringkasan statistik, form tambah/edit, tabel daftar dengan aksi (aktifkan/tidak aktifkan/edit/hapus).
-   - `app/Livewire/Referensi/ReferensiTable.php` — komponen generic untuk mengelola tabel referensi (agama, pendidikan, pekerjaan, dll.) dengan operasi CRUD, toggle aktif, validasi kode/label unik.
-   - `resources/views/livewire/referensi/referensi-table.blade.php` — view generic menggunakan komponen `x-ui.*`.
+   - `app/Livewire/Referensi/Akademik.php` â€” CRUD lengkap: simpan, edit, activate/deactivate, delete. Validasi `regex:/^\d{4}\/\d{4}$/` untuk `tahun_ajaran`, unique per session (ignore editing id).
+   - `resources/views/livewire/referensi/akademik.blade.php` â€” view komponen satu root `<div>` (gagal MultipleRootElementsDetectedException), Tailwind/Flux desain SISKEDO, ringkasan statistik, form tambah/edit, tabel daftar dengan aksi (aktifkan/tidak aktifkan/edit/hapus).
+   - `app/Livewire/Referensi/ReferensiTable.php` â€” komponen generic untuk mengelola tabel referensi (agama, pendidikan, pekerjaan, dll.) dengan operasi CRUD, toggle aktif, validasi kode/label unik.
+   - `resources/views/livewire/referensi/referensi-table.blade.php` â€” view generic menggunakan komponen `x-ui.*`.
 
 5. **Core Module**
-   - `app/Modules/Core/CoreModule.php` — menambah permission `tahun_ajaran.manage`, `referensi.manage`, `agama.manage`, `pendidikan.manage`, `pekerjaan.manage`, `penghasilan.manage`, `kebutuhan_khusus.manage`, `tempat_tinggal.manage`, `moda_transportasi.manage`, `alasan_layak_pip.manage`, `program_bantuan.manage`. Menambah submenu referensi: Akademik, Agama, Pendidikan, Pekerjaan, Penghasilan, Kebutuhan Khusus, Tempat Tinggal, Moda Transportasi, Alasan Layak PIP, Program Bantuan.
+   - `app/Modules/Core/CoreModule.php` â€” menambah permission `tahun_ajaran.manage`, `referensi.manage`, `agama.manage`, `pendidikan.manage`, `pekerjaan.manage`, `penghasilan.manage`, `kebutuhan_khusus.manage`, `tempat_tinggal.manage`, `moda_transportasi.manage`, `alasan_layak_pip.manage`, `program_bantuan.manage`. Menambah submenu referensi: Akademik, Agama, Pendidikan, Pekerjaan, Penghasilan, Kebutuhan Khusus, Tempat Tinggal, Moda Transportasi, Alasan Layak PIP, Program Bantuan.
 
 6. **Routes**
-   - `routes/web.php` — grup `Route::middleware('can:referensi.manage')->group(...)` menambah 11 route: `referensi.akademik`, `referensi.agama`, `referensi.pendidikan`, `referensi.pekerjaan`, `referensi.penghasilan`, `referensi.kebutuhan_khusus`, `referensi.tempat_tinggal`, `referensi.moda_transportasi`, `referensi.alasan_layak_pip`, `referensi.program_bantuan`, dan `referensi.akademik` (CRUD tahun ajaran).
+   - `routes/web.php` â€” grup `Route::middleware('can:referensi.manage')->group(...)` menambah 11 route: `referensi.akademik`, `referensi.agama`, `referensi.pendidikan`, `referensi.pekerjaan`, `referensi.penghasilan`, `referensi.kebutuhan_khusus`, `referensi.tempat_tinggal`, `referensi.moda_transportasi`, `referensi.alasan_layak_pip`, `referensi.program_bantuan`, dan `referensi.akademik` (CRUD tahun ajaran).
 
 7. **Menu Status**
    - Setelah `php artisan siskedo:sync` dieksekusi, semua 11 submenu referensi menampilkan status "Tersedia" (active=1, route tersedia) di sidebar, bukan "Segera".
 
 ### Selesai (Integrasi Health Form ke FK)
 
-1. **Integrasi health form ke FK `tahun_ajaran_id`** — `BukuIndukShow` sekarang memakai `$kesehatanTahunAjaranId` (int) dengan `<select wire:model="kesehatanTahunAjaranId">` yang diisi dari `TahunAjaran::orderBy('tahun_ajaran')->get()`. Validasi memakai `exists:tahun_ajaran,id`. Simpan mengisi `tahun_ajaran_id` dan menyinkronkan kolom string `tahun_ajaran`; form edit memetakan data legacy (string) ke FK yang cocok; form default memilih tahun ajaran aktif. Tabel riwayat menampilkan `$row->tahunAjaran?->tahun_ajaran` dengan fallback string. Konfirmasi hapus kesehatan kini memakai `<flux:modal name="hapus-kesehatan">` + `Flux::toast`. `php artisan view:clear` sukses.
+1. **Integrasi health form ke FK `tahun_ajaran_id`** â€” `BukuIndukShow` sekarang memakai `$kesehatanTahunAjaranId` (int) dengan `<select wire:model="kesehatanTahunAjaranId">` yang diisi dari `TahunAjaran::orderBy('tahun_ajaran')->get()`. Validasi memakai `exists:tahun_ajaran,id`. Simpan mengisi `tahun_ajaran_id` dan menyinkronkan kolom string `tahun_ajaran`; form edit memetakan data legacy (string) ke FK yang cocok; form default memilih tahun ajaran aktif. Tabel riwayat menampilkan `$row->tahunAjaran?->tahun_ajaran` dengan fallback string. Konfirmasi hapus kesehatan kini memakai `<flux:modal name="hapus-kesehatan">` + `Flux::toast`. `php artisan view:clear` sukses.
 
 ### Selesai (Seeder Data Referensi & Menu Sidebar)
 
-1. **Seeder data referensi** — `ReferenceSeeder` (agama 7, pendidikan 10, pekerjaan 14, penghasilan 7, kebutuhan khusus 18, tempat tinggal 6, moda transportasi 9, alasan layak PIP 9, program bantuan 5) dan `AkademikSeeder` (tahun ajaran 4) dieksekusi via `php artisan db:seed --class=DatabaseSeeder`. `tahun_ajaran` kini berisi 2023/2024–2026/2027.
-2. **Menu "Tambah Siswa" dihapus dari sidebar** — entri `siswa.create` dihapus dari `CoreModule::menus()` (child Data Siswa) dan row `menus` dengan key `siswa.create` dihapus dari DB. Penambahan siswa tetap dapat dilakukan lewat tombol **Tambah** di halaman `/siswa`. `php artisan siskedo:sync` → 0 dibuat, 25 diperbarui.
+1. **Seeder data referensi** â€” `ReferenceSeeder` (agama 7, pendidikan 10, pekerjaan 14, penghasilan 7, kebutuhan khusus 18, tempat tinggal 6, moda transportasi 9, alasan layak PIP 9, program bantuan 5) dan `AkademikSeeder` (tahun ajaran 4) dieksekusi via `php artisan db:seed --class=DatabaseSeeder`. `tahun_ajaran` kini berisi 2023/2024â€“2026/2027.
+2. **Menu "Tambah Siswa" dihapus dari sidebar** â€” entri `siswa.create` dihapus dari `CoreModule::menus()` (child Data Siswa) dan row `menus` dengan key `siswa.create` dihapus dari DB. Penambahan siswa tetap dapat dilakukan lewat tombol **Tambah** di halaman `/siswa`. `php artisan siskedo:sync` â†’ 0 dibuat, 25 diperbarui.
 
 ### Belum Selesai (Pending)
 
-1. **Uji coba di browser & shared hosting** — verifikasi fungsional seluruh alur setelah FK tahun ajaran dan penyederhanaan menu.
+1. **Uji coba di browser & shared hosting** â€” verifikasi fungsional seluruh alur setelah FK tahun ajaran dan penyederhanaan menu.
 
 ### Verifikasi
 
-- `php artisan migrate --force` — migrasi berhasil (tabel terbuat, FK added).
-- `php artisan siskedo:sync` → 34 permission + 26 menu tersinkron (idempotent).
-- `php artisan cache:clear` + `view:clear` — cache invalidated.
+- `php artisan migrate --force` â€” migrasi berhasil (tabel terbuat, FK added).
+- `php artisan siskedo:sync` â†’ 34 permission + 26 menu tersinkron (idempotent).
+- `php artisan cache:clear` + `view:clear` â€” cache invalidated.
 - User Super Admin (`admin@siskedo.id`) dapat login dan menu **Referensi** > **Akademik** muncul di sidebar navigasi.
 - Route `GET /referensi/akademik` merender Livewire component tanpa error `MultipleRootElementsDetectedException`.
 - Setiap submenu referensi (`agama`, `pendidikan`, `pekerjaan`, dst) memiliki route dan bisa diakses; menampilkan badge "Aktif"/"Nonaktif" dan form CRUD.
@@ -472,21 +472,21 @@ bootstrap/app.php (registrasi middleware alias)
 
 ---
 
-### 📄 Perubahan di `docs/PROGRESS.md`:
+### ðŸ“„ Perubahan di `docs/PROGRESS.md`:
 
 - Bagian **Fase B: Modul Data Akademik & Referensi** baru menambahkan detail implementasi tahun ajaran, menu referensi, komponen Livewire, dan status verifikasi.
 
 ### Sisa / Lanjutan (Fase B Lanjutan)
 
-1. **Integrasi health form ke FK `tahun_ajaran_id`** — mengganti input text tahun di form kesehatan dengan dropdown dari tabel `tahun_ajaran`.
+1. **Integrasi health form ke FK `tahun_ajaran_id`** â€” mengganti input text tahun di form kesehatan dengan dropdown dari tabel `tahun_ajaran`.
 
-2. **Seeder data referensi penuh** — isi tabel agama, pendidikan, pekerjaan, penghasilan, dll. dari acuan F-PD/Dapodik.
+2. **Seeder data referensi penuh** â€” isi tabel agama, pendidikan, pekerjaan, penghasilan, dll. dari acuan F-PD/Dapodik.
 
-3. **Implementasi alur "Layak PIP"** — service logic penghitung kelayakan berdasarkan penghasilan, kebutuhan khusus, dan status KIP.
+3. **Implementasi alur "Layak PIP"** â€” service logic penghitung kelayakan berdasarkan penghasilan, kebutuhan khusus, dan status KIP.
 
-4. **Laporan & Cetak** — laporan per-program, per-periode, cetak surat bantuan PDF via mPDF.
+4. **Laporan & Cetak** â€” laporan per-program, per-periode, cetak surat bantuan PDF via mPDF.
 
-5. **Uji coba di shared hosting** — test fitur di Lingkungan target (shared hosting, path relatif aman).
+5. **Uji coba di shared hosting** â€” test fitur di Lingkungan target (shared hosting, path relatif aman).
 
 ---
 
@@ -524,47 +524,47 @@ bootstrap/app.php (registrasi middleware alias)
 ### Selesai
 
 1. **Migrasi & Model**
-   - `database/migrations/2026_12_08_000001_create_backup_tables.php` — tabel `backup_logs` + `settings`.
-   - `app/Models/BackupLog.php` — kolom `uuid` unique (route key), `disk_path`, `size_bytes`, `steps` (array), `payload` (array), `error_message`, `finished_at`; method `appendStep`, `finish`, `statusLabel`, `statusColor`, `getRouteKeyName` → `uuid`.
-   - `app/Models/Settings.php` — static `get` / `put` key–value (untuk `backup.retention_days`).
+   - `database/migrations/2026_12_08_000001_create_backup_tables.php` â€” tabel `backup_logs` + `settings`.
+   - `app/Models/BackupLog.php` â€” kolom `uuid` unique (route key), `disk_path`, `size_bytes`, `steps` (array), `payload` (array), `error_message`, `finished_at`; method `appendStep`, `finish`, `statusLabel`, `statusColor`, `getRouteKeyName` â†’ `uuid`.
+   - `app/Models/Settings.php` â€” static `get` / `put` keyâ€“value (untuk `backup.retention_days`).
 
-2. **Service** — `app/Services/BackupService.php`
-   - **SQLite**: `VACUUM INTO` dump → ZIP `dump.sqlite` + `manifest.json` (checksum SHA-256) → selesai dalam satu request.
+2. **Service** â€” `app/Services/BackupService.php`
+   - **SQLite**: `VACUUM INTO` dump â†’ ZIP `dump.sqlite` + `manifest.json` (checksum SHA-256) â†’ selesai dalam satu request.
    - **MySQL**: inisialisasi payload di `run()`, lanjut via `processStep()` polling per tabel (struktur + data chunk 500 baris) sampai ZIP `dump.sql` dibuat.
-   - **Restore**: validasi integritas ZIP → manifest → checksum SHA-256 → driver cocok → `executeRestore`; `SET FOREIGN_KEY_CHECKS=0` untuk MySQL; SQLite copy snapshot ke `database.sqlite` (+ hapus `-wal`/`-shm`).
+   - **Restore**: validasi integritas ZIP â†’ manifest â†’ checksum SHA-256 â†’ driver cocok â†’ `executeRestore`; `SET FOREIGN_KEY_CHECKS=0` untuk MySQL; SQLite copy snapshot ke `database.sqlite` (+ hapus `-wal`/`-shm`).
    - **Prune**: hapus ZIP di atas retensi (default 30 hari) + bersihkan log lama.
 
-3. **Livewire** — `app/Livewire/Settings/Backup.php`
+3. **Livewire** â€” `app/Livewire/Settings/Backup.php`
    - Form retensi (min 1, max 365), tombol **Backup Sekarang** / **Restore dari File** / **Bersihkan > 30 hari**.
    - Modal `<flux:modal name="restore-backup">` (existing / external) + `<flux:modal name="hapus-backup">` (konfirmasi hapus).
    - Restore external: unggah file `.zip`/`.sql`/`.sqlite` (max 1 GB, validasi ekstensi via closure) + password admin (`Hash::check`).
    - `runPrune` + `saveRetention` menyimpan ke tabel `settings`.
    - Toast via `Flux::toast()`; audit log via `AuditLogger::record('backup.started|completed|failed|restored|deleted|pruned', ...)`.
 
-4. **View** — `resources/views/livewire/settings/backup.blade.php`
+4. **View** â€” `resources/views/livewire/settings/backup.blade.php`
    - Desain SISKEDO: `x-ui.page-header`, `x-ui.card`, `x-ui.badge`, status & progress area dengan `wire:poll.2s="processStep"` saat `isRunning`.
    - Riwayat backup (15 entri terakhir) dengan tombol Unduh / Restore / Hapus.
 
-5. **Routes** — `routes/web.php`
-   - `GET /pengaturan/backup` → `App\Livewire\Settings\Backup` (`settings.backup`).
-   - `GET /pengaturan/backup/download/{uuid}` → `App\Http\Controllers\BackupDownloadController` (`backup.download`).
+5. **Routes** â€” `routes/web.php`
+   - `GET /pengaturan/backup` â†’ `App\Livewire\Settings\Backup` (`settings.backup`).
+   - `GET /pengaturan/backup/download/{uuid}` â†’ `App\Http\Controllers\BackupDownloadController` (`backup.download`).
    - Keduanya dalam grup `Route::middleware('can:backup.manage')`.
 
-6. **Controller** — `app/Http\Controllers\BackupDownloadController@download`
+6. **Controller** â€” `app/Http\Controllers\BackupDownloadController@download`
    - Cari `BackupLog` by `uuid`, cek `auth()->user()->can('backup.manage')`, stream download dari disk `local` (`storage/app/private/siskedo/backups/`).
 
-7. **Console** — `app\Console\Commands\BackupPruneCommand` (`siskedo:backup-prune`)
+7. **Console** â€” `app\Console\Commands\BackupPruneCommand` (`siskedo:backup-prune`)
    - `routes/console.php`: `Schedule::command('siskedo:backup-prune')->dailyAt('02:00');` + backup bulanan via `Schedule::call(...)` jam 02:30.
 
-8. **Menu & Sinkronisasi** — `app/Modules/Core/CoreModule.php`
+8. **Menu & Sinkronisasi** â€” `app/Modules/Core/CoreModule.php`
    - Child `pengaturan.backup` (sort 30, icon `download`, permission `backup.manage`).
-   - `php artisan siskedo:sync` → menu baru tersinkron (1 dibuat, 25 diperbarui, 34 permission).
+   - `php artisan siskedo:sync` â†’ menu baru tersinkron (1 dibuat, 25 diperbarui, 34 permission).
 
 ### Keputusan
 
 - Backup disimpan di `storage/app/private/siskedo/backups/` (private disk, bukan publik).
 - Restore SQLite tidak memerlukan koneksi aktif: file lama di-rename `database.sqlite.old_*`, salinan di-`copy`, lalu `VACUUM` dijalankan (aman di Windows).
-- Manifest + checksum SHA-256 wajib untuk file ZIP eksternal; driver manifest harus sama dengan driver DB aktif (SQLite ↔ SQLite, MySQL ↔ MySQL/MariaDB).
+- Manifest + checksum SHA-256 wajib untuk file ZIP eksternal; driver manifest harus sama dengan driver DB aktif (SQLite â†” SQLite, MySQL â†” MySQL/MariaDB).
 - Prune otomatis per hari jam 02:00 via scheduler hosting; backup bulanan dijadwal via `Schedule::call(...)->monthly()->at('02:30')`.
 - `backup.manage` permission sudah ada; route download wajib memverifikasi permission di controller untuk defensif tambahan.
 
@@ -574,36 +574,36 @@ bootstrap/app.php (registrasi middleware alias)
 
 | # | Fitur | Hasil |
 |---|-------|-------|
-| 1 | Backup Sekarang (progress live) | ✅ Lulus — ZIP + `manifest.json` + checksum SHA-256 terbentuk |
-| 2 | Unduh backup | ✅ Lulus — lewat `/pengaturan/backup/download/{uuid}` berotorisasi |
-| 3 | Restore dari riwayat UI | ✅ Lulus — password salah ditolak, password benar memulihkan data |
-| 4 | Restore upload `.zip` | ✅ Lulus — validasi ekstensi/integritas/manifest/checksum/driver |
-| 5 | Hapus manual | ✅ Lulus — konfirmasi `<flux:modal>`, file + log terkait terhapus |
-| 6 | Auto hapus (prune) | ✅ Lulus via `php artisan siskedo:backup-prune` + scheduler harian 02:00 |
+| 1 | Backup Sekarang (progress live) | âœ… Lulus â€” ZIP + `manifest.json` + checksum SHA-256 terbentuk |
+| 2 | Unduh backup | âœ… Lulus â€” lewat `/pengaturan/backup/download/{uuid}` berotorisasi |
+| 3 | Restore dari riwayat UI | âœ… Lulus â€” password salah ditolak, password benar memulihkan data |
+| 4 | Restore upload `.zip` | âœ… Lulus â€” validasi ekstensi/integritas/manifest/checksum/driver |
+| 5 | Hapus manual | âœ… Lulus â€” konfirmasi `<flux:modal>`, file + log terkait terhapus |
+| 6 | Auto hapus (prune) | âœ… Lulus via `php artisan siskedo:backup-prune` + scheduler harian 02:00 |
 
 - Data uji: siswa ID 1 (`Intan Pariwara Upa99`, NISN `1231213123`, UUID `6a34fe54-db5e-4d45-b060-ee155eb49401`) dihapus lalu pulih dua kali (history + upload ZIP); total 3 siswa aktif setelah restore.
-- Waktu tampilan memakai `Asia/Jakarta` (`config/app.php` → `env('APP_TIMEZONE','Asia/Jakarta')`, `.env`/`.env.example` diperbarui).
+- Waktu tampilan memakai `Asia/Jakarta` (`config/app.php` â†’ `env('APP_TIMEZONE','Asia/Jakarta')`, `.env`/`.env.example` diperbarui).
 
 **Bug yang ditemukan saat uji & diperbaiki:**
 
-1. **`MultipleRootElementsDetectedException`** — modal diletakkan di dalam satu root `<div>` di `backup.blade.php`.
-2. **`TypeError` pada download** — `BackupDownloadController::download()` mengembalikan `\Symfony\Component\HttpFoundation\Response`.
-3. **Judul halaman `&amp;`** — diperbaiki di view.
-4. **Error 500 upload ZIP**: `Call to undefined method BackupService::repairRestoredLogs()` — method dipanggil di tiga jalur restore tapi definisinya gagal ditambahkan. Sekarang ditambahkan (private) dan dipanggil setelah `executeRestore`/`restoreSqliteFile`. Log `running` hasil snapshot lama diperbaiki: `success` + `filename`/`disk_path`/`size_bytes` jika file ZIP ada, otherwise `failed` dengan pesan `Proses terputus karena restore database`.
-5. **Status "Gagal" + toast "Berhasil"** — stale log (id=8, uuid `35cd2252-…`, jam 09:52) tersangkut `failed` karena filenya sudah dihapus saat cleanup. Log stale dihapus, backup baru dibuat (id=9, uuid `73c934c6-c114-45b0-872e-e14d0260b824`, status `success`).
-6. **Log `type=prune` tampil seperti backup** — ditambah `BackupLog::typeLabel()` (`Backup` / `Pembersihan` / `Restore`) dan `isBackup()`. Riwayat: baris pembersihan menampilkan pesan langkah (mis. *"Hapus 0 file lama (retention 30 hari)"*) tanpa tombol Unduh/Restore/Hapus; `refreshLogs()` memfilter `type=backup` agar kartu "Status Backup Terbaru" tidak diambil alih log prune.
-7. **Duplikasi logika prune** — `BackupPruneCommand` direfactor memakai `BackupService::prune()` sebagai satu-sumber logika, lalu menghapus baris log DB yang lewat retensi.
+1. **`MultipleRootElementsDetectedException`** â€” modal diletakkan di dalam satu root `<div>` di `backup.blade.php`.
+2. **`TypeError` pada download** â€” `BackupDownloadController::download()` mengembalikan `\Symfony\Component\HttpFoundation\Response`.
+3. **Judul halaman `&amp;`** â€” diperbaiki di view.
+4. **Error 500 upload ZIP**: `Call to undefined method BackupService::repairRestoredLogs()` â€” method dipanggil di tiga jalur restore tapi definisinya gagal ditambahkan. Sekarang ditambahkan (private) dan dipanggil setelah `executeRestore`/`restoreSqliteFile`. Log `running` hasil snapshot lama diperbaiki: `success` + `filename`/`disk_path`/`size_bytes` jika file ZIP ada, otherwise `failed` dengan pesan `Proses terputus karena restore database`.
+5. **Status "Gagal" + toast "Berhasil"** â€” stale log (id=8, uuid `35cd2252-â€¦`, jam 09:52) tersangkut `failed` karena filenya sudah dihapus saat cleanup. Log stale dihapus, backup baru dibuat (id=9, uuid `73c934c6-c114-45b0-872e-e14d0260b824`, status `success`).
+6. **Log `type=prune` tampil seperti backup** â€” ditambah `BackupLog::typeLabel()` (`Backup` / `Pembersihan` / `Restore`) dan `isBackup()`. Riwayat: baris pembersihan menampilkan pesan langkah (mis. *"Hapus 0 file lama (retention 30 hari)"*) tanpa tombol Unduh/Restore/Hapus; `refreshLogs()` memfilter `type=backup` agar kartu "Status Backup Terbaru" tidak diambil alih log prune.
+7. **Duplikasi logika prune** â€” `BackupPruneCommand` direfactor memakai `BackupService::prune()` sebagai satu-sumber logika, lalu menghapus baris log DB yang lewat retensi.
 
-**Catatan penting tentang log PRUNE:** kemunculan tipe "Pembersihan" di riwayat adalah **perilaku yang diharapkan** — ini catatan audit kapan cleanup dijalankan (manual via UI/artisan atau otomatis via scheduler). Status `success` berarti proses selesai tanpa error, **bukan** berarti ada file yang terhapus; "Hapus 0 file lama" berarti semua backup masih di bawah batas retensi (30 hari). Log ini tidak memiliki file fisik sehingga tidak bisa diunduh/di-restore.
+**Catatan penting tentang log PRUNE:** kemunculan tipe "Pembersihan" di riwayat adalah **perilaku yang diharapkan** â€” ini catatan audit kapan cleanup dijalankan (manual via UI/artisan atau otomatis via scheduler). Status `success` berarti proses selesai tanpa error, **bukan** berarti ada file yang terhapus; "Hapus 0 file lama" berarti semua backup masih di bawah batas retensi (30 hari). Log ini tidak memiliki file fisik sehingga tidak bisa diunduh/di-restore.
 
 ### Sisa / Catatan
 
-- **Belum diuji di MySQL** — implementasi chunked `processStep` siap tapi butuh uji dengan database MySQL sesungguhnya.
-- **Retensi default 30 hari** — `backup.retention_days` dapat diubah admin (1–365 hari); jika tidak pernah diubah, default 30 dipakai.
-- **Belum ada Pest** — pertimbangkan test untuk `BackupService::run()` (SQLite), `restoreFromArchive`, `repairRestoredLogs`, dan `splitSqlStatements`.
-- **Belum ada fitur restore eksternal multi-driver** — hanya mendukung driver yang sama; file `.sql` tidak bisa di-restore ke SQLite dan sebaliknya.
-- **Belum ada backup otomatis saat update sistem** — jadwal bulanan yang terpasang seharusnya menangani; cek manual saat deploy.
-- **Uji shared hosting** — verifikasi cron scheduler + path relatif storage privat saat deploy.
+- **Belum diuji di MySQL** â€” implementasi chunked `processStep` siap tapi butuh uji dengan database MySQL sesungguhnya.
+- **Retensi default 30 hari** â€” `backup.retention_days` dapat diubah admin (1â€“365 hari); jika tidak pernah diubah, default 30 dipakai.
+- **Belum ada Pest** â€” pertimbangkan test untuk `BackupService::run()` (SQLite), `restoreFromArchive`, `repairRestoredLogs`, dan `splitSqlStatements`.
+- **Belum ada fitur restore eksternal multi-driver** â€” hanya mendukung driver yang sama; file `.sql` tidak bisa di-restore ke SQLite dan sebaliknya.
+- **Belum ada backup otomatis saat update sistem** â€” jadwal bulanan yang terpasang seharusnya menangani; cek manual saat deploy.
+- **Uji shared hosting** â€” verifikasi cron scheduler + path relatif storage privat saat deploy.
 
 ---
 
@@ -619,23 +619,23 @@ bootstrap/app.php (registrasi middleware alias)
 
 ### Data yang Ditampilkan (semua real dari DB)
 - **Statistik siswa** (`Siswa`): total, aktif, lulus, pindah/keluar, layak PIP, penerima KIP.
-- **Grafik status siswa** — distribusi `aktif/lulus/pindah/keluar` (`groupBy status`).
-- **Grafik jenis kelamin** (`groupBy jenis_kelamin`) + **distribusi agama** (`Siswa` × `Agama`).
-- **Grafik angkatan** — jumlah siswa per `tahun_masuk`.
-- **Kelengkapan dokumen** — memakai `DokumenSiswa::JENIS_WAJIB` (akta_kelahiran + kk): hitung siswa lengkap vs belum + persentase.
+- **Grafik status siswa** â€” distribusi `aktif/lulus/pindah/keluar` (`groupBy status`).
+- **Grafik jenis kelamin** (`groupBy jenis_kelamin`) + **distribusi agama** (`Siswa` Ã— `Agama`).
+- **Grafik angkatan** â€” jumlah siswa per `tahun_masuk`.
+- **Kelengkapan dokumen** â€” memakai `DokumenSiswa::JENIS_WAJIB` (akta_kelahiran + kk): hitung siswa lengkap vs belum + persentase.
 - **Tahun ajaran aktif** dari `TahunAjaran` (badge hero).
-- **Aktivitas terbaru** — backup terakhir (`BackupLog`) + siswa terbaru (`Siswa.created_at`).
-- **Status sistem** — hanya **1 kartu kecil** (DB terhubung, T.A. aktif, backup tersedia) + ringkasan backup.
+- **Aktivitas terbaru** â€” backup terakhir (`BackupLog`) + siswa terbaru (`Siswa.created_at`).
+- **Status sistem** â€” hanya **1 kartu kecil** (DB terhubung, T.A. aktif, backup tersedia) + ringkasan backup.
 
 ### Keputusan
 - Grafik dibuat dengan **progress bar Tailwind + CSS variable design token** (tanpa library chart eksternal, aman untuk shared hosting).
 - Data dipindah ke komponen Livewire (bukan query di Blade) agar idiomatik dan mudah dikembangkan (grafik/polling lanjutan).
-- Sistem sengaja diminimalkan: dari 4 kartu + checklist penuh → **1 kartu "Status Sistem"**; fokus utama = peserta didik/akademik.
+- Sistem sengaja diminimalkan: dari 4 kartu + checklist penuh â†’ **1 kartu "Status Sistem"**; fokus utama = peserta didik/akademik.
 
 ### Verifikasi
-- `php -l app/Livewire/Dashboard.php` → OK.
-- `php artisan view:cache` → Blade valid.
-- Smoke test sementara (`Livewire::test(Dashboard::class)->assertOk()` + assert "Total Siswa"/"Status Siswa"/"Kelengkapan Dokumen"/"Status Sistem") → **lulus (1 test, 5 assertions)**, lalu file test dihapus.
+- `php -l app/Livewire/Dashboard.php` â†’ OK.
+- `php artisan view:cache` â†’ Blade valid.
+- Smoke test sementara (`Livewire::test(Dashboard::class)->assertOk()` + assert "Total Siswa"/"Status Siswa"/"Kelengkapan Dokumen"/"Status Sistem") â†’ **lulus (1 test, 5 assertions)**, lalu file test dihapus.
 - `tests/Feature/BukuIndukTest.php` tetap lulus (tanpa regresi). `ExampleTest` 302 (auth) sudah ada sebelumnya, tidak terkait perubahan.
 
 ### Sisa / Lanjutan (saat dikembangkan lagi)
@@ -654,9 +654,9 @@ bootstrap/app.php (registrasi middleware alias)
 **Tanggal:** 2026-12-04
 
 ### Selesai
-- **pp/Services/Import/ReferenceResolver.php** � Preload 9 tabel referensi (Agama, Pendidikan, Pekerjaan, PenghasilanRangkaian, KebutuhanKhusus, TempatTinggal, ModaTransportasi, AlasanLayakPip, ProgramBantuan) ke memory sekali per import; pencocokan nilai (kode/label/alias) dari Excel Dapodik ke ID DB dengan normalisasi 	rim + lowercase + collapse spasi. Urutan: kode persis ? label/alias ? fuzzy fallback.
-- **pp/Services/Import/SiswaImportService.php** � Baca Excel (PhpSpreadsheet), mapping header (termasuk alias Dapodik Indonesia), validasi wajib + duplikat NIK/NISN (by hash), resolve referensi, simpan chunk 50 baris dalam transaksi, buat relasi OrangTuaWali, tulis log error CSV ke storage/app/private/siskedo/import-logs/.
-- **pp/Livewire/Siswa/ImportSiswa.php** + **esources/views/livewire/siswa/import-siswa.blade.php** � UI upload (.xlsx/.xls/.csv, max 10MB), ringkasan hasil (total/berhasil/dilewati/kosong), tombol unduh log error CSV, tautan unduh template.
+- **pp/Services/Import/ReferenceResolver.php** — Preload 9 tabel referensi (Agama, Pendidikan, Pekerjaan, PenghasilanRangkaian, KebutuhanKhusus, TempatTinggal, ModaTransportasi, AlasanLayakPip, ProgramBantuan) ke memory sekali per import; pencocokan nilai (kode/label/alias) dari Excel Dapodik ke ID DB dengan normalisasi 	rim + lowercase + collapse spasi. Urutan: kode persis ? label/alias ? fuzzy fallback.
+- **pp/Services/Import/SiswaImportService.php** — Baca Excel (PhpSpreadsheet), mapping header (termasuk alias Dapodik Indonesia), validasi wajib + duplikat NIK/NISN (by hash), resolve referensi, simpan chunk 50 baris dalam transaksi, buat relasi OrangTuaWali, tulis log error CSV ke storage/app/private/siskedo/import-logs/.
+- **pp/Livewire/Siswa/ImportSiswa.php** + **esources/views/livewire/siswa/import-siswa.blade.php** — UI upload (.xlsx/.xls/.csv, max 10MB), ringkasan hasil (total/berhasil/dilewati/kosong), tombol unduh log error CSV, tautan unduh template.
 - **Route**: siswa.import (halaman), siswa.import.template (unduh template), siswa.import.download-log/{filename} (unduh log error, auth-protected).
 - **Menu**: CoreModule menu siswa.import ("Impor Dapodik", permission importer.run, route siswa.import) + record DB diperbarui.
 
@@ -697,7 +697,7 @@ public function render()
 `
 
 Aturan:
-- Jangan membuat komponen Livewire full-page tanpa ->layout('layouts.app', ...) � sidebar/menu akan hilang.
+- Jangan membuat komponen Livewire full-page tanpa ->layout('layouts.app', ...) — sidebar/menu akan hilang.
 - Gunakan 	itle yang jelas (ditampilkan di header/topbar).
 - Tetap pakai pola komponen x-ui.* dan design token SISKEDO (jangan style ad-hoc yang bertabrakan).
 - Untuk halaman yang butuh konfirmasi berisiko, pakai <flux:modal>.
@@ -748,15 +748,15 @@ Aturan:
 - **Login custom (bukan Breeze/Fortify)**: komponen `App\Livewire\Auth\Login` dibangun dari nol.
 - **Indikator loading**: saat tombol "Masuk" ditekan, muncul spinner `animate-spin`, teks berubah "Memproses masuk...", input + tombol disabled, serta pesan status "Sedang memverifikasi akun Anda".
 - **Validasi spesifik**:
-  - Email tidak terdaftar → "Email tidak terdaftar."
-  - Password salah → "Kata sandi salah."
+  - Email tidak terdaftar â†’ "Email tidak terdaftar."
+  - Password salah â†’ "Kata sandi salah."
   - Keduanya menampilkan "Percobaan ke-X dari Y" dan "Sisa percobaan: N".
 - **Rate limit / lockout (brute-force protection)**:
   - Maksimal 5 percobaan gagal per email + IP (`MAX_ATTEMPTS = 5`, `DECAY_SECONDS = 60`), counter disimpan di cache (driver `database`, persisten antar request).
-  - Setelah 5 kali gagal → form terkunci, input + tombol disabled, muncul kotak peringatan rose "Akun terkunci sementara" dengan countdown "Coba lagi dalam X menit Y detik".
+  - Setelah 5 kali gagal â†’ form terkunci, input + tombol disabled, muncul kotak peringatan rose "Akun terkunci sementara" dengan countdown "Coba lagi dalam X menit Y detik".
   - Countdown diperbarui via `wire:poll.1s="tick"` (hanya aktif saat `$isLocked`), otomatis berhenti dan mengaktifkan lagi form setelah 60 detik.
   - Status kunci dipulihkan setelah refresh lewat session `login_last_email`.
-- **Fix bug**: `Undefined variable $maxAttempts` saat 5/5 — ditambahkan public property `$maxAttempts` di component (Livewire tidak mengekspos const ke view).
+- **Fix bug**: `Undefined variable $maxAttempts` saat 5/5 â€” ditambahkan public property `$maxAttempts` di component (Livewire tidak mengekspos const ke view).
 
 ### Keputusan
 - Login tetap custom Livewire (tidak menambah paket Breeze/Fortify).
@@ -765,7 +765,7 @@ Aturan:
 - Countdown memakai polling server per detik selama lockout agar status selalu otoritatif dari server.
 
 ### Sisa / Catatan
-- Perlu uji ulang end-to-end di staging/produksi (email sama, 5 kali gagal → locked → tunggu 60 detik → aktif).
+- Perlu uji ulang end-to-end di staging/produksi (email sama, 5 kali gagal â†’ locked â†’ tunggu 60 detik â†’ aktif).
 - Opsional: pertimbangkan menambah lapisan throttle global per IP (lintas email) untuk mencegah enumerasi email massal.
 - Reset untuk testing: `php artisan cache:clear` atau `RateLimiter::clear('login:email|ip')`.
 
@@ -786,7 +786,7 @@ Aturan:
   - Simpan ke disk `local` path `private/dokumen/{uuid}.{ext}`, record `DokumenSiswa` (`is_verified=false`). Rate-limited per user.
 - Verifikasi / batalkan verifikasi toggle per dokumen (rate-limited), update `is_verified` + `verified_at`.
 - Hapus dokumen memakai `<flux:modal name="hapus-dokumen">` (konfirmasi aksi berisiko, sesuai aturan harness) + `hapusDokumenConfirmed()`; file fisik dihapus lalu record dihapus.
-- Aksi per baris: Lihat (eye, route `dokumen.show`), Verifikasi/Batal (check-circle), Unduh (download, route `dokumen.download`), Hapus (trash) — hanya muncul saat siswa terpilih.
+- Aksi per baris: Lihat (eye, route `dokumen.show`), Verifikasi/Batal (check-circle), Unduh (download, route `dokumen.download`), Hapus (trash) â€” hanya muncul saat siswa terpilih.
 - `resources/views/components/ui/stat-card.blade.php`: tambah ikon `user-group`, `document`, `exclamation` (inline SVG, konsisten dengan icon pack existing).
 - Route halaman tetap `/arsip-dokumen` (nama `arsip-dokumen`). Link "Buka Buku Induk" ke `/buku-induk/{siswa:uuid}`.
 
@@ -797,7 +797,7 @@ Aturan:
 - Icon pack tetap custom inline SVG di Blade (bukan Heroicons/external icon set).
 
 ### Sisa / Catatan
-- Perlu uji manual end-to-end: pilih siswa → unggah (akta/KK) → verifikasi → unduh → pratinjau → hapus; cek status "Lengkap" berubah.
+- Perlu uji manual end-to-end: pilih siswa â†’ unggah (akta/KK) â†’ verifikasi â†’ unduh â†’ pratinjau â†’ hapus; cek status "Lengkap" berubah.
 - Belum ada otorisasi Policy eksplisit di komponen (`ArsipDokumen` hanya gated `auth` via route); pertimbangkan gate `kelola-dokumen`/`verifikasi-dokumen` saat RBAC per-peran diaktifkan.
 - File debug ad-hoc di root repo sudah dibersihkan dari working tree (tidak ikut commit). `docs/import-errors-*.csv` masih untracked (artefak lokal).
 - `DokumenSiswa.jenis` masih string bebas (belum enum/tabel referensi); saat modul dokumen diperluas, pertimbangkan normalisasi.
@@ -901,3 +901,37 @@ Aturan:
 ### Catatan (Remaining)
 - Toast Flux muncul hanya dalam konteks HTTP penuh Livewire; logika generate massal bekerja, toast hanya gagal di test script non-HTTP.
 - Perilaku selectAll / selected array binding di Livewire ceklist bekerja di atas; testing lebih lanjut bisa dilakukan di browser.
+
+## 2026-12-06 — Rebrand Sidebar Cream/Navy/Orange (SELESAI)
+
+**Status:** Selesai. Aturan baru ini WAJIB dipakai untuk kelanjutan proyek.
+
+### Yang dikerjakan
+- Rebrand design token di `resources/css/app.css`: skala Cream (#F7F2EA), Navy (#1C2B5A), Orange (#FF7A1A). `brand-*` di-remap ke Orange, `ink-*` jadi netral cream→navy agar light/dark seimbang.
+- Redesign sidebar: background Navy di light & dark, item aktif Orange dengan teks Navy, hover cream transparan. Logo "SISKEDO" cream + mark Orange.
+- Header, badge peran, logout, dan focus ring disesuaikan ke palet baru.
+- Badge/alert sukses dipisah ke `emerald` agar semantik "sukses" tetap hijau, bukan orange.
+
+### File yang diubah
+- `resources/css/app.css`
+- `resources/views/layouts/app.blade.php`
+- `resources/views/components/ui/nav-item.blade.php`
+- `resources/views/components/ui/nav-link.blade.php`
+- `resources/views/components/ui/badge.blade.php`
+- `resources/views/components/ui/alert.blade.php`
+- `docs/DESIGN-SYSTEM.md` (naik ke v2.0.0, memuat aturan token & sidebar baru)
+
+### Verifikasi
+- `npm run build` sukses; warna baru ter-compile di `public/build`.
+- `php artisan view:cache` sukses; `php -l` semua file terkait lulus.
+- Light mode dinilai lebih jelas dibaca dan tetap modern.
+
+### Backup / Restore
+- Branch git: `backup/sebelum-rebrand-sidebar`.
+- Salinan file: `storage/app/private/backup-ui/rebrand-20261206-172856/`.
+
+### Keputusan untuk fase berikutnya
+- Gunakan palet Cream/Navy/Orange dan token `cream-*`, `navy-*`, `brand-*`/`orange-*`, `ink-*` dari `app.css`.
+- Sidebar selalu Navy; aksen aktif Orange; jangan hardcode warna di view.
+- Sukses = emerald, warning = amber, bahaya = rose. Orange hanya untuk brand/aksi.
+- Setiap halaman/komponen baru mengikuti `docs/DESIGN-SYSTEM.md` v2.0.0.

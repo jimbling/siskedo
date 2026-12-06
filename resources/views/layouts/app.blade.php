@@ -28,7 +28,7 @@
 
             <header class="relative z-10 flex items-center justify-between px-6 py-6 sm:px-8 lg:px-10">
                 <div class="flex items-center gap-2.5">
-                    <div class="flex h-8 w-8 items-center justify-center rounded-siskedo-lg bg-brand-600 text-white shadow-siskedo-soft">
+                    <div class="flex h-8 w-8 items-center justify-center rounded-siskedo-lg bg-brand-500 text-navy-900 shadow-siskedo-soft">
                         <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M3 7h18v10H3zM3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2M16 13h2"/>
                         </svg>
@@ -65,22 +65,24 @@
 
             <!-- Sidebar (desktop) -->
             <aside
-                class="sticky top-0 hidden h-screen shrink-0 overflow-y-auto border-r border-ink-200/60 bg-white transition-[width] duration-200 lg:flex dark:border-ink-800 dark:bg-ink-900"
+                class="sticky top-0 hidden h-screen shrink-0 overflow-y-auto border-r border-navy-800/60 bg-navy-700 transition-[width] duration-200 lg:flex dark:border-navy-900 dark:bg-navy-900"
                 x-bind:class="collapsed ? 'lg:w-20' : 'lg:w-64'"
             >
                 <div class="flex h-full w-full flex-col gap-6" x-bind:class="collapsed ? 'p-2' : 'p-5'">
 
                     <div class="flex items-center gap-2.5" x-bind:class="collapsed ? 'justify-center' : ''">
-                        <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-siskedo-lg bg-brand-600 text-white shadow-siskedo-soft">
-                            <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                        <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-siskedo-lg bg-brand-500 text-navy-900 shadow-siskedo-soft ring-2 ring-brand-400/30">
+                            <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M3 7h18v10H3zM3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2M16 13h2"/>
                             </svg>
                         </div>
                         <div class="min-w-0" x-show="!collapsed" x-cloak>
-                            <span class="block truncate text-sm font-semibold text-ink-900 dark:text-white">SISKEDO</span>
-                            <span class="block truncate text-[10px] uppercase tracking-widest text-ink-500 dark:text-ink-500/60">SD Negeri Kedungrejo</span>
+                            <span class="block truncate text-sm font-semibold tracking-wide text-cream-50">SISKEDO</span>
+                            <span class="block truncate text-[10px] uppercase tracking-[0.18em] text-cream-200/70">SD Negeri Kedungrejo</span>
                         </div>
                     </div>
+
+                    <div class="h-px bg-white/10" x-show="!collapsed" x-cloak></div>
 
                     <nav class="flex flex-col gap-1">
                         @if (isset($navigation) && $navigation->isNotEmpty())
@@ -90,11 +92,11 @@
                         @endif
                     </nav>
 
-                    <div class="mt-auto border-t border-ink-100/60 pt-4 dark:border-ink-800">
+                    <div class="mt-auto border-t border-white/10 pt-4">
                         <form method="POST" action="{{ route('logout') }}" class="w-full">
                             @csrf
                             <button type="submit"
-                                class="flex w-full items-center gap-2.5 rounded-siskedo-md px-3 py-2 text-sm font-medium text-ink-600 transition-colors hover:bg-ink-50 dark:text-ink-300 dark:hover:bg-ink-800/50"
+                                class="flex w-full items-center gap-2.5 rounded-siskedo-md px-3 py-2 text-sm font-medium text-cream-100/80 transition-colors hover:bg-white/10 hover:text-white"
                                 x-bind:class="collapsed ? 'justify-center' : ''"
                                 title="Keluar">
                                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" class="shrink-0">
@@ -134,7 +136,7 @@
 
                         <div class="hidden items-center gap-2 text-sm font-medium text-ink-900 sm:flex dark:text-white">
                             <span class="font-semibold text-ink-900 dark:text-white">{{ auth()->user()->name }}</span>
-                            <span class="rounded-full bg-brand-100 px-2 py-0.5 text-[10px] font-semibold text-brand-700 dark:bg-brand-800/40 dark:text-brand-200">{{ auth()->user()->getRoleNames()->first() ?? '—' }}</span>
+                            <span class="rounded-full bg-brand-100 px-2 py-0.5 text-[10px] font-semibold text-brand-700 dark:bg-brand-900/30 dark:text-brand-300">{{ auth()->user()->getRoleNames()->first() ?? '—' }}</span>
                         </div>
 
                         <form method="POST" action="{{ route('logout') }}">
