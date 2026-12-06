@@ -93,6 +93,14 @@ Route::middleware(['web', 'EnsureInstalled', 'auth'])->group(function () {
     Route::get('/buku-induk', App\Livewire\BukuInduk\BukuIndukIndex::class)->name('buku-induk.index');
     Route::get('/buku-induk/{siswa:uuid}', App\Livewire\BukuInduk\BukuIndukShow::class)->name('buku-induk.show');
 
+    // Route untuk download PDF Buku Induk yang sudah di-generate
+    Route::get('/buku-induk/{siswa:uuid}/download', [App\Http\Controllers\BukuIndukCetakController::class, 'download'])
+        ->name('buku-induk.download')
+        ->middleware('can:siswa.view');
+    Route::post('/buku-induk/{siswa:uuid}/cetak', [App\Http\Controllers\BukuIndukCetakController::class, 'cetak'])
+        ->name('buku-induk.cetak-process')
+        ->middleware('can:siswa.view');
+
     // Arsip Dokumen (read-only)
     Route::get('/arsip-dokumen', App\Livewire\ArsipDokumen::class)->name('arsip-dokumen.index');
     Route::get('/dokumen/{dokumen}/download', [App\Http\Controllers\DokumenController::class, 'download'])->name('dokumen.download');

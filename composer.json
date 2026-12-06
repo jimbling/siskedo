@@ -11,6 +11,7 @@
         "laravel/tinker": "^2.10.1",
         "livewire/flux": "^2.22",
         "livewire/livewire": "^4.4",
+        "mpdf/mpdf": "^8.3",
         "phpoffice/phpspreadsheet": "^5.12",
         "spatie/laravel-permission": "^8.5"
     },
@@ -73,7 +74,8 @@
         "sort-packages": true,
         "allow-plugins": {
             "pestphp/pest-plugin": true,
-            "php-http/discovery": true
+            "php-http/discovery": true,
+            "mpdf/mpdf": true
         }
     },
     "minimum-stability": "dev",

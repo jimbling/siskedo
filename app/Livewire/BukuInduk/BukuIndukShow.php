@@ -7,6 +7,7 @@ namespace App\Livewire\BukuInduk;
 use App\Models\DokumenSiswa;
 use App\Models\PengukuranPeriodik;
 use App\Models\Siswa;
+use App\Models\SchoolIdentity;
 use App\Models\TahunAjaran;
 use App\Services\AuditLogger;
 use Flux\Flux;
@@ -33,6 +34,22 @@ class BukuIndukShow extends Component
     public string $jenisDokumen = 'akta_kelahiran';
     public string $nomorDokumen = '';
     public string $tanggalDokumen = '';
+
+    // Cetak Buku Induk
+    public bool $showCetakModal = false;
+    public ?string $tanggalCetak = null;
+
+    public function bukaModalCetak(): void
+    {
+        $this->modal('cetak-buku-induk')->show();
+    }
+
+    public function modulCloseCetak(): void
+    {
+        // Flux modal akan ditutup otomatis atau via escape
+        $this->showCetakModal = false;
+        $this->tanggalCetak = null;
+    }
 
     // Riwayat Kesehatan
     public bool $showKesehatanModal = false;
@@ -438,4 +455,6 @@ class BukuIndukShow extends Component
         $dokumen->delete();
         session()->flash('status', 'Dokumen berhasil dihapus.');
     }
+
+    // Cetak Buku Induk (modal di-handle via Flux + form POST ke route download)
 }

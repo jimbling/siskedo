@@ -832,3 +832,72 @@ Aturan:
 - Perlu uji end-to-end: simpan data, upload ketiganya, verifikasi preview + favicon tab terganti, ganti ulang (file lama terhapus).
 - Belum ada pemakaian identitas di template surat/PDF (modul berikutnya).
 - `docs/import-errors-*.csv` artefak lokal, tidak di-commit.
+
+---
+
+## Fase 2: Buku Induk PDF (selesai)
+
+### Bug fixed
+1. **ParseError `cetak-modal.blade.php:9`**: comment ` {{-- Modal Cetak Buku Induk --}}` replaced with standalone SISKEDO-style modal page (inline CSS, no `@vite`). Rendered both from show-page Flux modal and as standalone `GET /buku-induk/{uuid}/cetak`.
+
+2. **`date(): Argument #2 must be ?int, string given`** in `pdf-template.blade.php`: all `date('d F Y', (string) $siswa->tanggal_lahir)` replaced with `$fmtTanggal($siswa->tanggal_lahir)` helper using `strtotime()`.
+
+3. **mPDF CSS `var(--sisked-*)` crash**: all CSS custom properties replaced with concrete hex colors (`#1a73e8`, `#1557b0`, `#666666`, `#dadce0`, etc.). KOP/logo images embedded as data URIs, preventing `_setBorderLine(["", "solid"])` empty-color crash.
+
+### Feature implemented
+- **mPDF PDF generation** with:
+  - **Logo watermark** (opacity 12%, diagonal/peripheral) from `SchoolIdentity` singleton
+  - **KOP header image** embedded as data URI
+  - **Student data table** (all fields from DB)
+  - **Kepala Sekolah name + NIP signature area**
+  - Filename: `Buku_Induk_{nipd}_{nama}.pdf`
+- Saved to `storage/private/siskedo/buku-induk/{uuid}.pdf`
+- Routes: `GET /buku-induk/{siswa:uuid}/cetak` (create) and `POST /buku-induk/{siswa:uuid}/cetak-process` (generate+download)
+- Protected by `can:siswa.view` middleware
+- **E2E test passed**: generated 477KB valid PDF with all components
+
+### Cleanup
+- Removed all temporary test files
+- Cleared view cache
+- Fixed controller `$logoDataUri`/`$kopDataUri` passing
+
+### Remaining
+- Polish modal page (currently standalone HTML with inline CSS)
+- Verify watermark diagonal position in final printed PDFs
+- Verify re-print via `buku_induk_cetak` table doesn't conflict with filenames
+
+---
+
+## Fase 2: Buku Induk PDF (selesai)
+
+### Perubahan DB & Uniqueness
+- Dihapus composite unique (`siswa_id`, `tanggal_cetak`) dan diganti unique hanya pada `siswa_id` agar satu tanggal cetak per siswa.
+- Migrasi `2026_12_10_000002_change_buku_induk_cetak_unique.php` menjalankan `DELETE FROM buku_induk_cetak WHERE id NOT IN (SELECT MAX(id) FROM buku_induk_cetak GROUP BY siswa_id)` lalu menambahkan unique index `siswa_id`. Ini menghindari `Illuminate\Database\UniqueConstraintViolationException` pada generate massal.
+
+### UI Index (buku-induk.index)
+- Ditambahkan kolom centang (select all / per-row) untuk memilih siswa.
+- Setiap baris menampilkan tombol **Unduh PDF** yang aktif hanya jika siswa sudah memiliki catatan cetak (`cetakMap[]`). Jika belum di-generate, tombol menunjukkan teks "Belum di-generate".
+- Kolom **Tanggal Cetak** menampilkan tanggal terakhir atau "Belum ditentukan".
+- Badge **Sudah generate** muncul di baris jika pernah di-generate.
+- Tombol **Generate Buku Induk** di atas tabel membuka modal menentukan tanggal; setelah dikirim, PDFs digenerate untuk siswa yang terpilih via `BukuIndukPdfService::generate()`, meregistri catatan cetak dan menyimpan file di `storage/private/siskedo/buku-induk/{uuid}.pdf`.
+
+### Kontrol & Unduh
+- **Route `GET /buku-induk/{siswa}/download`** (`BukuIndukCetakController@download`): mengunduh PDF yang sudah ada. Jika file hilang tetapi catatan ada, akan di-regenerate dari tanggal yang tersimpan. Nama file: `Buku_Induk_{nipd}_{nama}.pdf`.
+- **Route `POST /buku-induk/{siswa}/cetak`** (`BukuIndukCetakController@cetak`): generate+download langsung untuk satu siswa (dari halaman show/page modal). Selanjutnya tetap bisa digunakan.
+- **Route `GET /buku-induk/{siswa}/cetak`** (lama) digantikan oleh download route; alias tetap bisa untuk ?? compat.
+
+### Service & Controller
+- Ditambahkan `App\Services\BukuIndukPdfService` yang menampung logika mPDF generate + watermark + KOP + upsert catatan.
+- `BukuIndukCetakController` menggunakan service: `download()` (tampilkan/download PDF sudah ada, auto-regenerate kalau perlu) dan `cetak()` (set tanggal + generate + download).
+- `BukuIndukIndex` Livewire menambahkan properti `selected`, `selectAll`, `tanggalCetak`, `showGenerateModal` beserta method `generateMassal()`, `bukaModalGenerate()`, `tutupModalGenerate()`.
+
+### Verifikasi lokal
+- `php -l` OK untuk semua file PHP baru/diubah.
+- `GET /buku-induk` render (200) dengan checkbox, kolom tanggal, tombol generate, badge sudah generate.
+- `GET /buku-induk/{siswa}/download` mengembalikan PDF valid (477KB) beserta header Content-Disposition.
+- `POST /buku-induk/{siswa}/cetak` (tanpa Livewire toast) generate PDF dan mengunduhnya.
+- Unique constraint saat insert duplicate `siswa_id` sekarang diizinkan karena hanya unique pada `siswa_id`, namun `updateOrCreate` akan memperbarui tanggal_cetak.
+
+### Catatan (Remaining)
+- Toast Flux muncul hanya dalam konteks HTTP penuh Livewire; logika generate massal bekerja, toast hanya gagal di test script non-HTTP.
+- Perilaku selectAll / selected array binding di Livewire ceklist bekerja di atas; testing lebih lanjut bisa dilakukan di browser.

@@ -41,6 +41,50 @@
     </nav>
 </x-ui.page-header>
 
+ {{-- Trigger dan Modal Cetak Buku Induk --}}
+@php
+    $tanggalDefault = now()->format('Y-m-d');
+@endphp
+
+<div class="mt-2 flex gap-2">
+    <button type="button"
+        wire:click="bukaModalCetak"
+        class="rounded-siskedo-md border border-ink-200 bg-white px-3 py-2 text-sm font-medium text-ink-600 hover:bg-ink-50 dark:border-ink-700 dark:text-ink-300 dark:hover:bg-ink-800 flex items-center gap-1">
+        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2zm0 0v2a2 2 0 002 2h3a2 2 0 002-2v0m0 0V5a2 2 0 012-2h2.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2h-2c-1.1 0-2-.9-2-2H5v2zm0 0H5a2 2 0 01-2-2V6.586a1 1 0 01.293-.707l5.414-5.414A1 1 0 0111.414 3H14a2 2 0 012 2v1m0 0v2m-2 2h-3a2 2 0 01-2-2z" /></svg>
+        Unduh Buku Induk PDF
+    </button>
+</div>
+
+ {{-- Modal Cetak Buku Induk --}}
+<flux:modal name="cetak-buku-induk">
+    <div class="max-w-md p-4">
+        <flux:heading size="lg">Unduh Buku Induk PDF</flux:heading>
+
+        <flux:description>Pilih tanggal cetak untuk {{ $siswa->nama_lengkap }}. PDF akan diunduh setelah dikonfirmasi.</flux:description>
+
+        <form action="{{ route('buku-induk.cetak-process', $siswa) }}" method="POST" class="mt-4 space-y-4">
+            @csrf
+            <flux:input type="date"
+                name="tanggal"
+                value="{{ old('tanggal', $tanggalDefault) }}"
+                class="w-full rounded-siskedo-md border border-ink-200 bg-white px-3 py-2 text-sm dark:border-ink-700 dark:bg-ink-900"
+                required>
+                <flux:label>Tanggal Cetak</flux:label>
+            </flux:input>
+
+            <div class="flex gap-2">
+                <flux:modal.close>
+                    <flux:button variant="ghost">Batal</flux:button>
+                </flux:modal.close>
+                <button type="submit"
+                    class="rounded-siskedo-md bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700">
+                    Generate & Download PDF
+                </button>
+            </div>
+        </form>
+    </div>
+</flux:modal>
+
 <!-- ========================= PERINGATAN KELENGKAPAN DOKUMEN ========================= -->
 @if(!$aktaTerisi || !$kkTerisi)
 <x-ui.card>
