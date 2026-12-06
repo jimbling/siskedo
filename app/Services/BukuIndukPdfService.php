@@ -38,10 +38,20 @@ class BukuIndukPdfService
             'format' => 'A4',
             'default_font' => 'dejavu-sans',
             'margin_top' => 20,
-            'margin_bottom' => 15,
+            'margin_bottom' => 20,
             'margin_left' => 15,
             'margin_right' => 15,
         ]);
+
+        $mpdf->SetHTMLFooter('
+            <style>table{border-collapse:collapse;width:100%;font-size:7pt;color:#666;} td{padding:0}</style>
+            <table width="100%">
+                <tr>
+                    <td width="50%">SISKEDO — Buku Induk Peserta Didik</td>
+                    <td width="50%" style="text-align:right;">Halaman {PAGENO} dari {nbpg}</td>
+                </tr>
+            </table>
+        ');
 
         // --- Logo watermark ---
         $logoDataUri = '';
@@ -82,29 +92,46 @@ class BukuIndukPdfService
             }
         }
 
+        // --- Foto siswa (data URI agar aman & ikut ter-embed) ---
+        $fotoDataUri = '';
+        if (! empty($siswa->foto_path) && Storage::disk('local')->exists($siswa->foto_path)) {
+            $fotoBytes = Storage::disk('local')->get($siswa->foto_path);
+            $fotoMime = Storage::disk('local')->mimeType($siswa->foto_path) ?: 'image/jpeg';
+            $fotoDataUri = 'data:' . $fotoMime . ';base64,' . base64_encode($fotoBytes);
+        }
+
         // --- Build HTML ---
         $agama = $siswa->agama;
         $tempat_tinggal = $siswa->tempatTinggal;
-        $ortu_wali = $siswa->orangTuaWali()->latest()->first();
-        $pengukuran = $siswa->pengukuranPeriodik()->latest()->first();
-        $prestasi = $siswa->prestasi()->latest()->first();
-        $beasiswa = $siswa->beasiswa()->latest()->first();
+        $ortu_wali = $siswa->orangTuaWali()->get(); // semua ayah/ibu/wali
+        $pengukuranList = $siswa->pengukuranPeriodik()->get();
+        $pengukuran = $pengukuranList->first();
+        $prestasiList = $siswa->prestasi()->get();
+        $prestasi = $prestasiList->first();
+        $beasiswaList = $siswa->beasiswa()->get();
+        $beasiswa = $beasiswaList->first();
+        $dokumenList = $siswa->dokumenSiswa()->get();
         try {
-            $kesejahteraan = $siswa->kesejahteraan()->latest()->first();
+            $kesejahteraan = $siswa->kesejahteraan()->get();
         } catch (\Throwable $e) {
-            $kesejahteraan = null;
+            $kesejahteraan = collect();
         }
 
         $html = view('livewire.buku-induk.pdf-template', [
             'siswa' => $siswa,
             'sekolah' => $sekolah,
             'logoDataUri' => $logoDataUri,
+            'fotoDataUri' => $fotoDataUri,
             'agama' => $agama,
             'tempat_tinggal' => $tempat_tinggal,
             'ortu_wali' => $ortu_wali,
             'pengukuran' => $pengukuran,
+            'pengukuranList' => $pengukuranList,
             'prestasi' => $prestasi,
+            'prestasiList' => $prestasiList,
             'beasiswa' => $beasiswa,
+            'beasiswaList' => $beasiswaList,
+            'dokumenList' => $dokumenList,
             'kesejahteraan' => $kesejahteraan,
             'kebutuhanList' => $siswa->kebutuhanKhusus()->get(),
             'tanggal_cetak' => $tanggal,
