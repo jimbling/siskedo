@@ -100,6 +100,33 @@ class BukuIndukPdfService
             $fotoDataUri = 'data:' . $fotoMime . ';base64,' . base64_encode($fotoBytes);
         }
 
+        // --- QR dummy placeholder via GD (jika GD tersedia) ---
+        $qrDataUri = '';
+        if (function_exists('imagecreatetruecolor')) {
+            $qrSize = 150;
+            $im = @imagecreatetruecolor($qrSize, $qrSize);
+            if ($im) {
+                $white = imagecolorallocate($im, 255, 255, 255);
+                $black = imagecolorallocate($im, 0, 0, 0);
+                imagefilledrectangle($im, 0, 0, $qrSize, $qrSize, $white);
+                // mock QR pattern: grid of black squares
+                for ($y = 5; $y < $qrSize - 5; $y += 14) {
+                    for ($x = 5; $x < $qrSize - 5; $x += 14) {
+                        if (($x + $y) % 28 < 14) {
+                            imagefilledrectangle($im, $x, $y, $x + 12, $y + 12, $black);
+                        }
+                    }
+                }
+                ob_start();
+                @imagepng($im);
+                imagedestroy($im);
+                $qrBytes = ob_get_clean();
+                if ($qrBytes) {
+                    $qrDataUri = 'data:image/png;base64,' . base64_encode($qrBytes);
+                }
+            }
+        }
+
         // --- Build HTML ---
         $agama = $siswa->agama;
         $tempat_tinggal = $siswa->tempatTinggal;
@@ -122,6 +149,7 @@ class BukuIndukPdfService
             'sekolah' => $sekolah,
             'logoDataUri' => $logoDataUri,
             'fotoDataUri' => $fotoDataUri,
+            'qrDataUri' => $qrDataUri,
             'agama' => $agama,
             'tempat_tinggal' => $tempat_tinggal,
             'ortu_wali' => $ortu_wali,

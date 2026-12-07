@@ -458,18 +458,13 @@
                 <tr>
                     <td class="qr-section">
                         <div class="qr-title">VERIFIKASI DIGITAL</div>
-                        <table style="width:30mm; border-collapse:collapse; margin:0 auto;">
-                            <tr>
-                                <td style="width:30mm; height:30mm; border:1px dashed #999; text-align:center; vertical-align:middle; font-size:7pt; color:#777;">QR<br>CODE</td>
-                            </tr>
-                        </table>
+                        <img src="{{ $qrDataUri }}" alt="QR Code" style="width:30mm; height:30mm; border:1px solid #999; border-collapse:collapse; margin:0 auto; display:block;">
                         <div class="qr-caption">Space disiapkan untuk QR verifikasi.<br>(Integrasi menyusul)</div>
                     </td>
-                    <td class="sig-spacer">&nbsp;</td>
+                    <td class="sig-spacer" style="height:18mm; font-size:1pt;">&nbsp;</td>
                     <td class="sig-right">
                         <div class="sig-location">Pengasih, {{ $fmtTanggal($tanggal_cetak ?? now()) }}</div>
                         <div class="sig-role">Kepala Sekolah</div>
-                        <div style="height:18mm; line-height:18mm;">&nbsp;</div>
                         <div class="sig-name">{{ $sekolah?->nama_kepala_sekolah ?: '-' }}</div>
                         <div class="sig-nip">NIP. {{ $sekolah?->nip_kepala_sekolah ?: '-' }}</div>
                     </td>
