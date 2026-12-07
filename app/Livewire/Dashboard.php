@@ -8,6 +8,7 @@ use App\Models\Agama;
 use App\Models\BackupLog;
 use App\Models\DokumenSiswa;
 use App\Models\Siswa;
+use App\Models\SiswaProgramBantuan;
 use App\Models\Settings;
 use App\Models\TahunAjaran;
 use App\Models\User;
@@ -37,6 +38,10 @@ class Dashboard extends Component
     public string $backupStatus = 'belum ada';
     public string $lastBackupAt = '---';
     public int $retentionDays = 30;
+
+    // --- Bantuan ringkas ---
+    public int $totalBantuanRecords = 0;
+    public float $totalBantuanDana = 0;
 
     // --- Grafik akademik (untuk di-plot di view) ---
     public array $statusDistribution = [];
@@ -142,6 +147,10 @@ class Dashboard extends Component
         }
         $this->dokumenLengkap = $lengkap;
         $this->dokumenBelumLengkap = max(0, $this->totalSiswa - $lengkap);
+
+        // ── Bantuan info ringkas ──
+        $this->totalBantuanRecords = SiswaProgramBantuan::count();
+        $this->totalBantuanDana = SiswaProgramBantuan::sum('besaran_dana') ?? 0;
 
         // ── Backup status ──
         $latestLog = BackupLog::query()

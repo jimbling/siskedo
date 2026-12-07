@@ -101,6 +101,22 @@ Route::middleware(['web', 'EnsureInstalled', 'auth'])->group(function () {
         ->name('buku-induk.cetak-process')
         ->middleware('can:siswa.view');
 
+    // Rute Bantuan
+    Route::middleware('can:bantuan.view')->group(function () {
+        Route::get('/bantuan', App\Livewire\Bantuan\BantuanProgramIndex::class)->name('bantuan.program');
+        // Unduh PDF Surat Keterangan (regenerate jika belum ada)
+        Route::get('/bantuan/{bantuan:uuid}/surat/download', [App\Http\Controllers\BantuanSuratController::class, 'download'])
+            ->name('bantuan.surat.download');
+
+        // Rekap Bantuan: halaman analisis + cetak PDF rekap tahunan
+        Route::get('/rekap-bantuan', App\Livewire\Bantuan\RekapBantuanIndex::class)->name('bantuan.rekap');
+        Route::get('/rekap-bantuan/{tahun}/download', [App\Http\Controllers\RekapBantuanController::class, 'download'])
+            ->name('bantuan.rekap.download');
+
+        // Bantuan Lainnya: manajemen penerima bantuan non-PIP secara manual
+        Route::get('/bantuan-lainnya', App\Livewire\Bantuan\BantuanLainnyaIndex::class)->name('bantuan.lainnya');
+    });
+
     // Arsip Dokumen (read-only)
     Route::get('/arsip-dokumen', App\Livewire\ArsipDokumen::class)->name('arsip-dokumen.index');
     Route::get('/dokumen/{dokumen}/download', [App\Http\Controllers\DokumenController::class, 'download'])->name('dokumen.download');

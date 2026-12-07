@@ -188,6 +188,15 @@ class Siswa extends Model
         return $this->hasMany(DokumenSiswa::class, 'siswa_id');
     }
 
+    public function programBantuan(): HasMany
+    {
+        // Hubungan menuju program bantuan via pivot siswa_program_bantuan
+        // (jenis: PIP, BSM, SiabazKu, dan lainnya).
+        return $this->hasMany(SiswaProgramBantuan::class, 'siswa_id')
+            ->with('programBantuan')
+            ->orderByDesc('tahun_terima');
+    }
+
     // --- Scopes ---
 
     public function scopeAktif($query)

@@ -102,10 +102,19 @@ class SimpleMenuSeeder extends Seeder
             $children = [
                 [
                     'key' => 'bantuan.program',
-                    'label' => 'Program Bantuan',
+                    'label' => 'Bantuan PIP',
                     'icon' => 'wallet',
                     'permission' => 'bantuan.view',
                     'sort' => 10,
+                    'route' => 'bantuan.program',
+                ],
+                [
+                    'key' => 'bantuan.lainnya',
+                    'label' => 'Bantuan Lainnya',
+                    'icon' => 'heart',
+                    'permission' => 'bantuan.view',
+                    'sort' => 15,
+                    'route' => 'bantuan.lainnya',
                 ],
                 [
                     'key' => 'bantuan.verifikasi',
@@ -113,6 +122,7 @@ class SimpleMenuSeeder extends Seeder
                     'icon' => 'check',
                     'permission' => 'bantuan.verify',
                     'sort' => 20,
+                    'route' => null, // halaman belum diimplementasikan
                 ],
             ];
             foreach ($children as $childData) {

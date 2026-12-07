@@ -1,0 +1,505 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Livewire\Bantuan;
+
+use App\Models\ProgramBantuan;
+use App\Models\Siswa;
+use App\Models\SiswaProgramBantuan;
+use App\Services\Import\PipImportService;
+use Flux\Flux;
+use Illuminate\Contracts\View\View;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
+use Livewire\Component;
+use Livewire\WithFileUploads;
+use Livewire\WithPagination;
+
+class BantuanProgramIndex extends Component
+{
+    use WithFileUploads, WithPagination;
+
+    /** @var \Livewire\Features\SupportFileUploads\TemporaryUploadedFile|null */
+    public $file = null;
+
+    public string $q = '';
+    public string $tahun = '';
+    public string $tahap = '';
+    public string $statusCair = 'semua'; // semua|aktif|verifikasi|cair|tolak
+    public string $statusAmbil = 'semua'; // semua|sudah|belum
+    public string $statusCetak = 'semua'; // semua|sudah|belum
+    public int $perPage = 25;
+
+    /** PIP saat ini (source of truth via kode program_bantuan) */
+    private ?int $pipProgramId = null;
+
+    /** Modal import */
+    public bool $showImportModal = false;
+    public ?string $importErrorLog = null;
+    public string $importResultFilename = '';
+
+    /** @var int|null id record bantuan yang akan dihapus */
+    public ?int $bantuanHapusId = null;
+
+    /** @var array|null info ringkas untuk modal konfirmasi hapus */
+    public ?array $bantuanHapusInfo = null;
+
+    /** @var bool */
+    public bool $isImporting = false;
+
+    /** @var array hasil import terakhir */
+    public array $importResult = [];
+
+    public function mount(): void
+    {
+        // Default ke tahun terbaru yang ada datanya (jika ada)
+        $latestYear = SiswaProgramBantuan::query()
+            ->select('tahun_terima')
+            ->distinct()
+            ->orderByDesc('tahun_terima')
+            ->value('tahun_terima');
+
+        $this->tahun = $latestYear ? (string) $latestYear : '';
+    }
+
+    public function updatedQ(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatedTahun(): void
+    {
+        // Tahap bergantung pada tahun → reset
+        $this->tahap = '';
+        $this->resetPage();
+    }
+
+    public function updatedTahap(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatedStatusCair(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatedStatusAmbil(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatedStatusCetak(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatedPerPage(): void
+    {
+        $this->resetPage();
+    }
+
+    private function pipProgramId(): ?int
+    {
+        if ($this->pipProgramId !== null) {
+            return $this->pipProgramId;
+        }
+        $this->pipProgramId = ProgramBantuan::query()
+            ->whereRaw('UPPER(kode) = ?', ['PIP'])
+            ->value('id');
+        return $this->pipProgramId ? (int) $this->pipProgramId : null;
+    }
+
+    /** ------------------------------
+     *  Query builder: hanya record bantuan PIP sesuai filter.
+     *  Tahun wajib dipilih; kolom tahap baru muncul setelah tahun dipilih.
+     * ------------------------------ */
+    private function buildQuery()
+    {
+        if ($this->tahun === '') {
+            return null;
+        }
+
+        $query = SiswaProgramBantuan::query()
+            ->with(['siswa', 'programBantuan'])
+            ->where('tahun_terima', $this->tahun);
+
+        $pipId = $this->pipProgramId();
+        if ($pipId) {
+            $query->where('program_bantuan_id', $pipId);
+        }
+
+        if ($this->tahap !== '' && $this->tahap !== 'semua') {
+            $query->where('tahap', $this->tahap);
+        }
+
+        if ($this->statusCair !== 'semua') {
+            $query->where('status', $this->statusCair);
+        }
+
+        if ($this->statusAmbil === 'sudah') {
+            $query->where('sudah_diambil', true);
+        } elseif ($this->statusAmbil === 'belum') {
+            $query->where('sudah_diambil', false);
+        }
+
+        if ($this->statusCetak === 'sudah') {
+            $query->where('sudah_dicetak', true);
+        } elseif ($this->statusCetak === 'belum') {
+            $query->where('sudah_dicetak', false);
+        }
+
+        if (!empty($this->q)) {
+            $qStr = $this->q;
+            $query->whereHas('siswa', function ($q) use ($qStr) {
+                $q->where('nisn', 'like', "%{$qStr}%")
+                    ->orWhere('nama_lengkap', 'like', "%{$qStr}%")
+                    ->orWhere('nipd', 'like', "%{$qStr}%");
+            });
+        }
+
+        return $query->orderBy('tahun_terima')->orderBy('tahap')->orderBy('id');
+    }
+
+    /** ------------------------------
+     *  Modal import
+     * ------------------------------ */
+    public function bukaModalImport(): void
+    {
+        $this->resetValidation();
+        $this->showImportModal = true;
+    }
+
+    public function tutupModalImport(): void
+    {
+        $this->showImportModal = false;
+        $this->resetValidation();
+        $this->importResultFilename = '';
+        $this->importErrorLog = null;
+        $this->file = null;
+    }
+
+    public function prosesImport(): void
+    {
+        $this->validate([
+            'file' => ['required', 'file', 'mimes:xlsx,xls,csv', 'max:10240'],
+        ], [
+            'file.required' => 'Pilih file Excel terlebih dahulu.',
+            'file.mimes' => 'Format file harus .xlsx, .xls, atau .csv.',
+            'file.max' => 'Ukuran file maksimal 10 MB.',
+        ]);
+
+        $this->isImporting = true;
+        $this->importResult = [];
+
+        $tempPath = null;
+        try {
+            $stored = $this->file->store('siskedo/import-temp', 'local');
+            $tempPath = Storage::disk('local')->path($stored);
+
+            $service = new PipImportService($tempPath);
+            $result = $service->import();
+
+            $this->importResult = [
+                'success'      => $result['success'] ?? 0,
+                'errors'       => $result['errors'] ?? 0,
+                'totalRows'    => $result['totalRows'] ?? 0,
+                'skippedEmpty' => $result['skippedEmpty'] ?? 0,
+                'errorLogFilename' => basename($result['errorLogPath'] ?? ''),
+            ];
+            $this->importErrorLog = $result['errorLogPath'] ?? null;
+            $this->importResultFilename = $result['errorLogFilename'] ?? '';
+
+            if (($result['errors'] ?? 0) > 0) {
+                Flux::toast(
+                    text: "Import selesai: {$result['success']} berhasil, {$result['errors']} baris dilewati/gagal.",
+                    variant: 'warning',
+                    duration: 8000,
+                    position: 'bottom-end',
+                );
+            } else {
+                Flux::toast(
+                    text: "Import berhasil! {$result['success']} record diterima.",
+                    variant: 'success',
+                    duration: 5000,
+                    position: 'bottom-end',
+                );
+            }
+
+            // Refresh tahun ke tahun terbaru setelah import (khusus PIP)
+            $latestYear = SiswaProgramBantuan::query()
+                ->select('tahun_terima')
+                ->where('program_bantuan_id', $this->pipProgramId())
+                ->distinct()
+                ->orderByDesc('tahun_terima')
+                ->value('tahun_terima');
+            if ($latestYear) {
+                $this->tahun = (string) $latestYear;
+                $this->tahap = '';
+            }
+
+            $this->file = null;
+        } catch (\Throwable $e) {
+            report($e);
+            Flux::toast(
+                text: 'Gagal import: ' . $e->getMessage(),
+                variant: 'danger',
+                duration: 8000,
+                position: 'bottom-end',
+            );
+        } finally {
+            $this->isImporting = false;
+            if ($tempPath && is_file($tempPath)) {
+                @unlink($tempPath);
+            }
+        }
+    }
+
+    /** Mengganti status sudah diambil/belum diambil per record */
+    public function toggleSudahDiambil(int $bantuanId): void
+    {
+        abort_unless(auth()->user()?->can('bantuan.verify') || auth()->user()?->can('bantuan.view'), 403);
+
+        $record = SiswaProgramBantuan::with('siswa', 'programBantuan')->find($bantuanId);
+        if (!$record) {
+            Flux::toast(text: 'Data bantuan tidak ditemukan.', variant: 'danger', duration: 4000, position: 'bottom-end');
+            return;
+        }
+
+        $record->sudah_diambil = !$record->sudah_diambil;
+        $record->save();
+
+        $nama = optional($record->siswa)->nama_lengkap ?? '-';
+        $statusBaru = $record->sudah_diambil ? 'sudah diambil' : 'belum diambil';
+        $variant = $record->sudah_diambil ? 'success' : 'info';
+
+        Flux::toast(
+            text: 'Siswa ' . $nama . ' ' . $statusBaru . '.',
+            variant: $variant,
+            duration: 3000,
+            position: 'bottom-end',
+        );
+    }
+
+    /** Mengganti status sudah dicetak/belum dicetak per record (untuk manual) */
+    public function toggleSudahDicetak(int $bantuanId): void
+    {
+        abort_unless(auth()->user()?->can('bantuan.verify') || auth()->user()?->can('bantuan.view'), 403);
+
+        $record = SiswaProgramBantuan::find($bantuanId);
+        if (!$record) {
+            Flux::toast(text: 'Data bantuan tidak ditemukan.', variant: 'danger', duration: 4000, position: 'bottom-end');
+            return;
+        }
+
+        $record->sudah_dicetak = !$record->sudah_dicetak;
+        $record->save();
+
+        $nama = optional($record->siswa)->nama_lengkap ?? '-';
+        $statusBaru = $record->sudah_dicetak ? 'tandai sudah dicetak' : 'tandai belum dicetak';
+        $variant = $record->sudah_dicetak ? 'success' : 'info';
+
+        Flux::toast(
+            text: 'Surat ' . $nama . ' ' . $statusBaru . '.',
+            variant: $variant,
+            duration: 3000,
+            position: 'bottom-end',
+        );
+    }
+
+    /** Konfirmasi hapus data bantuan (hapus record pivot, siswa tidak terpengaruh) */
+    public function konfirmasiHapusBantuan(int $bantuanId): void
+    {
+        abort_unless(auth()->user()?->can('bantuan.verify') || auth()->user()?->can('bantuan.view'), 403);
+
+        $record = SiswaProgramBantuan::with('siswa', 'programBantuan')->find($bantuanId);
+        if (!$record) {
+            Flux::toast(text: 'Data bantuan tidak ditemukan.', variant: 'danger', duration: 4000, position: 'bottom-end');
+            return;
+        }
+
+        $this->bantuanHapusId = $bantuanId;
+        $this->bantuanHapusInfo = [
+            'nama'   => $record->siswa?->nama_lengkap ?? '-',
+            'jenis'  => $record->programBantuan?->kode ?? 'PIP',
+            'tahun'  => $record->tahun_terima ?? '-',
+            'tahap'  => $record->tahap ?? '-',
+        ];
+
+        Flux::modal('konfirmasi-hapus-bantuan')->show();
+    }
+
+    /** Hapus record bantuan (DELETE pada siswa_program_bantuan only) */
+    public function hapusBantuan(): void
+    {
+        abort_unless(auth()->user()?->can('bantuan.verify') || auth()->user()?->can('bantuan.view'), 403);
+
+        $id = $this->bantuanHapusId;
+        if (!$id) {
+            Flux::modal('konfirmasi-hapus-bantuan')->close();
+            $this->resetHapusState();
+            return;
+        }
+
+        $record = SiswaProgramBantuan::find($id);
+        if ($record) {
+            $nama = optional($record->siswa)->nama_lengkap ?? '-';
+            $record->delete(); // hapus pivot ONLY, siswa tetap utuh
+            Flux::toast(
+                text: 'Data bantuan "' . $nama . '" berhasil dihapus dari daftar penerima.',
+                variant: 'success',
+                duration: 5000,
+                position: 'bottom-end',
+            );
+        } else {
+            Flux::toast(text: 'Data bantuan tidak ditemukan.', variant: 'danger', duration: 4000, position: 'bottom-end');
+        }
+
+        Flux::modal('konfirmasi-hapus-bantuan')->close();
+        $this->resetHapusState();
+    }
+
+    private function resetHapusState(): void
+    {
+        $this->bantuanHapusId = null;
+        $this->bantuanHapusInfo = null;
+    }
+
+    /** Cetak surat per record bantuan (generate + download) */
+    public function cetakSurat(int $bantuanId)
+    {
+        abort_unless(auth()->user()?->can('siswa.view'), 403);
+
+        $bantuan = SiswaProgramBantuan::with(['siswa', 'programBantuan'])->findOrFail($bantuanId);
+
+        if (!$bantuan->siswa) {
+            Flux::toast(text: 'Data siswa tidak ditemukan.', variant: 'danger', duration: 4000, position: 'bottom-end');
+            return;
+        }
+
+        $sekolah = \App\Models\SchoolIdentity::instance();
+
+        try {
+            \App\Services\BantuanSuratService::generate($bantuan, $sekolah);
+            // Redirect ke route download agar user langsung dapat unduh file
+            return redirect()->route('bantuan.surat.download', ['bantuan' => $bantuan->uuid]);
+        } catch (\Throwable $e) {
+            report($e);
+            Flux::toast(
+                text: 'Gagal mencetak surat: ' . $e->getMessage(),
+                variant: 'danger',
+                duration: 6000,
+                position: 'bottom-end',
+            );
+        }
+    }
+    /** Opsi tahun dari DB (khusus PIP) */
+    private function tahunOptions(): array
+    {
+        $query = SiswaProgramBantuan::query()
+            ->select('tahun_terima')
+            ->whereNotNull('tahun_terima')
+            ->where('tahun_terima', '!=', '')
+            ->distinct()
+            ->orderByDesc('tahun_terima');
+
+        $pipId = $this->pipProgramId();
+        if ($pipId) {
+            $query->where('program_bantuan_id', $pipId);
+        }
+
+        return $query->pluck('tahun_terima')->values()->all();
+    }
+
+    /** Opsi tahap untuk tahun terpilih (khusus PIP) */
+    private function tahapOptions(string $tahun): array
+    {
+        if ($tahun === '') {
+            return [];
+        }
+
+        $query = SiswaProgramBantuan::query()
+            ->where('tahun_terima', $tahun)
+            ->whereNotNull('tahap')
+            ->where('tahap', '!=', '')
+            ->select('tahap')
+            ->distinct()
+            ->orderBy('tahap');
+
+        $pipId = $this->pipProgramId();
+        if ($pipId) {
+            $query->where('program_bantuan_id', $pipId);
+        }
+
+        return $query->pluck('tahap')->values()->all();
+    }
+
+    public function render(): View
+    {
+        $tahunOptions = $this->tahunOptions();
+
+        // Jika tahun aktif tidak ada di opsi, reset ke opsi terbaru
+        if ($this->tahun !== '' && !in_array($this->tahun, $tahunOptions, true)) {
+            $this->tahun = $tahunOptions[0] ?? '';
+            $this->tahap = '';
+        }
+
+        $tahapOptions = $this->tahapOptions($this->tahun);
+
+        // Jika tahap aktif tidak ada di opsi tahun ini, reset
+        if ($this->tahap !== '' && $this->tahap !== 'semua' && !in_array($this->tahap, $tahapOptions, true)) {
+            $this->tahap = '';
+        }
+
+        $query = $this->buildQuery();
+        $records = $query ? $query->paginate($this->perPage) : null;
+
+        // Statistik berdasarkan filter aktif (khusus PIP)
+        $statsBase = SiswaProgramBantuan::query();
+        $pipId = $this->pipProgramId();
+        if ($pipId) {
+            $statsBase->where('program_bantuan_id', $pipId);
+        }
+        if ($this->tahun !== '') {
+            $statsBase->where('tahun_terima', $this->tahun);
+        }
+        if ($this->tahap !== '' && $this->tahap !== 'semua') {
+            $statsBase->where('tahap', $this->tahap);
+        }
+
+        $totalPenerima = (clone $statsBase)->count();
+        $totalCair = (clone $statsBase)->where('status', 'cair')->count();
+        $totalDana = (clone $statsBase)->where('status', 'cair')->sum('besaran_dana') ?? 0;
+        $totalSudahDiambil = (clone $statsBase)->where('sudah_diambil', true)->count();
+        $totalBelumDiambil = (clone $statsBase)->where('sudah_diambil', false)->count();
+        $totalSudahDicetak = (clone $statsBase)->where('sudah_dicetak', true)->count();
+        $totalBelumDicetak = (clone $statsBase)->where('sudah_dicetak', false)->count();
+
+        $perJenis = (clone $statsBase)
+            ->selectRaw('program_bantuan_id, count(*) as jml, sum(besaran_dana) as total_dana')
+            ->groupBy('program_bantuan_id')
+            ->get()
+            ->map(function ($item) {
+                $prog = ProgramBantuan::find($item->program_bantuan_id);
+                $item->kode = $prog?->kode ?? 'Unknown';
+                $item->label = $prog?->label ?? $item->kode;
+                return $item;
+            });
+
+        return view('livewire.bantuan.bantuan-program-index', [
+            'records' => $records,
+            'tahunOptions' => $tahunOptions,
+            'tahapOptions' => $tahapOptions,
+            'totalPenerima' => $totalPenerima,
+            'totalCair' => $totalCair,
+            'totalDana' => number_format($totalDana, 2, ',', '.'),
+            'totalSudahDiambil' => $totalSudahDiambil,
+            'totalBelumDiambil' => $totalBelumDiambil,
+            'totalSudahDicetak' => $totalSudahDicetak,
+            'totalBelumDicetak' => $totalBelumDicetak,
+            'perJenis' => $perJenis,
+            'tahunDipilih' => $this->tahun !== '',
+        ])->layout('layouts.app');
+    }
+}

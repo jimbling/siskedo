@@ -169,6 +169,7 @@ class ReferenceSeeder extends Seeder
             ['kode' => 'PKH', 'label' => 'Program Keluarga Harapan (PKH)', 'alias' => 'PKH'],
             ['kode' => 'BSM', 'label' => 'Bantuan Siswa Miskin (BSM)', 'alias' => 'BSM'],
             ['kode' => 'KKS', 'label' => 'Kartu Keluarga Sejahtera (KKS)', 'alias' => 'KKS'],
+            ['kode' => 'SIABAZKu', 'label' => 'Bantuan SIABAZKu', 'alias' => 'SIABAZKu,SIABAZ,SIBAZ'],
         ]);
     }
 }

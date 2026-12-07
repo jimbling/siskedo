@@ -96,6 +96,7 @@ class CoreModule implements Module
                         'icon' => 'wallet',
                         'permission' => 'bantuan.view',
                         'sort' => 10,
+                        'route' => 'bantuan.program',
                     ],
                     [
                         'key' => 'bantuan.verifikasi',

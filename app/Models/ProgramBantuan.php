@@ -6,6 +6,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class ProgramBantuan extends Model
 {
@@ -28,4 +29,9 @@ class ProgramBantuan extends Model
     ];
 
     public $timestamps = false;
+
+    public function siswaProgramBantuan(): HasMany
+    {
+        return $this->hasMany(SiswaProgramBantuan::class, 'program_bantuan_id');
+    }
 }

@@ -33,6 +33,31 @@
         </div>
     </div>
 
+    {{-- Section Bantuan Peserta Didik (Ringkas) --}}
+    <div class="mt-6">
+        <h2 class="mb-3 text-sm font-semibold uppercase tracking-wide text-ink-500 dark:text-ink-400">Bantuan Peserta Didik</h2>
+        <x-ui.card class="p-4">
+            <div class="flex items-start gap-4">
+                <div class="flex-shrink-0">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-emerald-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+                    </svg>
+                </div>
+                <div class="min-w-0 flex-1">
+                    <p class="text-xs font-medium uppercase tracking-wide text-ink-500 dark:text-ink-400">Total Penerima</p>
+                    <p class="mt-1 text-2xl font-bold text-ink-900 dark:text-white">{{ number_format($totalBantuanRecords) }}</p>
+                    <p class="mt-1 text-sm text-ink-500 dark:text-ink-300">Rp {{ number_format($totalBantuanDana, 0, ',', '.') }} dana tersebar</p>
+                    <a href="{{ route('bantuan.rekap') }}" class="mt-2 inline-flex items-center gap-1 text-sm font-medium text-emerald-600 hover:underline dark:text-emerald-400">
+                        Lihat Rekap Lengkap
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+                        </svg>
+                    </a>
+                </div>
+            </div>
+        </x-ui.card>
+    </div>
+
     {{-- Grafik Akademik --}}
     <div class="grid gap-6 lg:grid-cols-2">
 
