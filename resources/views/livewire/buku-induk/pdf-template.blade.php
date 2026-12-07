@@ -456,10 +456,20 @@
         <div class="signature-card">
             <table class="signature-table">
                 <tr>
-                    <td class="qr-section">
-                        <div class="qr-title">VERIFIKASI DIGITAL</div>
-                        <img src="{{ $qrDataUri }}" alt="QR Code" style="width:30mm; height:30mm; border:1px solid #999; border-collapse:collapse; margin:0 auto; display:block;">
-                        <div class="qr-caption">Space disiapkan untuk QR verifikasi.<br>(Integrasi menyusul)</div>
+                    <td class="qr-section" style="width:40mm; vertical-align:top; text-align:center;">
+                        <table style="width:40mm; border-collapse:collapse; margin:0 auto;">
+                            <tr>
+                                <td style="text-align:center; font-size:7pt; font-weight:bold; color:#1C2B5A; padding:0 0 4px 0;">VERIFIKASI DIGITAL</td>
+                            </tr>
+                            <tr>
+                                <td style="text-align:center; padding:0;">
+                                    <img src="{{ $qrDataUri }}" alt="QR Code" style="width:28mm; height:28mm; border:1px solid #999; display:block; margin:0 auto;">
+                                </td>
+                            </tr>
+                            <tr>
+                                <td style="text-align:center; font-size:6pt; color:#666; padding-top:3px; line-height:1.2;">Space disiapkan untuk QR verifikasi.<br>(Integrasi menyusul)</td>
+                            </tr>
+                        </table>
                     </td>
                     <td class="sig-spacer" style="width:auto;">&nbsp;</td>
                     <td class="sig-right">
