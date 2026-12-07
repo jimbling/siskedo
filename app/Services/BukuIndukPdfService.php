@@ -66,7 +66,7 @@ class BukuIndukPdfService
                     $tmpLogoPath = $tmpLogo . $ext;
                     @rename($tmpLogo, $tmpLogoPath);
                     file_put_contents($tmpLogoPath, $logoBytes);
-                    $mpdf->SetWatermarkImage($tmpLogoPath, 0.05, 'P', 'F');
+                    $mpdf->SetWatermarkImage($tmpLogoPath, 0.05, 45, 'F');
                     $mpdf->showWatermarkImage = true;
                     $mpdf->watermarkImgBehind = true;
                     $logoDataUri = 'data:' . $logoMime . ';base64,' . base64_encode($logoBytes);
