@@ -30,6 +30,8 @@ class SiswaProgramBantuan extends Model
         'kelas',
         'no_rekening',
         'nama_rekening',
+        'nama_ayah',
+        'nama_ibu',
         'status_cair',
         'no_kip',
         'no_kks',
