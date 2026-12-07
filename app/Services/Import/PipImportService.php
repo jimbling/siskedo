@@ -55,7 +55,7 @@ class PipImportService
         'kelas'              => 'kelas',
         'rombel'             => 'rombel',
         'nama_pd'            => 'nama_pd',
-        'nama_ibu_kandung'   => 'nama_ibu_kandung',
+        'nama_ibu_kandung'   => 'nama_rekening',
         'nama_ayah'          => 'nama_ayah',
         'tanggal_lahir'      => 'tanggal_lahir',
         'tempat_lahir'       => 'tempat_lahir',
@@ -271,6 +271,14 @@ class PipImportService
                 return $value === '' ? null : $value;
             };
 
+            // Nama ibu: prioritaskan kolom nama_ibu_kandung dari Excel (sudah dipetakan
+            // ke field nama_rekening). Tolak nilai literal nama kolom yang khas ikut
+            // terbaca sebagai data (mis. teks "nama_rekening").
+            $namaIbu = $clean($rowData['nama_rekening'] ?? null);
+            if ($namaIbu !== null && in_array(strtolower($namaIbu), ['nama_rekening', 'nama ibu kandung', 'nama_ibu_kandung'], true)) {
+                $namaIbu = null;
+            }
+
             $attributes = [
                 'siswa_id'             => $siswaId,
                 'program_bantuan_id'   => $this->resolveProgramBantuan($rowData['jenis_bantuan'] ?? 'PIP', $resolver),
@@ -282,7 +290,7 @@ class PipImportService
                 'kelas'                => $clean($rowData['kelas'] ?? null),
                 'layak_pip'            => $layakPip,
                 'no_rekening'          => $clean($rowData['no_rekening'] ?? null),
-                'nama_rekening'        => $clean($rowData['nama_rekening'] ?? null),
+                'nama_rekening'        => $namaIbu,
                 'status_cair'          => $clean($rowData['status_cair'] ?? null),
                 'no_kip'               => $clean($rowData['no_KIP'] ?? $rowData['no_kip'] ?? null),
                 'no_kks'               => $clean($rowData['no_KKS'] ?? $rowData['no_kks'] ?? null),
