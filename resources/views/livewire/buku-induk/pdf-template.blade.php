@@ -461,12 +461,15 @@
                         <img src="{{ $qrDataUri }}" alt="QR Code" style="width:30mm; height:30mm; border:1px solid #999; border-collapse:collapse; margin:0 auto; display:block;">
                         <div class="qr-caption">Space disiapkan untuk QR verifikasi.<br>(Integrasi menyusul)</div>
                     </td>
-                    <td class="sig-spacer" style="height:18mm; font-size:1pt;">&nbsp;</td>
+                    <td class="sig-spacer" style="width:auto;">&nbsp;</td>
                     <td class="sig-right">
-                        <div class="sig-location">Pengasih, {{ $fmtTanggal($tanggal_cetak ?? now()) }}</div>
-                        <div class="sig-role">Kepala Sekolah</div>
-                        <div class="sig-name">{{ $sekolah?->nama_kepala_sekolah ?: '-' }}</div>
-                        <div class="sig-nip">NIP. {{ $sekolah?->nip_kepala_sekolah ?: '-' }}</div>
+                        <table style="width:100%; border-collapse:collapse;">
+                            <tr><td style="text-align:center; font-size:9pt; padding:0;">Pengasih, {{ $fmtTanggal($tanggal_cetak ?? now()) }}</td></tr>
+                            <tr><td style="text-align:center; font-size:9pt; padding:0;">Kepala Sekolah</td></tr>
+                            <tr><td style="height:20mm; padding:0;">&nbsp;</td></tr>
+                            <tr><td style="text-align:center; font-size:9pt; font-weight:bold; text-decoration:underline; padding:0;">{{ $sekolah?->nama_kepala_sekolah ?: '-' }}</td></tr>
+                            <tr><td style="text-align:center; font-size:8.5pt; color:#333; padding:0;">NIP. {{ $sekolah?->nip_kepala_sekolah ?: '-' }}</td></tr>
+                        </table>
                     </td>
                 </tr>
             </table>
