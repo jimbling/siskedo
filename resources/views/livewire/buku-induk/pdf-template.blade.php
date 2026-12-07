@@ -18,7 +18,6 @@
             font-size: 9pt;
             line-height: 1.25;
             color: #0D1321;
-            background: #ffffff;
             margin: 0;
             padding: 0;
         }
@@ -41,14 +40,16 @@
         .card-title .accent { color: #FF7A1A; }
         .card-body { padding: 6px 8px; }
 
-        /* Tables */
+        /* Tables - no background fill so watermark stays visible */
         table { width: 100%; border-collapse: collapse; }
         .table th, .table td { border: 1px solid #C9CED8; padding: 3px 5px; font-size: 8.5pt; vertical-align: top; }
-        .table th { background-color: #F7F2EA; text-align: left; font-weight: 600; color: #1C2B5A; width: 35%; }
+        .table th { text-align: left; font-weight: 600; color: #1C2B5A; width: 35%; }
         .table td { color: #0D1321; }
         .table-compact th, .table-compact td { padding: 2px 4px; font-size: 8pt; }
         .table-full th { width: auto; }
         .muted { color: #666; }
+        /* Ensure table bg is transparent so watermark shows through */
+        table, .table, .table-th, .table-td { background: none !important; }
 
         /* Foto */
         .foto-wrap { text-align: center; vertical-align: top; width: 30mm; }
@@ -64,17 +65,18 @@
 
         /* Signature */
         .signature-container { margin-top: 14px; page-break-inside: avoid; }
-        .signature-card { border: 1px solid #D9DDE5; padding: 8px; background: #fff; }
+        .signature-card { border: 1px solid #D9DDE5; padding: 8px; }
         .signature-table { width: 100%; border-collapse: collapse; }
         .signature-table td { vertical-align: top; border: none; padding: 0; }
         .qr-section { width: 38mm; text-align: center; }
-        .qr-box { width: 28mm; height: 28mm; border: 1px dashed #999; margin: 0 auto; line-height: 28mm; font-size: 7pt; color: #777; text-align: center; }
+        .qr-box { width: 28mm; height: 28mm; border: 1px dashed #999; margin: 0 auto; font-size: 7pt; color: #777; text-align: center; }
         .qr-title { font-size: 7pt; font-weight: bold; color: #1C2B5A; margin: 0 0 4px 0; text-transform: uppercase; }
         .qr-caption { font-size: 6.5pt; color: #666; margin-top: 4px; line-height: 1.2; }
         .sig-spacer { width: auto; }
         .sig-right { width: 70mm; text-align: center; }
-        .sig-location { font-size: 9pt; margin: 0 0 14px 0; color: #0D1321; }
-        .sig-role { font-size: 9pt; margin: 0 0 18px 0; color: #0D1321; }
+        .sig-location { font-size: 9pt; margin: 0 0 6px 0; color: #0D1321; }
+        .sig-role { font-size: 9pt; margin: 0; color: #0D1321; }
+        .sig-space { height: 15mm; }
         .sig-name { font-size: 9pt; font-weight: bold; margin: 0; color: #0D1321; text-decoration: underline; }
         .sig-nip { font-size: 8.5pt; margin: 2px 0 0 0; color: #333; }
 
@@ -107,13 +109,8 @@
     @endif
 
     <div class="print-header">
-        <h1>LEMBAR BUKU INDUK REGISTER</h1>
-        <table style="margin: 0 auto; width: auto; font-size: 9pt;">
-            <tr>
-                <td style="border:none; padding:2px 10px;"><strong>NIPD:</strong> {{ $siswa->nipd ?: '-' }}</td>
-                <td style="border:none; padding:2px 10px;"><strong>NISN:</strong> {{ $siswa->nisn ?: '-' }}</td>
-            </tr>
-        </table>
+        <h1 style="margin:0 0 2px 0;">LEMBAR BUKU INDUK REGISTER</h1>
+        <div style="font-size:9pt; color:#333;">NISN/NIPD : {{ $siswa->nisn ?: '-' }}/{{ $siswa->nipd ?: '-' }}</div>
     </div>
 
     <!-- A. KETERANGAN PESERTA DIDIK -->
@@ -462,20 +459,17 @@
             <table class="signature-table">
                 <tr>
                     <td class="qr-section">
-                        <div class="qr-container">
-                            <p class="qr-title">VERIFIKASI DIGITAL</p>
-                            <div class="qr-box">QR CODE</div>
-                            <p class="qr-caption">Space disiapkan untuk QR verifikasi.<br>(Integrasi menyusul)</p>
-                        </div>
+                        <div class="qr-title">VERIFIKASI DIGITAL</div>
+                        <table class="qr-box"><tr><td style="text-align:center; vertical-align:middle; font-size:7pt; color:#777;">QR CODE</td></tr></table>
+                        <div class="qr-caption">Space disiapkan untuk QR verifikasi.<br>(Integrasi menyusul)</div>
                     </td>
                     <td class="sig-spacer">&nbsp;</td>
                     <td class="sig-right">
-                        <div class="signature-content">
-                            <p class="sig-location">Pengasih, {{ $fmtTanggal($tanggal_cetak ?? now()) }}</p>
-                            <p class="sig-role">Kepala Sekolah</p>
-                            <p class="sig-name">{{ $sekolah?->nama_kepala_sekolah ?: '-' }}</p>
-                            <p class="sig-nip">NIP. {{ $sekolah?->nip_kepala_sekolah ?: '-' }}</p>
-                        </div>
+                        <div class="sig-location">Pengasih, {{ $fmtTanggal($tanggal_cetak ?? now()) }}</div>
+                        <div class="sig-role">Kepala Sekolah</div>
+                        <div class="sig-space"></div>
+                        <div class="sig-name">{{ $sekolah?->nama_kepala_sekolah ?: '-' }}</div>
+                        <div class="sig-nip">NIP. {{ $sekolah?->nip_kepala_sekolah ?: '-' }}</div>
                     </td>
                 </tr>
             </table>
