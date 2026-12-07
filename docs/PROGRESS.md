@@ -935,3 +935,84 @@ Aturan:
 - Sidebar selalu Navy; aksen aktif Orange; jangan hardcode warna di view.
 - Sukses = emerald, warning = amber, bahaya = rose. Orange hanya untuk brand/aksi.
 - Setiap halaman/komponen baru mengikuti `docs/DESIGN-SYSTEM.md` v2.0.0.
+
+---
+
+## 2026-12-07 — Buku Induk PDF: Transformasi Template & Polish (SELESAI)
+
+**Status:** Selesai (siap uji browser/print lanjutan).  
+**Tujuan:** Menghasilkan PDF Buku Induk yang rapi, multi-halaman, dan sesuai struktur resmi `docs/induk.pdf` / `docs/induk.md`, memakai template lama (`docs/binduk-pdf.blade.php`) sebagai acuan layout lalu ditransformasi ke sistem SISKEDO.
+
+### Konteks & Referensi
+- Referensi layout: `docs/induk.pdf` (asli, tidak dibaca langsung oleh model) dan konversi `docs/induk.md` (struktur A–H).
+- Template acuan lama (Bootstrap-style): `docs/binduk-pdf.blade.php` (dipakai sebagai basis transformasi; tidak dipakai runtime).
+- Engine PDF: mPDF `mpdf/mpdf` v8.3.2 (tanpa Browsershot/Chrome, aman shared hosting).
+- Data uji: data dummy/factory lokal (tanpa data siswa nyata di repo/commit).
+
+### Perubahan Utama
+
+**1. Template PDF ditransformasi (mPDF-safe, tanpa Bootstrap runtime)**
+- File: `resources/views/livewire/buku-induk/pdf-template.blade.php` (rewrite total).
+- Struktur card/section A–K (menampilkan semua data terkait siswa, kolom tetap ada walau kosong):
+  - A. Keterangan Peserta Didik (identitas lengkap: NIPD/NISN, nama, JK, lahir, agama, kewarganegaraan, anak ke, saudara, status anak, bahasa, alamat, kontak, akta, NIK, KK, email) + foto 3x4.
+  - B. Keterangan Tempat Tinggal (alamat, RT/RW, dusun, kel/desa, kec, kab, prov, kode pos, telepon/HP, jenis tinggal, transportasi, jarak, waktu tempuh).
+  - C. Data Orang Tua / Wali (tabel: hubungan, nama, NIK, tahun lahir, pendidikan, pekerjaan, penghasilan) — semua record `orang_tua_wali`.
+  - D. Riwayat Sekolah / Pendaftaran (asal, jenis pendaftaran, tanggal/tahun masuk, no seri ijazah, status).
+  - E. Riwayat Kelas (placeholder kolom: tahun pelajaran/semester/rombel/status; siap diisi saat modul rombel ada).
+  - F. Kesehatan / Pengukuran Periodik (riwayat tinggi/berat/lingkar kepala/catatan).
+  - G. Bantuan / Kesejahteraan (KIP/KPS/KKS/layak PIP/alasan).
+  - H. Prestasi (jenis, tingkat, nama, tahun, penyelenggara, peringkat).
+  - I. Beasiswa (jenis, keterangan, tahun mulai/selesai).
+  - J. Kebutuhan Khusus & Dokumen (kebutuhan khusus + arsip dokumen + status verifikasi).
+  - K. Informasi Tambahan (catatan/keterangan).
+- Header: KOP (data URI) + judul "LEMBAR BUKU INDUK REGISTER" + baris identitas.
+- Footer tanda tangan: lokasi+tanggal, "Kepala Sekolah", ruang TTD, nama kepala sekolah, NIP (dari `SchoolIdentity`).
+- QR verifikasi: placeholder dummy (space disiapkan; integrasi QR asli menyusul).
+- Multi-halaman A4 portrait, margin aman, `page-break-inside: avoid` pada card.
+
+**2. Service PDF diperbarui**
+- File: `app/Services/BukuIndukPdfService.php`.
+- Data yang dikirim ke view lengkap: `siswa`, `sekolah`, `logoDataUri`, `fotoDataUri`, `qrDataUri`, `kopDataUri`, `agama`, `tempat_tinggal`, `ortu_wali` (collection), `pengukuranList/pengukuran`, `prestasiList/prestasi`, `beasiswaList/beasiswa`, `dokumenList`, `kesejahteraan`, `kebutuhanList`, `tanggal_cetak`.
+- Foto siswa di-embed sebagai data URI (disk `local`).
+- Watermark logo dari identitas sekolah (mPDF `SetWatermarkImage`).
+- KOP di-embed sebagai data URI.
+- Footer mPDF: "SISKEDO — Buku Induk Peserta Didik" + nomor halaman `{PAGENO}/{nbpg}`.
+- Output: `storage/app/private/buku-induk/{siswa_uuid}.pdf`; record `BukuIndukCetak` di-`updateOrCreate` per `siswa_id`.
+
+**3. Perbaikan layout (berdasarkan review user)**
+- NISN/NIPD header dipindah jadi satu baris: `NISN/NIPD : {nisn}/{nipd}` (tidak menumpuk).
+- Watermark diperkecil: alpha `0.05`, ukuran `45` (±50% halaman), posisi tengah (`F`), behind content.
+- Background fill tabel dihapus (`background: none !important` pada table/th/td) agar watermark tetap terlihat.
+- Ruang tanda tangan kepala sekolah: tabel vertikal dengan baris spacer `height:20mm` (mPDF-safe).
+- QR dummy: dihasilkan sebagai PNG via GD (`imagecreatetruecolor`, pola grid), di-embed data URI; layout nested table vertikal ("VERIFIKASI DIGITAL" di atas, QR image di bawah, caption di bawahnya) agar tidak bergeser.
+
+### Keputusan Teknis
+- Semua styling PDF pakai warna hex konstan (tanpa CSS `var()`) karena mPDF v8 tidak stabil dengan CSS custom properties.
+- Layout tabel murni (tanpa flex/grid/Bootstrap runtime) untuk kompatibilitas mPDF.
+- NIK/KK ditampilkan utuh di PDF sesuai keputusan user (dokumen resmi internal sekolah); tetap terenkripsi di DB.
+- Kolom yang belum ada di DB tetap ditampilkan dengan nilai `-` (ruang/field disiapkan).
+- QR verifikasi masih dummy (GD pattern) sampai fitur verifikasi dokumen diimplementasikan.
+
+### Verifikasi
+- `php -l` lulus: `app/Services/BukuIndukPdfService.php`, `resources/views/livewire/buku-induk/pdf-template.blade.php`.
+- Render HTML template OK (semua section A–K terdeteksi).
+- Generate PDF lokal berhasil: valid `%PDF-1.4`, multi-halaman, image objects ter-embed (watermark/KOP/foto/QR).
+
+### Commit
+- `fe08ec5` — PDF redesign buku induk: struktur A-N sesuai induk.md, multi halaman, foto, footer halaman, token mPDF.
+- `f541593` — PDF redesign: integrate old template layout into SISKEDO system, 14 sections A-K, foto embed, QR placeholder, signature footer, mPDF-safe tables, token colors Cream/Navy/Orange.
+- `a00f904` — PDF polish: NISN/NIPD one-line header, smaller watermark, transparent table backgrounds, signature spacing, visible QR placeholder.
+- `ccd7ec6` — PDF polish: watermark size 45mm (~50% page), alpha 0.05 instead of 0.12.
+- `dec6a0a` — PDF: fix QR box visibility and signature gap (explicit table + 18mm spacer).
+- `ab4e3f4` — PDF: embed QR dummy via GD image, add signature spacer table, pass qrDataUri from service.
+- `ea51f74` — PDF: QR dummy via GD image + signature table with 20mm spacer row.
+- `a8bef19` — PDF: stack QR block vertically (Verifikasi Digital on top, QR image below) using nested table.
+
+### Sisa / Tindak Lanjut
+- **Regenerate PDF** setelah update template (tombol Generate) karena file lama di storage tidak otomatis berubah.
+- Uji cetak fisik A4: cek margin, ukuran foto 3x4, posisi QR, keterbacaan watermark.
+- Ganti QR dummy dengan QR verifikasi asli (URL/ID dokumen + checksum/signature) saat fitur verifikasi siap.
+- Isi field yang masih placeholder (`-`) bila kolom DB ditambah (saudara tiri/angkat, status anak, bahasa sehari-hari, golongan darah/penyakit/kelainan jasmani, riwayat kelas/rombel, detail ortu alamat/telepon/agama).
+- Pastikan foto siswa tersimpan di path disk `local` yang konsisten (`foto_path`) agar selalu ter-embed.
+- Uji shared hosting: pastikan ekstensi GD aktif (untuk QR dummy) dan `storage/app/private/buku-induk/` writable.
+- Pertimbangkan nomor urut register (`No. Urut`) dari field/sequence resmi bila disepakati.
