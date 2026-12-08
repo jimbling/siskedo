@@ -109,7 +109,7 @@
                                     <p class="truncate text-sm font-semibold text-white">{{ auth()->user()->name }}</p>
                                     <div class="mt-0.5 flex items-center gap-1.5">
                                         <span class="inline-flex items-center rounded-full bg-brand-500/20 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-brand-300 ring-1 ring-inset ring-brand-400/30">
-                                            {{ auth()->user()->getRoleNames()->first() ?? 'Pengguna' }}
+                                            {{ auth()->user()->getRoleNames()->first() ?: 'Pengguna' }}
                                         </span>
                                     </div>
                                 </div>
@@ -146,7 +146,7 @@
 
                         <div class="hidden items-center gap-2 text-sm font-medium text-ink-900 sm:flex dark:text-white">
                             <span class="font-semibold text-ink-900 dark:text-white">{{ auth()->user()->name }}</span>
-                            <span class="rounded-full bg-brand-100 px-2 py-0.5 text-[10px] font-semibold text-brand-700 dark:bg-brand-900/30 dark:text-brand-300">{{ auth()->user()->getRoleNames()->first() ?? '—' }}</span>
+                            <span class="rounded-full bg-brand-100 px-2 py-0.5 text-[10px] font-semibold text-brand-700 dark:bg-brand-900/30 dark:text-brand-300">{{ auth()->user()->getRoleNames()->first() ?: 'Pengguna' }}</span>
                         </div>
 
                         <form method="POST" action="{{ route('logout') }}">
