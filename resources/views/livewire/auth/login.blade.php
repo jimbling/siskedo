@@ -73,13 +73,20 @@
                 placeholder="••••••••" wire:loading.attr="disabled" wire:target="login" />
         </div>
 
-        <label class="flex cursor-pointer items-center gap-2 text-sm text-ink-600 dark:text-ink-300">
-            <input type="checkbox" name="remember" wire:model="remember"
-                @if ($isLocked) disabled @endif
-                class="h-4 w-4 cursor-pointer rounded-siskedo-sm border-2 border-ink-300 accent-brand-600 focus-visible:ring-2 focus-visible:ring-brand-300 disabled:cursor-not-allowed"
-                wire:loading.attr="disabled" wire:target="login" />
-            Ingat saya
-        </label>
+        <div class="flex items-center justify-between gap-3">
+            <label class="flex cursor-pointer items-center gap-2 text-sm text-ink-600 dark:text-ink-300">
+                <input type="checkbox" name="remember" wire:model="remember"
+                    @if ($isLocked) disabled @endif
+                    class="h-4 w-4 cursor-pointer rounded-siskedo-sm border-2 border-ink-300 accent-brand-600 focus-visible:ring-2 focus-visible:ring-brand-300 disabled:cursor-not-allowed"
+                    wire:loading.attr="disabled" wire:target="login" />
+                Ingat saya
+            </label>
+
+            <a href="{{ route('settings.forgot-password') }}" wire:navigate
+               class="text-sm font-medium text-brand-600 transition-colors hover:text-brand-700 hover:underline dark:text-brand-400 dark:hover:text-brand-300">
+                Lupa kata sandi?
+            </a>
+        </div>
 
         <button type="submit"
                 wire:loading.attr="disabled" wire:target="login"

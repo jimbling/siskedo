@@ -26,8 +26,10 @@ Route::middleware(['web'])->group(function () {
 // Rute Auth (hanya untuk guest)
 Route::middleware(['web', 'guest'])->group(function () {
     Route::get('/login', Login::class)->name('login');
-    // Lupa/reset kata sandi (akses guest)
-    Route::get('/pengaturan/lupa-password', App\Livewire\Auth\ForgotPassword::class)->name('settings.forgot-password');
+    // Lupa/reset kata sandi (akses guest, sebelum login)
+    Route::get('/lupa-password', App\Livewire\Auth\ForgotPassword::class)->name('settings.forgot-password');
+    // Kompatibilitas: path lama tetap berfungsi (redirect ke path baru)
+    Route::redirect('/pengaturan/lupa-password', '/lupa-password');
     Route::get('/reset-password/{token}/{email}', App\Livewire\Auth\ResetPassword::class)->name('password.reset');
 });
 
