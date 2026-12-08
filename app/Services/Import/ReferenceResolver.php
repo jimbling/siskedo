@@ -97,6 +97,25 @@ class ReferenceResolver
     }
 
     /**
+     * Pecah kolom alias menjadi daftar sinonim.
+     *
+     * Konvensi tabel referensi SISKEDO: alias berisi sinonim dipisah koma,
+     * mis. "Katolik, Agama Katolik". Pemisah koma atau titik koma diterima.
+     *
+     * @return array<int, string>
+     */
+    private function splitAliases(?string $alias): array
+    {
+        if ($alias === null || trim($alias) === '') {
+            return [];
+        }
+
+        $parts = preg_split('/\s*[,;]\s*/', $alias) ?: [];
+
+        return array_values(array_filter(array_map('trim', $parts), static fn ($v) => $v !== ''));
+    }
+
+    /**
      * Resolve nilai (kode / label / alias / nama dari Dapodik) ke id DB.
      *
      * @return array{found: bool, id: ?int, reason: string, label?: string}
@@ -117,11 +136,16 @@ class ReferenceResolver
             }
         }
 
-        // 2. Cocokkan label / alias (semua bagian "kode|label|alias")
+        // 2. Cocokkan label / alias (semua bagian "kode|label|alias").
+        //    Alias boleh berisi beberapa sinonim dipisah koma (sesuai konvensi
+        //    tabel referensi SISKEDO), jadi tiap sinonim dicocokkan terpisah.
         foreach ($cache as $key => $id) {
             [$kode, $label, $alias] = explode('|', $key . '|', 3);
-            $candidates = array_filter([$kode, $label, $alias], static fn ($v) => $v !== '');
-            foreach ($candidates as $candidate) {
+            $candidates = array_merge(
+                [$kode, $label],
+                $this->splitAliases($alias)
+            );
+            foreach (array_filter($candidates, static fn ($v) => $v !== '') as $candidate) {
                 if ($this->normalize($candidate) === $normalized) {
                     return ['found' => true, 'id' => $id, 'reason' => 'label/alias'];
                 }
@@ -131,7 +155,7 @@ class ReferenceResolver
         // 3. Fuzzy fallback: substring match (mis. "Islam" vs "Islam Nusantara")
         foreach ($cache as $key => $id) {
             [$kode, $label, $alias] = explode('|', $key . '|', 3);
-            foreach (array_filter([$label, $alias]) as $candidate) {
+            foreach (array_filter(array_merge([$label], $this->splitAliases($alias))) as $candidate) {
                 if ($candidate !== '' && str_contains($this->normalize($candidate), $normalized)) {
                     return ['found' => true, 'id' => $id, 'reason' => 'fuzzy'];
                 }

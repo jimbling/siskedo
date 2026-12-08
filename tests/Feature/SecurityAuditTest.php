@@ -6,10 +6,13 @@ use App\Models\Siswa;
 use App\Models\User;
 use App\Policies\DokumenSiswaPolicy;
 use App\Policies\SiswaPolicy;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class SecurityAuditTest extends TestCase
 {
+    use RefreshDatabase;
+
     /**
      * Route hapus siswa wajib punya permission siswa.delete.
      * User tanpa permission harus mendapat 403 dan data tidak terhapus.

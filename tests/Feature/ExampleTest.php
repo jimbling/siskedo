@@ -14,6 +14,7 @@ class ExampleTest extends TestCase
     {
         $response = $this->get('/');
 
-        $response->assertStatus(200);
+        // Aplikasi memaksa redirect ke installer/login sebelum dashboard tampil.
+        $response->assertRedirect();
     }
 }
