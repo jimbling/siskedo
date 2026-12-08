@@ -87,4 +87,12 @@ class User extends Authenticatable
     {
         return 'uuid';
     }
+
+    /**
+     * Kirim notifikasi reset kata sandi dengan template branded SISKEDO.
+     */
+    public function sendPasswordResetNotification($token): void
+    {
+        $this->notify(new \App\Notifications\ResetPasswordNotification($token, $this->email));
+    }
 }

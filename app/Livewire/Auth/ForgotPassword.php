@@ -2,61 +2,64 @@
 
 namespace App\Livewire\Auth;
 
-use App\Models\User;
 use Flux\Flux;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Livewire\Component;
 
 class ForgotPassword extends Component
 {
     public string $email = '';
+
     public bool $showError = false;
+
     public string $errorMessage = '';
 
     protected $rules = [
-        'email' => ['required', 'email', 'exists:users,email'],
+        'email' => ['required', 'email'],
     ];
 
     public function sendResetLink(): void
     {
         $this->validate();
 
-        // Rate limiting
-        $key = 'password.reset:'.Str::lower($this->email).'|'.request()->ip();
+        // Rate limiting per email + IP.
+        $key = 'password.reset:' . Str::lower($this->email) . '|' . request()->ip();
+
         if (RateLimiter::tooManyAttempts($key, 5)) {
             $seconds = RateLimiter::availableIn($key);
             $this->showError = true;
             $this->errorMessage = "Terlalu banyak permintaan. Coba lagi dalam {$seconds} detik.";
-            $this->emitTo('body', 'disableScroll');
+
             return;
         }
 
-        // Send reset link
-        $response = Password::broker()->sendResetLink(
-            ['email' => $this->email],
-            function ($mailer) {
-                $mailer->subject('Reset Kata Sandi SISKEDO');
-            }
-        );
+        // Broker mencari akun pengguna berdasarkan email yang tersimpan di database.
+        $response = Password::broker()->sendResetLink([
+            'email' => $this->email,
+        ]);
 
-        if ($response === Password::RESET_LINK_SENT) {
+        RateLimiter::hit($key, 60);
+
+        // Tampilkan pesan yang sama baik email terdaftar maupun tidak, agar
+        // keberadaan sebuah akun tidak bisa ditebak (anti-enumerasi).
+        if (in_array($response, [Password::RESET_LINK_SENT, Password::INVALID_USER], true)) {
+            $this->showError = false;
+            $this->errorMessage = '';
+
             Flux::toast(
-                text: 'Link reset kata sandi telah dikirim ke email Anda.',
+                text: 'Jika email terdaftar, link reset kata sandi telah dikirim. Periksa kotak masuk atau folder spam Anda.',
                 variant: 'success',
-                duration: 5000,
-                position: 'bottom-end'
+                duration: 6000,
+                position: 'bottom-end',
             );
-            $this->emitTo('body', 'enableScroll');
-        } else {
-            $this->showError = true;
-            $this->errorMessage = 'Terjadi kesalahan. Coba lagi nanti.';
-            $this->emitTo('body', 'enableScroll');
+
+            return;
         }
 
-        RateLimiter::hit($key);
+        $this->showError = true;
+        $this->errorMessage = 'Terjadi kesalahan saat mengirim email. Coba lagi beberapa saat.';
     }
 
     public function render()
