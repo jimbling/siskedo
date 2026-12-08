@@ -93,18 +93,28 @@
                     </nav>
 
                     <div class="mt-auto border-t border-white/10 pt-4">
-                        <form method="POST" action="{{ route('logout') }}" class="w-full">
-                            @csrf
-                            <button type="submit"
-                                class="flex w-full items-center gap-2.5 rounded-siskedo-md px-3 py-2 text-sm font-medium text-cream-100/80 transition-colors hover:bg-white/10 hover:text-white"
-                                x-bind:class="collapsed ? 'justify-center' : ''"
-                                title="Keluar">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" class="shrink-0">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.832A5 5 0 0 1 12 19.668a5 5 0 0 1-4.133-1.818L5 7m5 4v1a2 2 0 0 1 2 2h3m-1-4h.01m0 0a2 2 0 0 1 2 2v.01M7 7a2 2 0 0 1 2 2h2m2 5a2 2 0 0 1 2-2h2m2-5a2 2 0 0 0-2-2h-2m0 0a2 2 0 0 1-2 2h-2m0 0a2 2 0 0 1 2-2H19"/>
-                                </svg>
-                                <span x-show="!collapsed" x-cloak>Keluar</span>
-                            </button>
-                        </form>
+                        <div class="group relative overflow-hidden rounded-siskedo-lg border border-brand-500/20 bg-gradient-to-br from-brand-500/15 via-white/5 to-transparent p-3 transition-all duration-200 hover:border-brand-500/40 hover:from-brand-500/20" x-bind:class="collapsed ? 'p-2' : ''">
+                            <div class="flex items-center gap-3" x-bind:class="collapsed ? 'justify-center' : ''">
+                                <div class="relative shrink-0">
+                                    <div class="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-brand-400 to-brand-600 text-white shadow-sm ring-2 ring-brand-400/30" x-bind:class="collapsed ? 'h-9 w-9' : ''">
+                                        @if (auth()->user()->avatar_url)
+                                            <img src="{{ auth()->user()->avatar_url }}" alt="Foto profil {{ auth()->user()->name }}" class="h-full w-full rounded-full object-cover">
+                                        @else
+                                            <span class="text-sm font-bold">{{ strtoupper(Str::substr(auth()->user()->name, 0, 1)) }}</span>
+                                        @endif
+                                    </div>
+                                    <span class="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-navy-700 bg-emerald-400 dark:border-navy-900"></span>
+                                </div>
+                                <div class="min-w-0 flex-1" x-show="!collapsed" x-cloak>
+                                    <p class="truncate text-sm font-semibold text-white">{{ auth()->user()->name }}</p>
+                                    <div class="mt-0.5 flex items-center gap-1.5">
+                                        <span class="inline-flex items-center rounded-full bg-brand-500/20 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-brand-300 ring-1 ring-inset ring-brand-400/30">
+                                            {{ auth()->user()->getRoleNames()->first() ?? 'Pengguna' }}
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </aside>
@@ -171,17 +181,45 @@
             --livewire-progress-bar-color: var(--color-brand-500, #22c55e);
         }
 
+        #nprogress .peg {
+            box-shadow: 0 0 10px var(--livewire-progress-bar-color), 0 0 5px var(--livewire-progress-bar-color) !important;
+        }
+
         #nprogress .bar {
             background: var(--livewire-progress-bar-color) !important;
             height: 3px !important;
         }
 
-        #nprogress .peg {
-            box-shadow: 0 0 10px var(--livewire-progress-bar-color), 0 0 5px var(--livewire-progress-bar-color) !important;
+        /* Custom sidebar scrollbar - orange accent */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
         }
-    </style>
 
-    @livewireScripts
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--color-brand-500);
+            border-radius: 3px;
+            transition: background 0.2s;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--color-brand-600);
+        }
+
+        /* Hide scrollbar but keep content scrollable - fallback */
+        .sidebar-scroll {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        .sidebar-scroll::-webkit-scrollbar {
+            display: none;
+        }
+    </style>@livewireScripts
     @fluxScripts
 
     @persist('toast')
@@ -190,5 +228,6 @@
 
 </body>
 </html>
+
 
 
