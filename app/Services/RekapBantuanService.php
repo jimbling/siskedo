@@ -7,6 +7,7 @@ namespace App\Services;
 use App\Models\ProgramBantuan;
 use App\Models\SchoolIdentity;
 use App\Models\SiswaProgramBantuan;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Mpdf\Mpdf;
 
@@ -404,13 +405,31 @@ class RekapBantuanService
 
         $mpdf->WriteHTML($html);
 
-        $relativePath = 'rekap/bantuan/' . 'rekap-' . $tahun . '.pdf';
-        $savePath = Storage::disk('local')->path($relativePath);
-        $dir = dirname($savePath);
-        if (!is_dir($dir)) {
-            mkdir($dir, 0755, true);
+        // Generate PDF ke string terlebih dahulu
+        $pdfContent = $mpdf->Output('S', 'S');
+
+        // Simpan ke R2 (bucket siskedo-r2, sumber utama — Full R2)
+        $relativePath = 'rekap/bantuan/rekap-' . $tahun . '.pdf';
+        $disk = Storage::disk('r2');
+
+        try {
+            $uploaded = $disk->put($relativePath, $pdfContent, 'public');
+        } catch (\Throwable $e) {
+            Log::error('Gagal upload rekap bantuan ke R2', [
+                'tahun' => $tahun,
+                'path' => $relativePath,
+                'error' => $e->getMessage(),
+            ]);
+            throw new \RuntimeException('Gagal menyimpan rekap bantuan ke penyimpanan awan (R2).', 0, $e);
         }
-        $mpdf->Output($savePath, 'F');
+
+        if (! $uploaded || ! $disk->exists($relativePath)) {
+            Log::error('Rekap bantuan tidak terverifikasi di R2', [
+                'tahun' => $tahun,
+                'path' => $relativePath,
+            ]);
+            throw new \RuntimeException('Rekap bantuan gagal diverifikasi di penyimpanan awan (R2).');
+        }
 
         return $relativePath;
     }

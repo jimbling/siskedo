@@ -7,12 +7,15 @@ namespace App\Services;
 use App\Models\BackupLog;
 use App\Models\Settings;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 use ZipArchive;
 
 final class BackupService
 {
     private const RETENTION_DEFAULT_DAYS = 30;
     private const MAX_FILE_SIZE = 1024 * 1024 * 1024; // 1 GB
+    private const R2_BACKUP_PREFIX = 'backup';
 
     /** @var string */
     private $backupDir;
@@ -52,6 +55,106 @@ final class BackupService
             'driver' => $type === 'backup' ? $this->driverName() : null,
             'created_by' => auth()->id(),
         ]);
+    }
+
+    /** ═══════════════════════════════════════════════════════════════
+     *  CADANGAN OFFSITE (R2) — salinan kedua selain file lokal
+     *  ═══════════════════════════════════════════════════════════════ */
+
+    /**
+     * Unggah file ZIP backup yang sudah ada di lokal ke R2.
+     * Bersifat best-effort: kegagalan R2 tidak menghapus/menggagalkan backup lokal.
+     */
+    public function uploadToR2(BackupLog $log, bool $throw = false): bool
+    {
+        if ($log->r2_path) {
+            try {
+                if (Storage::disk('r2')->exists($log->r2_path)) {
+                    return true;
+                }
+            } catch (\Throwable $e) {
+                Log::warning('Gagal memverifikasi salinan R2 backup', [
+                    'uuid' => $log->uuid,
+                    'path' => $log->r2_path,
+                    'error' => $e->getMessage(),
+                ]);
+            }
+        }
+
+        $diskPath = $log->disk_path ?: ('siskedo/backups/'.$log->filename);
+        $localPath = storage_path('app/private/'.ltrim((string) $diskPath, '/'));
+
+        if (! is_file($localPath)) {
+            $message = 'File backup lokal tidak ditemukan: '.$localPath;
+            $log->r2_error = $message;
+            $log->appendStep('Upload ke R2 gagal: '.$message);
+            if ($throw) {
+                throw new \RuntimeException($message);
+            }
+
+            return false;
+        }
+
+        $key = self::R2_BACKUP_PREFIX.'/'.ltrim((string) ($log->filename ?: basename($localPath)), '/');
+        $stream = @fopen($localPath, 'rb');
+
+        if ($stream === false) {
+            $message = 'Gagal membuka stream file backup untuk diunggah ke R2.';
+            $log->r2_error = $message;
+            $log->appendStep('Upload ke R2 gagal: '.$message);
+            if ($throw) {
+                throw new \RuntimeException($message);
+            }
+
+            return false;
+        }
+
+        try {
+            $uploaded = Storage::disk('r2')->put($key, $stream, 'private');
+
+            if (! $uploaded || ! Storage::disk('r2')->exists($key)) {
+                throw new \RuntimeException('Upload ke R2 tidak terverifikasi (exists=false).');
+            }
+
+            $log->r2_path = $key;
+            $log->r2_error = null;
+            $log->appendStep('Salinan cadangan diunggah ke R2 (offsite)');
+
+            return true;
+        } catch (\Throwable $e) {
+            $log->r2_path = null;
+            $log->r2_error = $e->getMessage();
+            $log->appendStep('Upload ke R2 gagal: '.$e->getMessage());
+
+            Log::warning('Backup R2 upload gagal', [
+                'uuid' => $log->uuid,
+                'local_path' => $localPath,
+                'r2_key' => $key,
+                'error' => $e->getMessage(),
+            ]);
+
+            if ($throw) {
+                throw $e;
+            }
+
+            return false;
+        } finally {
+            if (is_resource($stream)) {
+                fclose($stream);
+            }
+        }
+    }
+
+    /**
+     * Unggah ulang salinan R2 untuk backup yang sebelumnya gagal (dipanggil dari UI).
+     */
+    public function syncToR2(BackupLog $log): bool
+    {
+        if (! $log->isBackup()) {
+            return false;
+        }
+
+        return $this->uploadToR2($log);
     }
 
     /** ═══════════════════════════════════════════════════════════════
@@ -224,6 +327,16 @@ final class BackupService
         }
 
         $log->finish('success', null, $this->fileSize($log->disk_path));
+
+        // Unggah salinan ke R2 (offsite) — gagal R2 tidak membatalkan status backup lokal
+        try {
+            $this->uploadToR2($log->fresh());
+        } catch (\Throwable $e) {
+            Log::warning('Backup selesai lokal, tapi gagal unggah ke R2', [
+                'uuid' => $log->uuid,
+                'error' => $e->getMessage(),
+            ]);
+        }
     }
 
     /** ═══════════════════════════════════════════════════════════════
@@ -279,6 +392,16 @@ final class BackupService
         $log->filename = basename($zipFile);
         $log->save();
         $log->finish('success', null, $this->fileSize($log->disk_path));
+
+        // Unggah salinan ke R2 (offsite) — gagal R2 tidak membatalkan status backup lokal
+        try {
+            $this->uploadToR2($log->fresh());
+        } catch (\Throwable $e) {
+            Log::warning('Backup SQLite selesai lokal, tapi gagal unggah ke R2', [
+                'uuid' => $log->uuid,
+                'error' => $e->getMessage(),
+            ]);
+        }
     }
 
     /** ═══════════════════════════════════════════════════════════════
@@ -501,8 +624,10 @@ final class BackupService
         $days = (int) Settings::get('backup.retention_days', self::RETENTION_DEFAULT_DAYS);
         $cutoff = now()->subDays($days)->timestamp;
         $deleted = 0;
+        $deletedR2 = 0;
         $errors = [];
 
+        // 1) Hapus file lokal lama
         foreach (glob($this->backupDir.'/*.zip') as $file) {
             if (@filemtime($file) < $cutoff) {
                 if (@unlink($file)) {
@@ -513,6 +638,53 @@ final class BackupService
             }
         }
 
+        // 2) Hapus salinan R2 untuk backup yang melewati retensi
+        try {
+            $r2 = Storage::disk('r2');
+
+            $oldLogs = BackupLog::query()
+                ->whereNotNull('r2_path')
+                ->where('started_at', '<', now()->subDays($days))
+                ->get();
+
+            foreach ($oldLogs as $log) {
+                $key = $log->r2_path;
+                try {
+                    if ($r2->exists($key)) {
+                        $r2->delete($key);
+                        $deletedR2++;
+                    }
+                    $log->forceFill(['r2_path' => null, 'r2_error' => null])->save();
+                } catch (\Throwable $e) {
+                    $errors[] = 'r2:'.$key;
+                    Log::warning('Gagal menghapus salinan backup R2', [
+                        'uuid' => $log->uuid,
+                        'key' => $key,
+                        'error' => $e->getMessage(),
+                    ]);
+                }
+            }
+
+            // Jaring pengaman: hapus objek R2 yatim di folder backup/ yang tidak tercatat di DB
+            try {
+                foreach ($r2->files(self::R2_BACKUP_PREFIX) as $key) {
+                    try {
+                        if ($r2->lastModified($key) < $cutoff) {
+                            $r2->delete($key);
+                            $deletedR2++;
+                        }
+                    } catch (\Throwable $e) {
+                        // abaikan objek yang gagal dibaca
+                    }
+                }
+            } catch (\Throwable $e) {
+                Log::warning('Gagal menyapu folder R2 backup', ['error' => $e->getMessage()]);
+            }
+        } catch (\Throwable $e) {
+            $errors[] = 'r2:listing';
+            Log::warning('Prune R2 gagal total', ['error' => $e->getMessage()]);
+        }
+
         // Log prune action
         BackupLog::create([
             'uuid' => (string) \Illuminate\Support\Str::uuid(),
@@ -521,10 +693,15 @@ final class BackupService
             'started_at' => now(),
             'finished_at' => now(),
             'driver' => 'none',
-            'steps' => [['at'=>now()->format('H:i:s'), 'message'=>"Hapus {$deleted} file lama (retention {$days} hari)"]],
+            'steps' => [['at'=>now()->format('H:i:s'), 'message'=>"Hapus {$deleted} file lokal + {$deletedR2} salinan R2 (retention {$days} hari)"]],
         ]);
 
-        return ['deleted_files' => $deleted, 'retention_days' => $days, 'errors' => $errors];
+        return [
+            'deleted_files' => $deleted,
+            'deleted_r2' => $deletedR2,
+            'retention_days' => $days,
+            'errors' => $errors,
+        ];
     }
 
     /** ════════════════════════════════════════════════════════════════

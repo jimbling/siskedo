@@ -6,43 +6,68 @@ namespace App\Http\Controllers;
 
 use App\Models\SiswaProgramBantuan;
 use App\Services\BantuanSuratService;
+use Aws\S3\S3Client;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
-use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 class BantuanSuratController extends Controller
 {
     /**
-     * Download PDF Surat Keterangan untuk record bantuan tertentu.
+     * Download PDF Surat Keterangan untuk record bantuan tertentu (Full R2).
      *
      * Jika file belum di-generate, service akan generate secara otomatis.
      */
-    public function download(SiswaProgramBantuan $bantuan): BinaryFileResponse
+    public function download(SiswaProgramBantuan $bantuan)
     {
         abort_unless(Auth::user()?->can('bantuan.view') || Auth::user()?->can('bantuan.verify'), 403);
 
         // Pastikan relasi ter-load
         $bantuan->load('siswa', 'programBantuan');
 
-        abort_if(!$bantuan->siswa, 404, 'Data siswa tidak ditemukan pada record bantuan ini.');
+        abort_if(! $bantuan->siswa, 404, 'Data siswa tidak ditemukan pada record bantuan ini.');
 
         $relativePath = $bantuan->file_surat_keterangan;
 
-        // Jika file belum ada di storage, generate dulu
-        if (! $relativePath || ! Storage::disk('local')->exists($relativePath)) {
+        // Jika belum pernah digenerate, generate dulu (disimpan ke R2)
+        if (! $relativePath) {
             $relativePath = BantuanSuratService::generate($bantuan);
         }
 
-        abort_unless(Storage::disk('local')->exists($relativePath), 404, 'File PDF surat keterangan tidak ditemukan.');
+        $disk = Storage::disk('r2');
+
+        // Jika path ada tapi file belum ada di R2 (mis. migrasi), generate ulang
+        if (! $disk->exists($relativePath)) {
+            $relativePath = BantuanSuratService::generate($bantuan);
+        }
+
+        if (! $disk->exists($relativePath)) {
+            abort(404, 'File PDF surat keterangan tidak ditemukan di R2.');
+        }
 
         $namaFile = 'Surat_Keterangan_'.str_replace([' ', '/', '\\'], '_', $bantuan->siswa->nama_lengkap).'.pdf';
 
-        return response()->download(
-            Storage::disk('local')->path($relativePath),
-            $namaFile,
-            ['Content-Type' => 'application/pdf']
-        );
+        // Buat signed URL (temporary, 15 menit) agar browser langsung unduh dari R2
+        $s3 = new S3Client([
+            'endpoint' => env('R2_ENDPOINT'),
+            'region' => env('R2_REGION', 'auto'),
+            'version' => 'latest',
+            'use_path_style_endpoint' => true,
+            'credentials' => [
+                'key' => env('R2_ACCESS_KEY_ID'),
+                'secret' => env('R2_SECRET_ACCESS_KEY'),
+            ],
+        ]);
+
+        $command = $s3->getCommand('GetObject', [
+            'Bucket' => env('R2_BUCKET'),
+            'Key' => $relativePath,
+            'ResponseContentDisposition' => 'attachment; filename="'.$namaFile.'"',
+        ]);
+        $request = $s3->createPresignedRequest($command, '+15 minutes');
+        $signedUrl = (string) $request->getUri();
+
+        return redirect()->away($signedUrl);
     }
 }

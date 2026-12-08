@@ -6,20 +6,33 @@ namespace App\Http\Controllers;
 
 use App\Models\DokumenSiswa;
 use App\Models\Siswa;
+use Aws\S3\S3Client;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class DokumenController extends Controller
 {
     /**
-     * Tampilkan foto profil siswa dari storage privat (akses terotorisasi).
+     * Tampilkan foto profil siswa dari storage (akses terotorisasi).
+     * R2-first, fallback ke disk lokal untuk file legacy.
      */
-    public function foto(Request $request, Siswa $siswa): StreamedResponse
+    public function foto(Request $request, Siswa $siswa)
     {
         abort_unless($request->user() !== null, 403);
+        abort_if(empty($siswa->foto_path), 404);
 
-        if (empty($siswa->foto_path) || ! Storage::disk('local')->exists($siswa->foto_path)) {
+        // R2 path
+        if (str_starts_with($siswa->foto_path, 'siswa/foto/')) {
+            $disk = Storage::disk('r2');
+            if (! $disk->exists($siswa->foto_path)) {
+                abort(404);
+            }
+
+            return redirect()->away($this->signedUrl($siswa->foto_path, null, 10));
+        }
+
+        // Legacy local
+        if (! Storage::disk('local')->exists($siswa->foto_path)) {
             abort(404);
         }
 
@@ -27,47 +40,108 @@ class DokumenController extends Controller
     }
 
     /**
-     * Unduh dokumen siswa dari storage privat (akses terotorisasi).
+     * Unduh dokumen siswa dari storage (akses terotorisasi).
+     * R2-first, fallback ke disk lokal untuk file legacy.
      */
-    public function download(Request $request, DokumenSiswa $dokumen): StreamedResponse
+    public function download(Request $request, DokumenSiswa $dokumen)
     {
         abort_unless($request->user() !== null, 403);
-
-        if (empty($dokumen->file_path) || ! Storage::disk('local')->exists($dokumen->file_path)) {
-            abort(404);
-        }
+        abort_if(empty($dokumen->file_path), 404);
 
         $dokumen->loadMissing('siswa');
         $rawName = (string) ($dokumen->siswa?->nama_lengkap ?? 'siswa');
-        // Buang karakter yang tidak aman untuk nama file, rapikan spasi.
         $namaSiswa = trim(preg_replace('/[\\\\\\/:*?"<>|]+/', ' ', $rawName));
         $namaSiswa = preg_replace('/\s+/', ' ', $namaSiswa) ?: 'siswa';
         $ekstensi = pathinfo($dokumen->file_path, PATHINFO_EXTENSION);
         $namaAsli = $dokumen->jenis_label.'_'.$namaSiswa.'.'.$ekstensi;
 
+        // R2 path
+        if (str_starts_with($dokumen->file_path, 'dokumen/siswa/')) {
+            $disk = Storage::disk('r2');
+            if (! $disk->exists($dokumen->file_path)) {
+                abort(404);
+            }
+
+            return redirect()->away($this->signedUrl($dokumen->file_path, 'attachment; filename="'.$namaAsli.'"', 10));
+        }
+
+        // Legacy local
+        if (! Storage::disk('local')->exists($dokumen->file_path)) {
+            abort(404);
+        }
+
         return Storage::disk('local')->download($dokumen->file_path, $namaAsli);
     }
 
     /**
-     * Preview dokumen siswa (inline) dari storage privat (akses terotorisasi).
+     * Preview dokumen siswa (inline) dari storage (akses terotorisasi).
+     * R2-first, fallback ke disk lokal untuk file legacy.
      */
-    public function preview(Request $request, DokumenSiswa $dokumen): \Symfony\Component\HttpFoundation\BinaryFileResponse
+    public function preview(Request $request, DokumenSiswa $dokumen)
     {
         abort_unless($request->user() !== null, 403);
+        abort_if(empty($dokumen->file_path), 404);
 
-        if (empty($dokumen->file_path) || ! Storage::disk('local')->exists($dokumen->file_path)) {
+        $namaAsli = $dokumen->jenis_label.'.'.pathinfo($dokumen->file_path, PATHINFO_EXTENSION);
+        $mime = $dokumen->mime ?: 'application/octet-stream';
+
+        // R2 path
+        if (str_starts_with($dokumen->file_path, 'dokumen/siswa/')) {
+            $disk = Storage::disk('r2');
+            if (! $disk->exists($dokumen->file_path)) {
+                abort(404);
+            }
+
+            return redirect()->away($this->signedUrl($dokumen->file_path, 'inline; filename="'.$namaAsli.'"', 10, $mime));
+        }
+
+        // Legacy local
+        if (! Storage::disk('local')->exists($dokumen->file_path)) {
             abort(404);
         }
 
         $path = Storage::disk('local')->path($dokumen->file_path);
-        $namaAsli = $dokumen->jenis_label . '.' . pathinfo($dokumen->file_path, PATHINFO_EXTENSION);
-        $mime = $dokumen->mime
+        $resolvedMime = $dokumen->mime
             ?: Storage::disk('local')->mimeType($dokumen->file_path)
             ?: 'application/octet-stream';
 
         return response()->file($path, [
-            'Content-Type' => $mime,
+            'Content-Type' => $resolvedMime,
             'Content-Disposition' => 'inline; filename="'.$namaAsli.'"',
         ]);
+    }
+
+    /**
+     * Buat signed URL R2 (temporary). Default 10 menit.
+     */
+    private function signedUrl(string $key, ?string $contentDisposition = null, int $minutes = 10, ?string $contentType = null): string
+    {
+        $s3 = new S3Client([
+            'endpoint' => env('R2_ENDPOINT'),
+            'region' => env('R2_REGION', 'auto'),
+            'version' => 'latest',
+            'use_path_style_endpoint' => true,
+            'credentials' => [
+                'key' => env('R2_ACCESS_KEY_ID'),
+                'secret' => env('R2_SECRET_ACCESS_KEY'),
+            ],
+        ]);
+
+        $params = [
+            'Bucket' => env('R2_BUCKET'),
+            'Key' => $key,
+        ];
+
+        if ($contentDisposition) {
+            $params['ResponseContentDisposition'] = $contentDisposition;
+        }
+        if ($contentType) {
+            $params['ResponseContentType'] = $contentType;
+        }
+
+        $command = $s3->getCommand('GetObject', $params);
+        $request = $s3->createPresignedRequest($command, '+'.$minutes.' minutes');
+
+        return (string) $request->getUri();
     }
 }

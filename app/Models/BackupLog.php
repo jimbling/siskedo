@@ -13,6 +13,8 @@ class BackupLog extends Model
         'uuid',
         'filename',
         'disk_path',
+        'r2_path',
+        'r2_error',
         'type',
         'status',
         'driver',

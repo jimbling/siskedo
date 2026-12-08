@@ -6,6 +6,7 @@ namespace App\Services;
 
 use App\Models\SchoolIdentity;
 use App\Models\SiswaProgramBantuan;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Mpdf\Mpdf;
 
@@ -51,9 +52,14 @@ class BantuanSuratService
         $nomorUrut = $siswa->id ?? '-';
         $nomorSurat = '400.3.5.6/' . $nomorUrut . '/' . $tahap;
 
-        // Nama ayah/ibu
-        $ayah = optional($siswa->orangTuaWali()->where('hubungan', 'ayah')->first())->nama ?? '-';
-        $ibu = optional($siswa->orangTuaWali()->where('hubungan', 'ibu')->first())->nama ?? '-';
+        // Nama ayah/ibu: ambil dari record bantuan (snapshot dari import Excel),
+        // fallback ke master (induk) `orang_tua_wali` bila belum tersedia.
+        $ayahSnapshot = trim((string) ($bantuan->nama_ayah ?? ''));
+        $ibuSnapshot = trim((string) ($bantuan->nama_rekening ?? ''));
+        $ayah = ($ayahSnapshot !== '' && $ayahSnapshot !== '-') ? $ayahSnapshot
+            : optional($siswa->orangTuaWali()->where('hubungan', 'ayah')->first())->nama ?? '-';
+        $ibu = ($ibuSnapshot !== '' && $ibuSnapshot !== '-') ? $ibuSnapshot
+            : optional($siswa->orangTuaWali()->where('hubungan', 'ibu')->first())->nama ?? '-';
 
         $kepala = $sekolah->nama_kepala_sekolah ?: 'Kepala Sekolah';
         $nipKepala = $sekolah->nip_kepala_sekolah ?: '-';
@@ -159,13 +165,32 @@ class BantuanSuratService
         $mpdf->SetAuthor($namaSekolah);
         $mpdf->WriteHTML($html);
 
+        // Generate PDF ke string terlebih dahulu
+        $pdfContent = $mpdf->Output('S', 'S');
+
         $relativePath = 'bantuan/surat/' . $siswa->uuid . '-' . $bantuan->id . '.pdf';
-        $savePath = Storage::disk('local')->path($relativePath);
-        $dir = dirname($savePath);
-        if (!is_dir($dir)) {
-            mkdir($dir, 0755, true);
+
+        // Simpan ke R2 (bucket siskedo-r2, sumber utama — Full R2)
+        $disk = Storage::disk('r2');
+
+        try {
+            $uploaded = $disk->put($relativePath, $pdfContent, 'public');
+        } catch (\Throwable $e) {
+            Log::error('Gagal upload surat keterangan bantuan ke R2', [
+                'bantuan_id' => $bantuan->id,
+                'path' => $relativePath,
+                'error' => $e->getMessage(),
+            ]);
+            throw new \RuntimeException('Gagal menyimpan surat keterangan ke penyimpanan awan (R2).', 0, $e);
         }
-        $mpdf->Output($savePath, 'F');
+
+        if (! $uploaded || ! $disk->exists($relativePath)) {
+            Log::error('Surat keterangan bantuan tidak terverifikasi di R2', [
+                'bantuan_id' => $bantuan->id,
+                'path' => $relativePath,
+            ]);
+            throw new \RuntimeException('Surat keterangan gagal diverifikasi di penyimpanan awan (R2).');
+        }
 
         $bantuan->forceFill([
             'file_surat_keterangan' => $relativePath,

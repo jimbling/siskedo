@@ -342,12 +342,30 @@ class BukuIndukShow extends Component
         $siswa = $this->siswa;
         abort_unless($siswa, 404);
 
-        if ($siswa->foto_path && Storage::disk('local')->exists($siswa->foto_path)) {
-            Storage::disk('local')->delete($siswa->foto_path);
+        if ($siswa->foto_path) {
+            // Hapus versi lama dari storage yang sesuai
+            if (str_starts_with($siswa->foto_path, 'private/foto')) {
+                if (Storage::disk('local')->exists($siswa->foto_path)) {
+                    Storage::disk('local')->delete($siswa->foto_path);
+                }
+            } elseif (str_starts_with($siswa->foto_path, 'siswa/foto/')) {
+                $disk = Storage::disk('r2');
+                if ($disk->exists($siswa->foto_path)) {
+                    $disk->delete($siswa->foto_path);
+                }
+            }
         }
 
         $ext = $this->foto->getClientOriginalExtension();
-        $path = $this->foto->storeAs('private/foto', $siswa->uuid . '.' . $ext, 'local');
+        $path = 'siswa/foto/' . $siswa->uuid . '.' . $ext;
+
+        // Simpan ke R2 (siswa/foto/ uuid.jpeg/png)
+        $disk = Storage::disk('r2');
+        $stored = $disk->putFileAs('siswa/foto', $this->foto, basename($path), 'public');
+
+        if (! $stored || ! $disk->exists($path)) {
+            throw new \RuntimeException('Gagal menyimpan foto profil ke penyimpanan awan (R2).');
+        }
 
         $siswa->update(['foto_path' => $path]);
 
@@ -362,8 +380,18 @@ class BukuIndukShow extends Component
         $siswa = $this->siswa;
         abort_unless($siswa, 404);
 
-        if ($siswa->foto_path && Storage::disk('local')->exists($siswa->foto_path)) {
-            Storage::disk('local')->delete($siswa->foto_path);
+        if ($siswa->foto_path) {
+            if (str_starts_with($siswa->foto_path, 'siswa/foto/')) {
+                $disk = Storage::disk('r2');
+                if ($disk->exists($siswa->foto_path)) {
+                    $disk->delete($siswa->foto_path);
+                }
+            } else {
+                // Legacy: private/foto/ di disk lokal
+                if (Storage::disk('local')->exists($siswa->foto_path)) {
+                    Storage::disk('local')->delete($siswa->foto_path);
+                }
+            }
         }
 
         $siswa->update(['foto_path' => null]);
@@ -416,9 +444,9 @@ class BukuIndukShow extends Component
         $ext = $this->fileDokumen->getClientOriginalExtension();
         $safeJenis = str_replace('_', '-', $this->jenisDokumen);
         $path = $this->fileDokumen->storeAs(
-            'private/dokumen/' . $siswa->uuid,
+            'dokumen/siswa/' . $siswa->uuid,
             $safeJenis . '-' . now()->format('YmdHis') . '.' . $ext,
-            'local'
+            'r2'
         );
 
         DokumenSiswa::create([
@@ -448,8 +476,18 @@ class BukuIndukShow extends Component
             ->where('siswa_id', $siswa->id)
             ->firstOrFail();
 
-        if ($dokumen->file_path && Storage::disk('local')->exists($dokumen->file_path)) {
-            Storage::disk('local')->delete($dokumen->file_path);
+        if ($dokumen->file_path) {
+            if (str_starts_with($dokumen->file_path, 'dokumen/siswa/')) {
+                $disk = Storage::disk('r2');
+                if ($disk->exists($dokumen->file_path)) {
+                    $disk->delete($dokumen->file_path);
+                }
+            } else {
+                // Legacy: private/dokumen/ di disk lokal
+                if (Storage::disk('local')->exists($dokumen->file_path)) {
+                    Storage::disk('local')->delete($dokumen->file_path);
+                }
+            }
         }
 
         $dokumen->delete();

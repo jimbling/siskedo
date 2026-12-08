@@ -30,7 +30,12 @@ class BackupPruneCommand extends Command
         if ($deletedFiles > 0) {
             $this->info("Hapus {$deletedFiles} file backup lama.");
         } else {
-            $this->info('Tidak ada file backup yang melewati batas retensi.');
+            $this->info('Tidak ada file backup lokal yang melewati batas retensi.');
+        }
+
+        $deletedR2 = (int) ($result['deleted_r2'] ?? 0);
+        if ($deletedR2 > 0) {
+            $this->info("Hapus {$deletedR2} salinan R2.");
         }
 
         // Hapus baris log lama dari database (di luar window retensi)

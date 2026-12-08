@@ -1016,3 +1016,132 @@ Aturan:
 - Pastikan foto siswa tersimpan di path disk `local` yang konsisten (`foto_path`) agar selalu ter-embed.
 - Uji shared hosting: pastikan ekstensi GD aktif (untuk QR dummy) dan `storage/app/private/buku-induk/` writable.
 - Pertimbangkan nomor urut register (`No. Urut`) dari field/sequence resmi bila disepakati.
+
+---
+
+## 🌩️ Fase: Cloudflare R2 Integrasi Modul Bantuan (SELESAI)
+
+**Tanggal:** 2026-12-08  
+**Target:** Mengintegrasikan Cloudflare R2 untuk penyimpanan PDF rekap bantuan (full R2, tanpa fallback lokal).
+
+### Selesai
+
+1. **`app/Http/Controllers/RekapBantuanController.php`** — Diubah dari stream PDF via local disk ke **signed URL redirect ke R2**:
+   - Generate PDF via `RekapBantuanService::generatePDF()` → menyimpan ke R2
+   - Buat **presigned URL** Cloudflare R2 (expires 15 menit) via AWS SDK v3
+   - `return redirect()->away($signedUrl)` → browser langsung ke R2, bukan lewat hosting
+   - URL target mengandung `r2.cloudflarestorage.com` + `X-Amz-Signature` + `X-Amz-Expires=900`
+
+2. **`app/Services/RekapBantuanService.php`** — Generate + upload ke R2:
+   - Generate PDF ke string: `$mpdf->Output('S', 'S')`
+   - Upload ke R2: `$disk->put($path, $pdfContent, 'public')`
+   - Verifikasi `exists()` setelah upload
+   - Error handling: `try/catch` + `Log::error()` + `RuntimeException` jika gagal
+   - Tidak ada fallback ke lokal (full R2 support)
+
+3. **Folder Struktur di Cloudflare R2** — Sudah dibuat 8 folder:
+   - `rekap/bantuan/` → PDF rekap bantuan per tahun (`rekap-2026.pdf`)
+   - `bantuan/surat/` → Surat keterangan bantuan per siswa
+   - `dokumen/siswa/` → Dokumen arsip siswa
+   - `buku-induk/` → PDF buku induk cetak
+   - `arsip/` → Arsip dokumen sekolah
+   - `siswa/foto/` → Foto siswa
+   - `referensi/` → File referensi (Excel, template)
+   - `backup/` → Backup database & file
+
+4. **Konfigurasi & Verifikasi**
+   - `.env`: `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_ENDPOINT`, `R2_BUCKET`, `R2_REGION=auto`, `R2_USE_PATH_STYLE_ENDPOINT=true` — **sudah benar**
+   - `config/filesystems.php`: disk `r2` menggunakan S3 driver dengan path-style endpoint — **sudah benar**
+   - Cloudflare bucket `siskedo-r2`: permission **Write** aktif (verifikasi: `PUT OK`, `DELETE OK`, `LIST OK`)
+   - Signed URL diverifikasi: HTTP 200, Content-Type: application/pdf, 181.426 bytes, valid PDF (`%PDF-` magic bytes)
+   - End-to-end test lulus: Controller → signed URL → browser redirect ke R2 → download PDF
+
+5. **Alur Sistem (Full R2)**
+   ```
+   User → GET /rekap-bantuan/2026/download
+        → RekapBantuanService::generatePDF() → PDF dibuat → disimpan ke R2 (rekap/bantuan/rekap-2026.pdf)
+        → RekapBantuanController::download() → ambil dari R2 → signed URL → 302 redirect ke R2
+        → Browser mengikuti redirect → Download PDF dari Cloudflare R2 langsung
+        → Address bar: https://5e862ce09f350792e9c422bb5c2d9f88.r2.cloudflarestorage.com/...
+        → User mendownload file 181.426 bytes (PDF rekap tahun 2026)
+   ```
+
+6. **Keputusan Desain**
+   - **Signed URL 15 menit** — setelah kadaluarsa, klik unduh ulang (akan generate PDF baru + URL baru)
+   - **Setiap unduh = Regenerate** — PDF di R2 overwrite dengan data terbaru dari database
+   - **Tidak ada fallback lokal** — jika file tidak ada di R2, `abort(404)` (karena selalu dibuat dan diupload)
+   - **Beban hosting tidak ada** — browser langsung mengambil dari Cloudflare R2; hosting hanya memproses request HTTP kecil
+
+### Keputusan
+
+- Cloudflare R2 dipilih karena: free tier 10GB, S3-compatible, private bucket, tidak butuh Node/Docker di shared hosting, mudah dikonfigurasi via AWS SDK PHP.
+- Signed URL dipilih daripada Public URL karena: tidak butuh CORS policy aktif, URL bisa dikontrol kadaluwarsa, lebih fleksibel untuk dokumentasi internal sekolah.
+- Folder struktur dibuat eksplisit di dashboard R2 untuk kemudahan manajemen (bisa dilihat di Cloudflare dashboard).
+- Semua komponen terverifikasi: syntax OK, service generate+upload, controller signed URL, end-to-end download dari R2.
+
+### Sisa / Catatan
+
+- Signed URL kadaluarsa 15 menit → klik **Cetak Rekap** lagi untuk URL baru.
+- Setiap unduh = PDF di R2 **di-overwrite** data terbaru (pastikan fresh).
+- Jika perlu URL publik statis: isi `R2_PUBLIC_URL` di `.env` + tambah CORS policy di bucket (belum dibutuhkan karena signed URL sudah cukup).
+- Struktur folder lainnya (`bantuan/surat/`, `dokumen/siswa/`, dll) siap diisi sesuai kebutuhan modul selanjutnya.
+- Logika ini bisa dipakai ulang di `BantuanSuratController` dan modul lain yang butuh penyimpanan PDF.
+
+### Verifikasi
+
+- `php -l` OK untuk file `RekapBantuanController.php` & `RekapBantuanService.php`
+- End-to-end test: Response 302 → Target URL mengandung `r2.cloudflarestorage.com` + `X-Amz-Signature` → HTTP 200 dari R2 → PDF valid 181.426 bytes
+- Semua folder R2 terverifikasi muncul sebagai "Folder" (bukan file aneh) di Cloudflare dashboard
+- Tidak ada file debug ad-hoc yang ikut commit (semua test script dibersihkan ke `C:/tmp/`)
+
+---
+## 2026-12-08 - Migrasi R2 Lanjutan (Bantuan Surat, Dokumen Siswa, Buku Induk, Foto Siswa) (SELESAI)
+
+### Selesai
+- antuan/surat/ (R2, full): BantuanSuratService generate PDF ke string lalu upload ke R2 (antuan/surat/{uuid}-{id}.pdf, overwrite). BantuanSuratController pakai signed URL (15 menit) + redirect ke R2; auto-generate jika belum ada/hilang.
+- dokumen/siswa/ (R2, full untuk upload baru): ArsipDokumen upload ke dokumen/siswa/{siswa_uuid}/... (disk 2), hapus cek prefix R2/local. DokumenController download/preview pakai signed URL R2 (10 menit) dengan fallback legacy private/dokumen/ di local.
+- uku-induk/ (R2, full): BukuIndukPdfService simpan PDF ke R2 uku-induk/{uuid}.pdf (overwrite) + baca logo/kop/foto dari R2 dulu lalu fallback local. BukuIndukCetakController download/cetak pakai signed URL R2 (15 menit), regenerate jika file hilang, fallback legacy local.
+- siswa/foto/ (R2, full untuk upload baru): BukuIndukShow upload foto ke R2 siswa/foto/{uuid}.{ext} (overwrite) dan hapus sesuai prefix R2/local. DokumenController::foto sudah mendukung signed URL R2 + fallback legacy private/foto/ local.
+- Dokumen upload di BukuIndukShow juga dialihkan ke R2 (dokumen/siswa/) agar konsisten.
+
+### Keputusan
+- Pola konsisten: generate/upload ? Storage::disk('r2')->put() ? verifikasi exists() ? download via AWS SDK presigned URL (edirect()->away) dengan expiry 10-15 menit.
+- File bersifat cache/overwrite (key stabil per record/tahun) ? generate ulang tidak menambah beban storage.
+- Fallback baca file legacy lokal dipertahankan untuk dokumen/foto lama (private/dokumen/, private/foto/) agar data lama tetap bisa diakses.
+- Tidak ada fallback lokal untuk output baru modul yang sudah dimigrasi (full R2 untuk path baru).
+
+### Verifikasi
+- php -l lulus: BantuanSuratController.php, BantuanSuratService.php, DokumenController.php, ArsipDokumen.php, BukuIndukPdfService.php, BukuIndukCetakController.php, BukuIndukShow.php.
+- Smoke test R2: put/get/delete OK untuk siswa/foto/* dan dokumen/siswa/*; generate surat bantuan terupload ke R2 (PDF valid, ~327KB).
+
+### Sisa
+- Folder R2 belum migrasi: rsip/, eferensi/, ackup/.
+- identitas-sekolah/ (logo/kop/favicon) masih lokal; controller/service sudah disiapkan baca R2-first tapi upload belum dialihkan.
+- Perlu uji klik unduh/preview via browser di home server (Tailscale) untuk semua modul yang baru dimigrasi.
+- Jangan commit .env/kredensial R2.
+
+## 2026-12-08 - Backup Dual-Layer (Lokal + R2 Offsite) (SELESAI)
+
+### Selesai
+- Backup sekarang dual-layer: file ZIP tetap dibuat di lokal (storage/app/private/siskedo/backups/) DAN otomatis diunggah ke R2 (ackup/{filename}) setelah backup sukses.
+- BackupService: tambah uploadToR2() (best-effort, gagal R2 tidak menggagalkan backup lokal) + syncToR2() untuk retry manual; inishZip() dan doSqlite() memicu upload R2; prune() menghapus file lokal + salinan R2 sesuai retensi.
+- BackupDownloadController: download utamakan lokal, fallback ke signed URL R2 (15 menit) jika file lokal hilang.
+- BackupLog: tambah kolom 2_path, 2_error (migrasi 2026_12_28_000004_add_r2_path_to_backup_logs_table).
+- UI Backup (Settings > Backup): kolom "Cadangan" menampilkan status Lokal + R2 atau tombol Kirim ke R2 (retry) bila salinan R2 belum ada.
+- Hapus backup manual ikut menghapus salinan R2; prune command melaporkan jumlah lokal+R2 yang dihapus.
+- .env.example ditambah variabel R2.
+
+### Keputusan
+- Backup adalah data kritis: lokal = primer (cepat, tidak tergantung internet), R2 = offsite cadangan kedua.
+- Upload R2 best-effort agar backup lokal tetap berhasil walau kredensial/jaringan R2 bermasalah; UI menyediakan tombol retry.
+- rsip/ dan eferensi/ diputuskan tetap lokal (skip migrasi R2) karena kebutuhan/risiko rendah.
+
+### Verifikasi
+- php -l lulus: BackupService.php, BackupDownloadController.php, BackupLog.php, Backup.php (Livewire), BackupPruneCommand.php.
+- Smoke test: backup SQLite sukses -> file lokal ADA + objek R2 ADA (ackup/{uuid}.zip), 2_path tercatat, step "Salinan cadangan diunggah ke R2 (offsite)".
+
+### Sisa
+- Uji restore dari R2 fallback (skenario file lokal hilang) di home server.
+- Uji klik unduh/preview modul R2 lain via browser (Tailscale/home server).
+- identitas-sekolah/ (logo/kop/favicon) masih lokal; controller/service sudah siap baca R2-first tapi upload belum dialihkan.
+- Jangan commit .env/kredensial R2.

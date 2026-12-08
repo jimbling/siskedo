@@ -194,6 +194,7 @@
                                     <th class="py-2 pr-3">Tipe</th>
                                     <th class="py-2 pr-3">Status</th>
                                     <th class="py-2 pr-3">Waktu</th>
+                                    <th class="py-2 pr-3">Cadangan</th>
                                     <th class="py-2 text-right">Aksi</th>
                                 </tr>
                             </thead>
@@ -207,6 +208,26 @@
                                             </x-ui.badge>
                                         </td>
                                         <td class="py-2 pr-3 text-xs text-ink-600 dark:text-ink-300">{{ $log->started_at->format('d/m/Y H:i') }}</td>
+                                        <td class="py-2 pr-3 text-xs">
+                                            @if ($log->isBackup())
+                                                @if ($log->r2_path)
+                                                    <span class="inline-flex items-center gap-1 rounded-full bg-green-50 px-2 py-0.5 text-[10px] font-semibold text-green-700 dark:bg-green-900/30 dark:text-green-300">
+                                                        Lokal + R2
+                                                    </span>
+                                                @elseif ($log->status === 'success')
+                                                    <button type="button" wire:click="syncToR2('{{ $log->uuid }}')"
+                                                            wire:loading.attr="disabled"
+                                                            wire:target="syncToR2"
+                                                            class="rounded border border-amber-200 px-2 py-0.5 text-[10px] font-semibold text-amber-700 hover:bg-amber-50 disabled:opacity-60 dark:border-amber-800 dark:text-amber-400 dark:hover:bg-amber-900/20">
+                                                        Lokal · Kirim ke R2
+                                                    </button>
+                                                @else
+                                                    <span class="text-[10px] text-ink-400">—</span>
+                                                @endif
+                                            @else
+                                                <span class="text-[10px] text-ink-400">—</span>
+                                            @endif
+                                        </td>
                                         <td class="py-2 text-right">
                                             @if ($log->isBackup())
                                             <div class="inline-flex items-center gap-1">

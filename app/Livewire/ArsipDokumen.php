@@ -161,9 +161,9 @@ class ArsipDokumen extends Component
         $ext = $this->fileDokumen->getClientOriginalExtension();
         $safeJenis = str_replace('_', '-', $this->jenisDokumen);
         $path = $this->fileDokumen->storeAs(
-            'private/dokumen/' . $siswa->uuid,
+            'dokumen/siswa/' . $siswa->uuid,
             $safeJenis . '-' . now()->format('YmdHis') . '.' . $ext,
-            'local'
+            'r2'
         );
 
         DokumenSiswa::create([
@@ -219,8 +219,19 @@ class ArsipDokumen extends Component
             ->where('siswa_id', $siswa->id)
             ->firstOrFail();
 
-        if ($dokumen->file_path && Storage::disk('local')->exists($dokumen->file_path)) {
-            Storage::disk('local')->delete($dokumen->file_path);
+        if ($dokumen->file_path) {
+            // Path baru: dokumen/siswa/... disimpan di R2
+            if (str_starts_with($dokumen->file_path, 'dokumen/siswa/')) {
+                $disk = Storage::disk('r2');
+                if ($disk->exists($dokumen->file_path)) {
+                    $disk->delete($dokumen->file_path);
+                }
+            } else {
+                // Legacy: private/dokumen/... di disk local
+                if (Storage::disk('local')->exists($dokumen->file_path)) {
+                    Storage::disk('local')->delete($dokumen->file_path);
+                }
+            }
         }
 
         $dokumen->delete();

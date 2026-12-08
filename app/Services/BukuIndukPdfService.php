@@ -58,18 +58,18 @@ class BukuIndukPdfService
         $logoPath = $sekolah?->logo_path;
         if (!empty($logoPath)) {
             foreach ([$logoPath, 'public/' . ltrim($logoPath, '/')] as $candidate) {
-                if (Storage::disk('local')->exists($candidate)) {
-                    $logoBytes = Storage::disk('local')->get($candidate);
-                    $logoMime = Storage::disk('local')->mimeType($candidate) ?: 'image/png';
+                $bytes = self::readFromAnyDisk($candidate);
+                if ($bytes !== null) {
+                    $logoMime = self::mimeFromAnyDisk($candidate) ?: 'image/png';
                     $tmpLogo = tempnam(sys_get_temp_dir(), 'siskedo_logo_');
                     $ext = str_contains($logoMime, 'png') ? '.png' : (str_contains($logoMime, 'jpeg') || str_contains($logoMime, 'jpg') ? '.jpg' : '.img');
                     $tmpLogoPath = $tmpLogo . $ext;
                     @rename($tmpLogo, $tmpLogoPath);
-                    file_put_contents($tmpLogoPath, $logoBytes);
+                    file_put_contents($tmpLogoPath, $bytes);
                     $mpdf->SetWatermarkImage($tmpLogoPath, 0.05, 45, 'F');
                     $mpdf->showWatermarkImage = true;
                     $mpdf->watermarkImgBehind = true;
-                    $logoDataUri = 'data:' . $logoMime . ';base64,' . base64_encode($logoBytes);
+                    $logoDataUri = 'data:' . $logoMime . ';base64,' . base64_encode($bytes);
                     register_shutdown_function(static function () use ($tmpLogoPath): void {
                         @unlink($tmpLogoPath);
                     });
@@ -83,10 +83,10 @@ class BukuIndukPdfService
         $kopPath = $sekolah?->kop_path;
         if (!empty($kopPath)) {
             foreach ([$kopPath, 'public/' . ltrim($kopPath, '/')] as $candidate) {
-                if (Storage::disk('local')->exists($candidate)) {
-                    $kopBytes = Storage::disk('local')->get($candidate);
-                    $kopMime = Storage::disk('local')->mimeType($candidate) ?: 'image/png';
-                    $kopDataUri = 'data:' . $kopMime . ';base64,' . base64_encode($kopBytes);
+                $bytes = self::readFromAnyDisk($candidate);
+                if ($bytes !== null) {
+                    $kopMime = self::mimeFromAnyDisk($candidate) ?: 'image/png';
+                    $kopDataUri = 'data:' . $kopMime . ';base64,' . base64_encode($bytes);
                     break;
                 }
             }
@@ -94,10 +94,12 @@ class BukuIndukPdfService
 
         // --- Foto siswa (data URI agar aman & ikut ter-embed) ---
         $fotoDataUri = '';
-        if (! empty($siswa->foto_path) && Storage::disk('local')->exists($siswa->foto_path)) {
-            $fotoBytes = Storage::disk('local')->get($siswa->foto_path);
-            $fotoMime = Storage::disk('local')->mimeType($siswa->foto_path) ?: 'image/jpeg';
-            $fotoDataUri = 'data:' . $fotoMime . ';base64,' . base64_encode($fotoBytes);
+        if (! empty($siswa->foto_path)) {
+            $fotoBytes = self::readFromAnyDisk($siswa->foto_path);
+            if ($fotoBytes !== null) {
+                $fotoMime = self::mimeFromAnyDisk($siswa->foto_path) ?: 'image/jpeg';
+                $fotoDataUri = 'data:' . $fotoMime . ';base64,' . base64_encode($fotoBytes);
+            }
         }
 
         // --- QR dummy placeholder via GD (jika GD tersedia) ---
@@ -171,8 +173,54 @@ class BukuIndukPdfService
         $mpdf->WriteHTML($html);
         $output = $mpdf->Output('', 'S');
 
-        Storage::disk('local')->put('buku-induk/' . $siswa->uuid . '.pdf', $output);
+        $disk = Storage::disk('r2');
+        $saved = $disk->put('buku-induk/' . $siswa->uuid . '.pdf', $output, 'public');
+
+        if (! $saved || ! $disk->exists('buku-induk/' . $siswa->uuid . '.pdf')) {
+            throw new \RuntimeException('Gagal menyimpan PDF Buku Induk ke R2.');
+        }
 
         return $riwayat;
+    }
+
+    /**
+     * Baca file dari disk yang sesuai (R2 jika prefix R2, else local). Return bytes atau null.
+     */
+    private static function readFromAnyDisk(string $path): ?string
+    {
+        $path = ltrim($path, '/');
+        if (str_starts_with($path, 'siswa/foto/') || str_starts_with($path, 'identitas-sekolah/')) {
+            $disk = Storage::disk('r2');
+            return $disk->exists($path) ? $disk->get($path) : null;
+        }
+
+        // Legacy local (termasuk public/ prefix)
+        foreach ([$path, 'public/' . ltrim($path, '/')] as $candidate) {
+            if (Storage::disk('local')->exists($candidate)) {
+                return Storage::disk('local')->get($candidate);
+            }
+        }
+
+        return null;
+    }
+
+    private static function mimeFromAnyDisk(string $path): ?string
+    {
+        $path = ltrim($path, '/');
+        try {
+            if (str_starts_with($path, 'siswa/foto/') || str_starts_with($path, 'identitas-sekolah/')) {
+                $disk = Storage::disk('r2');
+                return $disk->exists($path) ? ($disk->mimeType($path) ?: null) : null;
+            }
+            foreach ([$path, 'public/' . ltrim($path, '/')] as $candidate) {
+                if (Storage::disk('local')->exists($candidate)) {
+                    return Storage::disk('local')->mimeType($candidate) ?: null;
+                }
+            }
+        } catch (\Throwable $e) {
+            return null;
+        }
+
+        return null;
     }
 }

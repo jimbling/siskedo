@@ -6,30 +6,49 @@ namespace App\Http\Controllers;
 
 use App\Models\SchoolIdentity;
 use App\Services\RekapBantuanService;
-use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Aws\S3\S3Client;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Storage;
 
 class RekapBantuanController extends Controller
 {
-    /** Generate and serve PDF rekap per tahun */
-    public function download(int $tahun): BinaryFileResponse
+    /** Generate and serve PDF rekap per tahun (Full R2) */
+    public function download(int $tahun)
     {
-        // Generate PDF via service
+        // Generate PDF via service (menyimpan ke R2)
         $sekolah = SchoolIdentity::instance();
         $url = url('/rekap-bantuan/' . $tahun . '/download');
         $relativePath = RekapBantuanService::generatePDF($tahun, $sekolah, $url);
 
-        // Local disk root is storage/app/private, so resolve via the disk
-        $filePath = Storage::disk('local')->path($relativePath);
-        if (! is_file($filePath)) {
-            abort(404, 'File rekap tidak ditemukan.');
+        $disk = Storage::disk('r2');
+
+        // Verifikasi file ada di R2
+        if (! $disk->exists($relativePath)) {
+            abort(404, 'File rekap tidak ditemukan di R2.');
         }
 
-        $filename = 'rekap-bantuan-' . $tahun . '.pdf';
-
-        return response()->download($filePath, $filename, [
-            'Content-Type' => 'application/pdf',
+        // Buat signed URL (temporary, 15 menit) agar browser langsung unduh dari R2
+        $s3 = new S3Client([
+            'endpoint' => env('R2_ENDPOINT'),
+            'region' => env('R2_REGION', 'auto'),
+            'version' => 'latest',
+            'use_path_style_endpoint' => true,
+            'credentials' => [
+                'key' => env('R2_ACCESS_KEY_ID'),
+                'secret' => env('R2_SECRET_ACCESS_KEY'),
+            ],
         ]);
+
+        $bucket = env('R2_BUCKET');
+        $command = $s3->getCommand('GetObject', [
+            'Bucket' => $bucket,
+            'Key' => $relativePath,
+            'ResponseContentDisposition' => 'attachment; filename="rekap-bantuan-' . $tahun . '.pdf"',
+        ]);
+        $request = $s3->createPresignedRequest($command, '+15 minutes');
+        $signedUrl = (string) $request->getUri();
+
+        // Redirect browser langsung ke R2 (tanpa lewat hosting)
+        return redirect()->away($signedUrl);
     }
 }

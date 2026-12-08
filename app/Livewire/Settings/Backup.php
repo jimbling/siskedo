@@ -93,6 +93,37 @@ class Backup extends Component
     }
 
     /** ═══════════════════════════════════════════════════════════════
+     *  UNGGAH ULANG SALINAN KE R2 (offsite)
+     *  ═══════════════════════════════════════════════════════════════ */
+    public function syncToR2(string $uuid): void
+    {
+        abort_unless(auth()->user()?->can('backup.manage'), 403);
+
+        $log = BackupLog::where('uuid', $uuid)->first();
+        if (! $log || ! $log->isBackup()) {
+            Flux::toast(text: 'Backup tidak ditemukan.', variant: 'danger', position: 'bottom-end');
+            return;
+        }
+
+        $service = app(BackupService::class);
+        $ok = $service->syncToR2($log);
+        $fresh = $log->fresh();
+
+        if ($ok) {
+            AuditLogger::record('backup.r2_synced', $fresh, [], ['r2_path' => $fresh->r2_path]);
+            Flux::toast(text: 'Salinan backup berhasil diunggah ke R2.', variant: 'success', position: 'bottom-end');
+        } else {
+            Flux::toast(
+                text: 'Gagal mengunggah ke R2: '.($fresh->r2_error ?? 'Tidak diketahui'),
+                variant: 'danger',
+                position: 'bottom-end'
+            );
+        }
+
+        $this->refreshLogs();
+    }
+
+    /** ═══════════════════════════════════════════════════════════════
      *  POLLING STEP (untuk MySQL chunked backup)
      *  ═══════════════════════════════════════════════════════════════ */
     public function processStep(): void
@@ -236,6 +267,22 @@ class Backup extends Component
                 @unlink($full);
             }
         }
+
+        // Hapus juga salinan offsite di R2 (jika ada)
+        if ($log->r2_path) {
+            try {
+                $r2 = \Illuminate\Support\Facades\Storage::disk('r2');
+                if ($r2->exists($log->r2_path)) {
+                    $r2->delete($log->r2_path);
+                }
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('Gagal menghapus salinan backup R2', [
+                    'uuid' => $log->uuid,
+                    'key' => $log->r2_path,
+                    'error' => $e->getMessage(),
+                ]);
+            }
+        }
         AuditLogger::record('backup.deleted', $log, ['filename' => $log->filename], []);
         $log->delete();
         $this->deleteTargetUuid = null;
@@ -253,7 +300,8 @@ class Backup extends Component
         $service = app(BackupService::class);
         $result = $service->prune();
         AuditLogger::record('backup.pruned', null, [], $result);
-        Flux::toast(text: "Pembersihan selesai: {$result['deleted_files']} file dihapus (retensi {$result['retention_days']} hari).", variant: 'success', position: 'bottom-end');
+        $deletedR2 = (int) ($result['deleted_r2'] ?? 0);
+        Flux::toast(text: "Pembersihan selesai: {$result['deleted_files']} file lokal + {$deletedR2} salinan R2 dihapus (retensi {$result['retention_days']} hari).", variant: 'success', position: 'bottom-end');
         $this->refreshLogs();
     }
 
