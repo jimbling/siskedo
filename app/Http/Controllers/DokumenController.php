@@ -18,7 +18,7 @@ class DokumenController extends Controller
      */
     public function foto(Request $request, Siswa $siswa)
     {
-        abort_unless($request->user() !== null, 403);
+        abort_unless($request->user()?->can('siswa.view'), 403);
         abort_if(empty($siswa->foto_path), 404);
 
         // R2 path
@@ -45,7 +45,7 @@ class DokumenController extends Controller
      */
     public function download(Request $request, DokumenSiswa $dokumen)
     {
-        abort_unless($request->user() !== null, 403);
+        abort_unless($request->user()?->can('dokumen.download'), 403);
         abort_if(empty($dokumen->file_path), 404);
 
         $dokumen->loadMissing('siswa');
@@ -79,7 +79,7 @@ class DokumenController extends Controller
      */
     public function preview(Request $request, DokumenSiswa $dokumen)
     {
-        abort_unless($request->user() !== null, 403);
+        abort_unless($request->user()?->can('dokumen.view'), 403);
         abort_if(empty($dokumen->file_path), 404);
 
         $namaAsli = $dokumen->jenis_label.'.'.pathinfo($dokumen->file_path, PATHINFO_EXTENSION);

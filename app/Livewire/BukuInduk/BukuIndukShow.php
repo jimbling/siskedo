@@ -66,6 +66,8 @@ class BukuIndukShow extends Component
     public function mount(?Siswa $siswa): void
     {
         $this->siswa = $siswa;
+        abort_unless($siswa, 404);
+        abort_unless(auth()->user()?->can('siswa.view'), 403);
     }
 
     public function render(): View

@@ -26,6 +26,7 @@ class ArsipDokumen extends Component
         $this->q = '';
         $this->statusFilter = '';
         $this->selectedUuid = null;
+        abort_unless(auth()->user()?->can('dokumen.view'), 403);
     }
 
     /** Pencarian siswa (nama, NIPD, NISN) */

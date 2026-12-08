@@ -182,6 +182,8 @@ class BantuanProgramIndex extends Component
 
     public function prosesImport(): void
     {
+        abort_unless(auth()->user()?->can('bantuan.verify'), 403);
+
         $this->validate([
             'file' => ['required', 'file', 'mimes:xlsx,xls,csv', 'max:10240'],
         ], [
@@ -259,7 +261,7 @@ class BantuanProgramIndex extends Component
     /** Mengganti status sudah diambil/belum diambil per record */
     public function toggleSudahDiambil(int $bantuanId): void
     {
-        abort_unless(auth()->user()?->can('bantuan.verify') || auth()->user()?->can('bantuan.view'), 403);
+        abort_unless(auth()->user()?->can('bantuan.verify'), 403);
 
         $record = SiswaProgramBantuan::with('siswa', 'programBantuan')->find($bantuanId);
         if (!$record) {
@@ -285,7 +287,7 @@ class BantuanProgramIndex extends Component
     /** Mengganti status sudah dicetak/belum dicetak per record (untuk manual) */
     public function toggleSudahDicetak(int $bantuanId): void
     {
-        abort_unless(auth()->user()?->can('bantuan.verify') || auth()->user()?->can('bantuan.view'), 403);
+        abort_unless(auth()->user()?->can('bantuan.verify'), 403);
 
         $record = SiswaProgramBantuan::find($bantuanId);
         if (!$record) {
@@ -311,7 +313,7 @@ class BantuanProgramIndex extends Component
     /** Konfirmasi hapus data bantuan (hapus record pivot, siswa tidak terpengaruh) */
     public function konfirmasiHapusBantuan(int $bantuanId): void
     {
-        abort_unless(auth()->user()?->can('bantuan.verify') || auth()->user()?->can('bantuan.view'), 403);
+        abort_unless(auth()->user()?->can('bantuan.verify'), 403);
 
         $record = SiswaProgramBantuan::with('siswa', 'programBantuan')->find($bantuanId);
         if (!$record) {
@@ -333,7 +335,7 @@ class BantuanProgramIndex extends Component
     /** Hapus record bantuan (DELETE pada siswa_program_bantuan only) */
     public function hapusBantuan(): void
     {
-        abort_unless(auth()->user()?->can('bantuan.verify') || auth()->user()?->can('bantuan.view'), 403);
+        abort_unless(auth()->user()?->can('bantuan.verify'), 403);
 
         $id = $this->bantuanHapusId;
         if (!$id) {

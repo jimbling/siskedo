@@ -18,6 +18,14 @@ class InstallerController
             return redirect()->route('dashboard');
         }
 
+        // Self-heal: bila sudah ada akun pengguna, aplikasi dianggap terinstall.
+        // Cegah pembuatan Super Admin baru hanya karena file lock hilang.
+        if (User::query()->exists()) {
+            file_put_contents(storage_path('app/installed.lock'), now()->toDateTimeString());
+
+            return redirect()->route('login');
+        }
+
         $requirements = $this->checkRequirements();
 
         return view('install.index', compact('requirements'));
@@ -28,7 +36,9 @@ class InstallerController
      */
     public function store(Request $request)
     {
-        if (file_exists(storage_path('app/installed.lock'))) {
+        // Tolak bila sudah terinstall (lock ada) ATAU sudah ada akun pengguna,
+        // sehingga file lock yang hilang tidak membuka celah pembuatan Super Admin baru.
+        if (file_exists(storage_path('app/installed.lock')) || User::query()->exists()) {
             abort(403, 'Aplikasi sudah terinstall.');
         }
 

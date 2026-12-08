@@ -111,16 +111,10 @@ class Login extends Component
             $this->attemptsRemaining = $remaining;
             $this->nextAttemptNumber = self::MAX_ATTEMPTS - $remaining + 1;
 
-            // Pesan spesifik & aman (tidak membuka detail enumerasi email)
-            if ($user === null) {
-                $this->addError('email', "Email tidak terdaftar. " .
-                    "Percobaan ke-{$this->nextAttemptNumber} dari " . self::MAX_ATTEMPTS . ". " .
-                    "Sisa percobaan: {$remaining}.");
-            } else {
-                $this->addError('email', "Kata sandi salah. " .
-                    "Percobaan ke-{$this->nextAttemptNumber} dari " . self::MAX_ATTEMPTS . ". " .
-                    "Sisa percobaan: {$remaining}.");
-            }
+            // Pesan aman: jangan bocorkan apakah email terdaftar
+            $this->addError('email', "Email atau kata sandi salah. " .
+                "Percobaan ke-{$this->nextAttemptNumber} dari " . self::MAX_ATTEMPTS . ". " .
+                "Sisa percobaan: {$remaining}.");
 
             return;
         }

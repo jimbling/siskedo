@@ -201,6 +201,7 @@ class BantuanLainnyaIndex extends Component
 
     public function simpan(): void
     {
+        abort_unless(auth()->user()?->can('bantuan.verify'), 403);
         $this->validate([
             'formSiswaId' => ['required', 'exists:siswa,id'],
             'formProgramId' => ['required', 'exists:program_bantuan,id'],
@@ -268,7 +269,7 @@ class BantuanLainnyaIndex extends Component
 
     public function toggleSudahDiambil(int $bantuanId): void
     {
-        abort_unless(auth()->user()?->can('bantuan.verify') || auth()->user()?->can('bantuan.view'), 403);
+        abort_unless(auth()->user()?->can('bantuan.verify'), 403);
 
         $record = SiswaProgramBantuan::with('siswa')->find($bantuanId);
         if (!$record) {
@@ -291,7 +292,7 @@ class BantuanLainnyaIndex extends Component
 
     public function konfirmasiHapus(int $bantuanId): void
     {
-        abort_unless(auth()->user()?->can('bantuan.verify') || auth()->user()?->can('bantuan.view'), 403);
+        abort_unless(auth()->user()?->can('bantuan.verify'), 403);
 
         $record = SiswaProgramBantuan::with('siswa', 'programBantuan')->find($bantuanId);
         if (!$record) {
@@ -312,7 +313,7 @@ class BantuanLainnyaIndex extends Component
 
     public function hapus(): void
     {
-        abort_unless(auth()->user()?->can('bantuan.verify') || auth()->user()?->can('bantuan.view'), 403);
+        abort_unless(auth()->user()?->can('bantuan.verify'), 403);
 
         $record = SiswaProgramBantuan::find($this->deleteId);
         if ($record) {

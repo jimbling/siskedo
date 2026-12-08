@@ -30,6 +30,7 @@ class ImportSiswa extends Component
 
     public function mount(): void
     {
+        abort_unless(auth()->user()?->can('importer.run'), 403);
         // Pastikan sidebar SISKEDO terbuka (expanded) saat halaman import dimuat.
         $this->sidebarState = 'expanded';
     }
@@ -43,6 +44,7 @@ class ImportSiswa extends Component
 
     public function import(): void
     {
+        abort_unless(auth()->user()?->can('importer.run'), 403);
         $this->validate([
             'file' => ['required', 'file', 'mimes:xlsx,xls,csv', 'max:10240'], // 10MB
         ], [

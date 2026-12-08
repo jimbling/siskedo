@@ -102,13 +102,17 @@ class SiswaForm extends Component
 
     public function mount(?Siswa $siswa = null): void
     {
+        if ($siswa && $siswa->exists) {
+            abort_unless(auth()->user()?->can('siswa.edit', $siswa), 403);
+            $this->isEdit = true;
+        } else {
+            abort_unless(auth()->user()?->can('siswa.create'), 403);
+        }
+
         $this->resetOrangTuaWali(); // Pastikan selalu 3 slot: ayah, ibu, wali
 
         if ($siswa && $siswa->exists) {
             $this->siswa = $siswa;
-            $this->isEdit = true;
-            
-            // Load field inti dari tabel utama siswa
             $loaded = $siswa->only(array_keys($this->form));
             // Normalisasi semua field tanggal ke format Y-m-d agar input type="date" bisa membaca
             foreach (['tanggal_lahir', 'tanggal_masuk'] as $dateField) {
@@ -312,6 +316,7 @@ class SiswaForm extends Component
 
     public function save(): void
     {
+        abort_unless(auth()->user()?->can($this->isEdit ? 'siswa.edit' : 'siswa.create'), 403);
         $this->validate();
 
         DB::transaction(function () {

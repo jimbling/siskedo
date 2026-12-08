@@ -11,16 +11,16 @@ class DokumenSiswaPolicy
 {
     public function view(User $user, DokumenSiswa $dokumen): bool
     {
-        return $user->hasPermissionTo('dokumen.view');
+        return $user->can('dokumen.view');
     }
 
     public function verify(User $user, DokumenSiswa $dokumen): bool
     {
-        return $user->hasPermissionTo('dokumen.verify');
+        return $user->can('dokumen.verify');
     }
 
     public function download(User $user, DokumenSiswa $dokumen): bool
     {
-        return $user->hasPermissionTo('dokumen.download');
+        return $user->can('dokumen.download');
     }
 }

@@ -11,16 +11,16 @@ class SiswaPolicy
 {
     public function view(User $user, Siswa $siswa): bool
     {
-        return $user->hasPermissionTo('siswa.view');
+        return $user->can('siswa.view');
     }
 
     public function delete(User $user, Siswa $siswa): bool
     {
-        return $user->hasPermissionTo('siswa.delete');
+        return $user->can('siswa.delete');
     }
 
     public function viewNik(User $user, Siswa $siswa): bool
     {
-        return $user->hasPermissionTo('siswa.view.niik');
+        return $user->can('siswa.view.nik');
     }
 }

@@ -26,6 +26,9 @@ Route::middleware(['web'])->group(function () {
 // Rute Auth (hanya untuk guest)
 Route::middleware(['web', 'guest'])->group(function () {
     Route::get('/login', Login::class)->name('login');
+    // Lupa/reset kata sandi (akses guest)
+    Route::get('/pengaturan/lupa-password', App\Livewire\Auth\ForgotPassword::class)->name('settings.forgot-password');
+    Route::get('/reset-password/{token}/{email}', App\Livewire\Auth\ResetPassword::class)->name('password.reset');
 });
 
 // Rute Terproteksi (hanya setelah sistem terinstal dan user login)
@@ -37,48 +40,49 @@ Route::middleware(['web', 'EnsureInstalled', 'auth'])->group(function () {
         Route::get('/pengaturan/akun', App\Livewire\Auth\AccountSettings::class)->name('settings.account');
     });
 
-    // Rute Lupa Kata Sandi (bisa diakses semua user terlogin)
-    Route::get('/pengaturan/lupa-password', App\Livewire\Auth\ForgotPassword::class)->name('settings.forgot-password');
 
-    // Rute Reset Kata Sandi (dengan token)
-    Route::get('/reset-password/{token}/{email}', App\Livewire\Auth\ResetPassword::class)->name('password.reset');
+    // Rute CRUD Siswa (hanya untuk user dengan permission siswa.view/edit/delete)
+    Route::middleware('can:siswa.view')->group(function () {
+        Route::get('/siswa', App\Livewire\Siswa\SiswaIndex::class)->name('siswa.index');
+        Route::get('/siswa/create', App\Livewire\Siswa\SiswaForm::class)->name('siswa.create');
+        Route::get('/siswa/{siswa}/edit', App\Livewire\Siswa\SiswaForm::class)->name('siswa.edit');
+    });
 
-    // Rute CRUD Siswa (Fase 3)
-    Route::get('/siswa', App\Livewire\Siswa\SiswaIndex::class)->name('siswa.index');
-    Route::get('/siswa/create', App\Livewire\Siswa\SiswaForm::class)->name('siswa.create');
-    Route::get('/siswa/{siswa}/edit', App\Livewire\Siswa\SiswaForm::class)->name('siswa.edit');
-    Route::post('/siswa/{siswa}', App\Livewire\Siswa\SiswaForm::class)
-        ->name('siswa.update');
-    Route::delete('/siswa/{siswa}', function (\App\Models\Siswa $siswa) {
-        abort_unless(auth()->user()?->can('siswa.delete', $siswa), 403);
-        $siswa->delete(); // soft delete
-        return redirect()->route('siswa.index')->with('status', 'Siswa berhasil dihapus.');
-    })->name('siswa.destroy');
+    Route::middleware('can:siswa.edit')->group(function () {
+        Route::post('/siswa/{siswa}', App\Livewire\Siswa\SiswaForm::class)
+            ->name('siswa.update');
+    });
 
-    // Rute Import Data Siswa (Livewire)
-    Route::get('/siswa/import', App\Livewire\Siswa\ImportSiswa::class)->name('siswa.import');
+    Route::middleware('can:siswa.delete')->group(function () {
+        Route::delete('/siswa/{siswa}', function (\App\Models\Siswa $siswa) {
+            abort_unless(auth()->user()?->can('siswa.delete', $siswa), 403);
+            $siswa->delete(); // soft delete
+            return redirect()->route('siswa.index')->with('status', 'Siswa berhasil dihapus.');
+        })->name('siswa.destroy');
+    });
 
-    // Unduh template Excel import
-    Route::get('/siswa/import-template', function () {
-        $path = base_path('docs/import-template-siswa.xlsx');
-        if (! file_exists($path)) {
-            abort(404);
-        }
-        return response()->download($path, 'import-template-siswa.xlsx', [
-            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-        ]);
-    })->name('siswa.import.template');
-
-    // Unduh log error import (CSV)
-    Route::get('/siswa/import/download-log/{filename}', function (string $filename) {
-        $path = storage_path('app/private/siskedo/import-logs/' . $filename);
-        if (! file_exists($path)) {
-            abort(404);
-        }
-        return response()->download($path, $filename, [
-            'Content-Type' => 'text/csv; charset=UTF-8',
-        ]);
-    })->name('siswa.import.download-log');
+    // Rute Import Data Siswa (hanya importer.run)
+    Route::middleware('can:importer.run')->group(function () {
+        Route::get('/siswa/import', App\Livewire\Siswa\ImportSiswa::class)->name('siswa.import');
+        Route::get('/siswa/import-template', function () {
+            $path = base_path('docs/import-template-siswa.xlsx');
+            if (! file_exists($path)) {
+                abort(404);
+            }
+            return response()->download($path, 'import-template-siswa.xlsx', [
+                'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            ]);
+        })->name('siswa.import.template');
+        Route::get('/siswa/import/download-log/{filename}', function (string $filename) {
+            $path = storage_path('app/private/siskedo/import-logs/' . $filename);
+            if (! file_exists($path)) {
+                abort(404);
+            }
+            return response()->download($path, $filename, [
+                'Content-Type' => 'text/csv; charset=UTF-8',
+            ]);
+        })->name('siswa.import.download-log');
+    });
 
     Route::get('/pengaturan/navigasi', App\Livewire\Settings\Navigation::class)->name('settings_navigasi');
 
@@ -89,9 +93,11 @@ Route::middleware(['web', 'EnsureInstalled', 'auth'])->group(function () {
         Route::get('/identitas-sekolah/kop', [App\Http\Controllers\SchoolIdentityController::class, 'kop'])->name('school-identity.kop');
     });
 
-    // Rute Buku Induk
-    Route::get('/buku-induk', App\Livewire\BukuInduk\BukuIndukIndex::class)->name('buku-induk.index');
-    Route::get('/buku-induk/{siswa:uuid}', App\Livewire\BukuInduk\BukuIndukShow::class)->name('buku-induk.show');
+    // Rute Buku Induk (hanya siswa.view / dokumen sesuai akses)
+    Route::middleware('can:siswa.view')->group(function () {
+        Route::get('/buku-induk', App\Livewire\BukuInduk\BukuIndukIndex::class)->name('buku-induk.index');
+        Route::get('/buku-induk/{siswa:uuid}', App\Livewire\BukuInduk\BukuIndukShow::class)->name('buku-induk.show');
+    });
 
     // Route untuk download PDF Buku Induk yang sudah di-generate
     Route::get('/buku-induk/{siswa:uuid}/download', [App\Http\Controllers\BukuIndukCetakController::class, 'download'])
@@ -117,11 +123,18 @@ Route::middleware(['web', 'EnsureInstalled', 'auth'])->group(function () {
         Route::get('/bantuan-lainnya', App\Livewire\Bantuan\BantuanLainnyaIndex::class)->name('bantuan.lainnya');
     });
 
-    // Arsip Dokumen (read-only)
-    Route::get('/arsip-dokumen', App\Livewire\ArsipDokumen::class)->name('arsip-dokumen.index');
-    Route::get('/dokumen/{dokumen}/download', [App\Http\Controllers\DokumenController::class, 'download'])->name('dokumen.download');
-    Route::get('/dokumen/{dokumen}/preview', [App\Http\Controllers\DokumenController::class, 'preview'])->name('dokumen.preview');
-    Route::get('/siswa/{siswa:uuid}/foto', [App\Http\Controllers\DokumenController::class, 'foto'])->name('siswa.foto');
+    // Arsip Dokumen (akses view dokumen)
+    Route::middleware('can:dokumen.view')->group(function () {
+        Route::get('/arsip-dokumen', App\Livewire\ArsipDokumen::class)->name('arsip-dokumen.index');
+    });
+    Route::middleware('can:dokumen.download')->group(function () {
+        Route::get('/dokumen/{dokumen}/download', [App\Http\Controllers\DokumenController::class, 'download'])->name('dokumen.download');
+        Route::get('/dokumen/{dokumen}/preview', [App\Http\Controllers\DokumenController::class, 'preview'])->name('dokumen.preview');
+    });
+    // Foto siswa: boleh diakses user yang punya izin siswa.view
+    Route::middleware('can:siswa.view')->group(function () {
+        Route::get('/siswa/{siswa:uuid}/foto', [App\Http\Controllers\DokumenController::class, 'foto'])->name('siswa.foto');
+    });
 
     // Avatar Profil Pengguna
     Route::middleware('auth')->group(function () {
