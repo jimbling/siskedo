@@ -34,6 +34,12 @@ class Dashboard extends Component
     public int $dokumenLengkap = 0;
     public int $dokumenBelumLengkap = 0;
 
+    // --- Dokumen (jumlah total berkas) ---
+    public int $totalDokumen = 0;
+
+    // --- Persentase kelengkapan dokumen (0-100) ---
+    public int $completionRate = 0;
+
     // --- Backup ---
     public string $backupStatus = 'belum ada';
     public string $lastBackupAt = '---';
@@ -148,6 +154,10 @@ class Dashboard extends Component
         $this->dokumenLengkap = $lengkap;
         $this->dokumenBelumLengkap = max(0, $this->totalSiswa - $lengkap);
 
+        // ── Dokumen (jumlah total berkas) & Persentase kelengkapan ──
+        $this->totalDokumen = DokumenSiswa::count();
+        $this->completionRate = $this->totalSiswa > 0 ? (int) round(($this->dokumenLengkap / $this->totalSiswa) * 100) : 0;
+
         // ── Bantuan info ringkas ──
         $this->totalBantuanRecords = SiswaProgramBantuan::count();
         $this->totalBantuanDana = SiswaProgramBantuan::sum('besaran_dana') ?? 0;
@@ -167,6 +177,7 @@ class Dashboard extends Component
         $timeline = [];
         if ($latestLog) {
             $timeline[] = [
+                'type' => 'backup',
                 'title' => 'Backup Database',
                 'time' => $latestLog->started_at?->format('d/m/Y H:i') ?? '',
                 'description' => 'Status: '.ucfirst((string) $latestLog->status).'. '.
@@ -178,6 +189,7 @@ class Dashboard extends Component
         $latestSiswa = Siswa::latest('created_at')->first();
         if ($latestSiswa) {
             $timeline[] = [
+                'type' => 'siswa',
                 'title' => 'Data Siswa Terbaru',
                 'time' => $latestSiswa->created_at?->format('d/m/Y H:i') ?? '',
                 'description' => $latestSiswa->nama_lengkap.' (NISN: '.($latestSiswa->nisn ?: '-').')',
@@ -185,6 +197,7 @@ class Dashboard extends Component
         }
         if (empty($timeline)) {
             $timeline[] = [
+                'type' => 'lainnya',
                 'title' => 'Belum ada aktivitas',
                 'time' => '',
                 'description' => 'Data aktivitas akan muncul di sini.',
