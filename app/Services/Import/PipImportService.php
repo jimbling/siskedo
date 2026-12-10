@@ -56,6 +56,7 @@ class PipImportService
         'rombel'             => 'rombel',
         'nama_pd'            => 'nama_pd',
         'nama_ayah'            => 'nama_ayah',
+        'nama_ibu'             => 'nama_ibu',
         'nama_ibu_kandung'     => 'nama_rekening',
         'tanggal_lahir'      => 'tanggal_lahir',
         'tempat_lahir'       => 'tempat_lahir',
@@ -85,6 +86,9 @@ class PipImportService
         'NAMA'               => 'nama_pd',
         'NAMA LENGKAP'       => 'nama_pd',
         'NAMA PESERTA DIDIK' => 'nama_pd',
+        'NAMA AYAH'          => 'nama_ayah',
+        'NAMA IBU'           => 'nama_ibu',
+        'NAMA IBU KANDUNG'   => 'nama_rekening',
         'NOMENKLATUR'        => 'jenis_bantuan',
         'NOMINAL'            => 'nominal',
         'NO REKENING'        => 'no_rekening',
@@ -271,12 +275,22 @@ class PipImportService
                 return $value === '' ? null : $value;
             };
 
-            // Nama ibu: prioritaskan kolom nama_ibu_kandung dari Excel (sudah dipetakan
-            // ke field nama_rekening). Tolak nilai literal nama kolom yang khas ikut
-            // terbaca sebagai data (mis. teks "nama_rekening").
-            $namaIbu = $clean($rowData['nama_rekening'] ?? null);
-            if ($namaIbu !== null && in_array(strtolower($namaIbu), ['nama_rekening', 'nama ibu kandung', 'nama_ibu_kandung'], true)) {
+            // Nama ayah/ibu diambil dari Excel (snapshot data SIPINTAR).
+            // Kolom nama_ibu_kandung pada SIPINTAR dipetakan ke key 'nama_rekening' di rowData,
+            // jadi gunakan itu sebagai sumber nama ibu. Tolak nilai literal nama header.
+            $namaAyah = $clean($rowData['nama_ayah'] ?? null);
+            if ($namaAyah !== null && in_array(strtolower($namaAyah), ['nama_ayah', 'nama ayah'], true)) {
+                $namaAyah = null;
+            }
+
+            $namaIbu = $clean($rowData['nama_ibu'] ?? $rowData['nama_rekening'] ?? null);
+            if ($namaIbu !== null && in_array(strtolower($namaIbu), ['nama_rekening', 'nama ibu kandung', 'nama_ibu_kandung', 'nama_ibu', 'nama ibu'], true)) {
                 $namaIbu = null;
+            }
+
+            $namaRekening = $clean($rowData['nama_rekening'] ?? null);
+            if ($namaRekening !== null && in_array(strtolower($namaRekening), ['nama_rekening', 'nama ibu kandung', 'nama_ibu_kandung'], true)) {
+                $namaRekening = null;
             }
 
             $attributes = [
@@ -290,7 +304,9 @@ class PipImportService
                 'kelas'                => $clean($rowData['kelas'] ?? null),
                 'layak_pip'            => $layakPip,
                 'no_rekening'          => $clean($rowData['no_rekening'] ?? null),
-                'nama_rekening'        => $namaIbu,
+                'nama_rekening'        => $namaRekening,
+                'nama_ayah'            => $namaAyah,
+                'nama_ibu'             => $namaIbu,
                 'status_cair'          => $clean($rowData['status_cair'] ?? null),
                 'no_kip'               => $clean($rowData['no_KIP'] ?? $rowData['no_kip'] ?? null),
                 'no_kks'               => $clean($rowData['no_KKS'] ?? $rowData['no_kks'] ?? null),

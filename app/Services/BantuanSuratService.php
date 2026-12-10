@@ -52,14 +52,21 @@ class BantuanSuratService
         $nomorUrut = $siswa->id ?? '-';
         $nomorSurat = '400.3.5.6/' . $nomorUrut . '/' . $tahap;
 
-        // Nama ayah/ibu: ambil dari record bantuan (snapshot dari import Excel),
-        // fallback ke master (induk) `orang_tua_wali` bila belum tersedia.
-        $ayahSnapshot = trim((string) ($bantuan->nama_ayah ?? ''));
-        $ibuSnapshot = trim((string) ($bantuan->nama_rekening ?? ''));
-        $ayah = ($ayahSnapshot !== '' && $ayahSnapshot !== '-') ? $ayahSnapshot
-            : optional($siswa->orangTuaWali()->where('hubungan', 'ayah')->first())->nama ?? '-';
-        $ibu = ($ibuSnapshot !== '' && $ibuSnapshot !== '-') ? $ibuSnapshot
-            : optional($siswa->orangTuaWali()->where('hubungan', 'ibu')->first())->nama ?? '-';
+        // Nama ayah/ibu: wajib dari snapshot record bantuan (hasil import Excel/SIPINTAR).
+        // Tidak ada fallback ke data wali/orang_tua_wali agar data surat tetap sesuai data
+        // orang tua kandung/pemilik rekening bantuan. Jika kosong, tampilkan '-'.
+        $ayah = trim((string) ($bantuan->nama_ayah ?? ''));
+        $ibu = trim((string) ($bantuan->nama_ibu ?? ''));
+        if ($ibu === '' || $ibu === '-') {
+            // Backward compat: data lama menyimpan nama ibu kandung di kolom nama_rekening.
+            $ibu = trim((string) ($bantuan->nama_rekening ?? ''));
+        }
+        if ($ayah === '' || $ayah === '-') {
+            $ayah = '-';
+        }
+        if ($ibu === '' || $ibu === '-') {
+            $ibu = '-';
+        }
 
         $kepala = $sekolah->nama_kepala_sekolah ?: 'Kepala Sekolah';
         $nipKepala = $sekolah->nip_kepala_sekolah ?: '-';
@@ -90,7 +97,6 @@ class BantuanSuratService
         };
 
         $html = '<style>
-            @page { size: A4 portrait; margin: 15mm 18mm 18mm 18mm; }
             body { font-family: "Times New Roman", Times, serif; font-size: 11pt; color: #111; line-height: 1.4; }
             .title { text-align:center; margin: 14px 0 2px 0; font-size: 13pt; font-weight: bold; text-decoration: underline; }
             .nomor { text-align:center; margin-bottom: 18px; font-size: 10.5pt; }
@@ -155,11 +161,21 @@ class BantuanSuratService
             'tempDir' => sys_get_temp_dir(),
         ]);
 
+        // Footer dirender sebagai elemen fixed di HTML (lebih andal untuk layout surat ini).
+        $downloadUrl = url('/bantuan/' . $bantuan->uuid . '/surat/download');
+
         // Watermark logo sekolah: diperkecil 30% (70% dari ukuran sebelumnya ~120mm => ~84mm)
         if ($logoAbs && is_file($logoAbs)) {
             $mpdf->SetWatermarkImage($logoAbs, 0.08, [84, 84], 'P');
             $mpdf->showWatermarkImage = true;
         }
+
+        $html .= '<div style="position:fixed;bottom:6mm;left:18mm;right:18mm;font-size:6.5pt;color:#666;">'
+            . '<table width="100%" style="border-collapse:collapse;table-layout:fixed;">'
+            . '<tr>'
+            . '<td style="width:18mm;white-space:nowrap;text-align:left;">Halaman {PAGENO}</td>'
+            . '<td style="text-align:right;white-space:nowrap;overflow:hidden;">' . e($downloadUrl) . '</td>'
+            . '</tr></table></div>';
 
         $mpdf->SetTitle('Surat Keterangan PIP - ' . $nama);
         $mpdf->SetAuthor($namaSekolah);
