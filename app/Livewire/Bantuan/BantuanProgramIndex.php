@@ -29,7 +29,7 @@ class BantuanProgramIndex extends Component
     public string $statusCair = 'semua'; // semua|aktif|verifikasi|cair|tolak
     public string $statusAmbil = 'semua'; // semua|sudah|belum
     public string $statusCetak = 'semua'; // semua|sudah|belum
-    public int $perPage = 25;
+    public int $perPage = 10;
 
     /** PIP saat ini (source of truth via kode program_bantuan) */
     private ?int $pipProgramId = null;
@@ -97,6 +97,9 @@ class BantuanProgramIndex extends Component
 
     public function updatedPerPage(): void
     {
+        if (! in_array((int) $this->perPage, [10, 25, 50, 100], true)) {
+            $this->perPage = 10;
+        }
         $this->resetPage();
     }
 
@@ -384,8 +387,9 @@ class BantuanProgramIndex extends Component
 
         try {
             \App\Services\BantuanSuratService::generate($bantuan, $sekolah);
-            // Redirect ke route download agar user langsung dapat unduh file
-            return redirect()->route('bantuan.surat.download', ['bantuan' => $bantuan->uuid]);
+            // Redirect ke route download sesuai jenis surat (nominasi punya jalur sendiri)
+            $route = $bantuan->isNominasi() ? 'bantuan.surat.download_aktivasi' : 'bantuan.surat.download';
+            return redirect()->route($route, ['bantuan' => $bantuan->uuid]);
         } catch (\Throwable $e) {
             report($e);
             Flux::toast(

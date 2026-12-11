@@ -110,8 +110,13 @@ class BantuanSuratService
             .clear { clear: both; }
         </style>';
 
+        $isNominasi = $bantuan->isNominasi();
+        $judulSurat = $isNominasi
+            ? 'SURAT KETERANGAN AKTIVASI REKENING SIMPEL PIP'
+            : 'SURAT KETERANGAN';
+
         $html .= $kopHtml;
-        $html .= '<div class="title">SURAT KETERANGAN</div>';
+        $html .= '<div class="title">' . e($judulSurat) . '</div>';
         $html .= '<div class="nomor">No. ' . e($nomorSurat) . '</div>';
 
         $html .= '<div class="content">';
@@ -177,14 +182,15 @@ class BantuanSuratService
             . '<td style="text-align:right;white-space:nowrap;overflow:hidden;">' . e($downloadUrl) . '</td>'
             . '</tr></table></div>';
 
-        $mpdf->SetTitle('Surat Keterangan PIP - ' . $nama);
+        $mpdf->SetTitle(($isNominasi ? 'Surat Aktivasi SimPel PIP - ' : 'Surat Keterangan PIP - ') . $nama);
         $mpdf->SetAuthor($namaSekolah);
         $mpdf->WriteHTML($html);
 
         // Generate PDF ke string terlebih dahulu
         $pdfContent = $mpdf->Output('S', 'S');
 
-        $relativePath = 'bantuan/surat/' . $siswa->uuid . '-' . $bantuan->id . '.pdf';
+        $suffix = $isNominasi ? '-aktivasi-simpel' : '';
+        $relativePath = 'bantuan/surat/' . $siswa->uuid . '-' . $bantuan->id . $suffix . '.pdf';
 
         // Simpan ke R2 (bucket siskedo-r2, sumber utama — Full R2)
         $disk = Storage::disk('r2');

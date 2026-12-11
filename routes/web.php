@@ -71,7 +71,7 @@ Route::middleware(['web', 'EnsureInstalled', 'auth'])->group(function () {
             if (! file_exists($path)) {
                 abort(404);
             }
-            return response()->download($path, 'import-template-siswa.xlsx', [
+            return response()->download($path, 'template-import-siswa-siskedo.xlsx', [
                 'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
             ]);
         })->name('siswa.import.template');
@@ -115,6 +115,8 @@ Route::middleware(['web', 'EnsureInstalled', 'auth'])->group(function () {
         // Unduh PDF Surat Keterangan (regenerate jika belum ada)
         Route::get('/bantuan/{bantuan:uuid}/surat/download', [App\Http\Controllers\BantuanSuratController::class, 'download'])
             ->name('bantuan.surat.download');
+        Route::get('/bantuan/{bantuan:uuid}/surat/download-aktivasi', [App\Http\Controllers\BantuanSuratController::class, 'download'])
+            ->name('bantuan.surat.download_aktivasi');
 
         // Rekap Bantuan: halaman analisis + cetak PDF rekap tahunan
         Route::get('/rekap-bantuan', App\Livewire\Bantuan\RekapBantuanIndex::class)->name('bantuan.rekap');

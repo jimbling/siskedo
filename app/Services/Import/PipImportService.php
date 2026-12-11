@@ -301,6 +301,7 @@ class PipImportService
                 'status'               => $statusEnum,
                 'nisn'                 => $nisn,
                 'tahap'                => $clean($rowData['tahap'] ?? null),
+                'tahap_keterangan'     => $clean($rowData['tahap_keterangan'] ?? null),
                 'kelas'                => $clean($rowData['kelas'] ?? null),
                 'layak_pip'            => $layakPip,
                 'no_rekening'          => $clean($rowData['no_rekening'] ?? null),

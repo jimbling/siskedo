@@ -90,7 +90,27 @@
         </div>
 
         <!-- Tabel -->
-        <div class="mt-4 overflow-x-auto">
+        <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
+            <div class="text-xs text-ink-500 dark:text-ink-400">
+                @if($records && $records->total() > 0)
+                    Menampilkan {{ $records->firstItem() }}-{{ $records->lastItem() }} dari {{ $records->total() }} penerima
+                @else
+                    &nbsp;
+                @endif
+            </div>
+            <div class="flex items-center gap-2">
+                <label for="per-page" class="text-xs text-ink-500 dark:text-ink-400">Per halaman</label>
+                <select id="per-page" wire:model.live="perPage"
+                        class="rounded-siskedo-md border border-ink-200 bg-white px-2 py-1.5 text-xs dark:border-ink-700 dark:bg-ink-900">
+                    <option value="10">10</option>
+                    <option value="25">25</option>
+                    <option value="50">50</option>
+                    <option value="100">100</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="mt-2 overflow-x-auto">
             <table class="w-full min-w-[900px] text-left text-sm">
                 <thead>
                     <tr class="border-b border-ink-200 text-xs uppercase tracking-wide text-ink-500 dark:border-ink-700 dark:text-ink-400">
@@ -129,7 +149,12 @@
                             <tr wire:key="bantuan-{{ $rec->id }}" class="border-b border-ink-100 last:border-0 dark:border-ink-800 {{ $rec->sudah_diambil ? 'bg-brand-50/40 dark:bg-brand-900/10' : '' }}">
                                 <td class="py-2 pr-3">
                                     <div class="font-medium text-ink-800 dark:text-ink-100">{{ $rec->siswa?->nama_lengkap ?? '-' }}</div>
-                                    <div class="text-xs text-ink-400">{{ $rec->siswa?->jenis_kelamin === 'L' ? 'Laki-laki' : 'Perempuan' }}</div>
+                                    <div class="mt-1 flex flex-wrap items-center gap-1.5">
+                                        <span class="text-xs text-ink-400">{{ $rec->siswa?->jenis_kelamin === 'L' ? 'Laki-laki' : 'Perempuan' }}</span>
+                                        @if($rec->isNominasi())
+                                            <x-ui.badge color="amber">Nominasi</x-ui.badge>
+                                        @endif
+                                    </div>
                                 </td>
                                 <td class="py-2 pr-3 text-xs text-ink-600 dark:text-ink-300">
                                     <div>{{ $rec->nisn ?? $rec->siswa?->nisn ?? '-' }}</div>
@@ -177,11 +202,24 @@
                                 </td>
                                 <td class="py-2 text-right">
                                     <div class="flex justify-end gap-2">
-                                        <flux:tooltip content="{{ $rec->sudah_dicetak ? 'Sudah dicetak (klik untuk unduh ulang)' : 'Cetak & unduh surat' }}">
+                                        @php
+                                            $isNominasi = $rec->isNominasi();
+                                            $cetakLabel = $isNominasi
+                                                ? ($rec->sudah_dicetak ? 'Sudah dicetak (surat aktivasi nominasi, klik unduh ulang)' : 'Cetak dan unduh surat aktivasi SimPel (Nominasi)')
+                                                : ($rec->sudah_dicetak ? 'Sudah dicetak (klik untuk unduh ulang)' : 'Cetak dan unduh surat keterangan');
+                                            $cetakClass = $isNominasi
+                                                ? ($rec->sudah_dicetak
+                                                    ? 'border-amber-300 bg-amber-100 text-amber-800 hover:bg-amber-200 dark:border-amber-700 dark:bg-amber-900/30 dark:text-amber-200'
+                                                    : 'border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-300')
+                                                : ($rec->sudah_dicetak
+                                                    ? 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-900/20 dark:text-emerald-300'
+                                                    : 'border-brand-200 bg-brand-50 text-brand-700 hover:bg-brand-100 dark:border-brand-800 dark:bg-brand-900/20 dark:text-brand-300');
+                                        @endphp
+                                        <flux:tooltip content="{{ $cetakLabel }}">
                                             <button type="button"
                                                     wire:click="cetakSurat({{ $rec->id }})"
                                                     wire:loading.attr="disabled" wire:target="cetakSurat({{ $rec->id }})"
-                                                    class="relative inline-flex h-8 w-8 items-center justify-center rounded-siskedo-md border disabled:cursor-wait disabled:opacity-70 {{ $rec->sudah_dicetak ? 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-900/20 dark:text-emerald-300' : 'border-brand-200 bg-brand-50 text-brand-700 hover:bg-brand-100 dark:border-brand-800 dark:bg-brand-900/20 dark:text-brand-300' }}">
+                                                    class="relative inline-flex h-8 w-8 items-center justify-center rounded-siskedo-md border disabled:cursor-wait disabled:opacity-70 {{ $cetakClass }}">
                                                 <svg wire:loading.remove wire:target="cetakSurat({{ $rec->id }})" xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                                     <path stroke-linecap="round" stroke-linejoin="round" d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/>
                                                     <path stroke-linecap="round" stroke-linejoin="round" d="M6 14h12v8H6z"/>
@@ -191,7 +229,7 @@
                                                     <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
                                                 </svg>
                                                 @if($rec->sudah_dicetak)
-                                                    <span wire:loading.remove wire:target="cetakSurat({{ $rec->id }})" class="absolute -top-1 -right-1 h-2.5 w-2.5 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-ink-900"></span>
+                                                    <span wire:loading.remove wire:target="cetakSurat({{ $rec->id }})" class="absolute -top-1 -right-1 h-2.5 w-2.5 rounded-full {{ $isNominasi ? 'bg-amber-500' : 'bg-emerald-500' }} ring-2 ring-white dark:ring-ink-900"></span>
                                                 @endif
                                             </button>
                                         </flux:tooltip>

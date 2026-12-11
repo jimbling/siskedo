@@ -24,6 +24,7 @@ class SiswaProgramBantuan extends Model
         'status',
         'nisn',
         'tahap',
+        'tahap_keterangan',
         'sudah_diambil',
         'sudah_dicetak',
         'layak_pip',
@@ -57,6 +58,15 @@ class SiswaProgramBantuan extends Model
     ];
 
     public $timestamps = true;
+
+    /**
+     * Nominasi = tahap_keterangan mengandung kata "Nominasi" (case-insensitive).
+     * Dipakai untuk membedakan jalur surat (aktivasi rekening SimPel PIP).
+     */
+    public function isNominasi(): bool
+    {
+        return str_contains(mb_strtolower((string) ($this->tahap_keterangan ?? '')), 'nominasi');
+    }
 
     // --- Relations ---
 

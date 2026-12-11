@@ -96,6 +96,16 @@ class ReferenceResolver
         return strtolower(trim(preg_replace('/\s+/', ' ', $value) ?? ''));
     }
 
+    /** Normalisasi longgar untuk mencocokkan format uang/rentang Dapodik yang beda tanda baca. */
+    private function normalizeLoose(string $value): string
+    {
+        $v = $this->normalize($value);
+        // samakan pemisah ribuan/desimal umum: "Rp. 2,000,000 - Rp. 4,999,999" vs "Rp 2.000.000 - Rp 4.999.999"
+        $v = str_replace(['rp.', 'rp'], '', $v);
+        $v = preg_replace('/[^a-z0-9<>\-]/', '', $v) ?? $v; // sisakan huruf/angka/tanda rentang
+        return trim($v);
+    }
+
     /**
      * Pecah kolom alias menjadi daftar sinonim.
      *
@@ -148,6 +158,20 @@ class ReferenceResolver
             foreach (array_filter($candidates, static fn ($v) => $v !== '') as $candidate) {
                 if ($this->normalize($candidate) === $normalized) {
                     return ['found' => true, 'id' => $id, 'reason' => 'label/alias'];
+                }
+            }
+        }
+
+        // 2b. Loose match (beda titik/koma/Rp pada format penghasilan Dapodik).
+        $loose = $this->normalizeLoose($value);
+        if ($loose !== '') {
+            foreach ($cache as $key => $id) {
+                [$kode, $label, $alias] = explode('|', $key . '|', 3);
+                $candidates = array_merge([$kode, $label], $this->splitAliases($alias));
+                foreach (array_filter($candidates, static fn ($v) => $v !== '') as $candidate) {
+                    if ($this->normalizeLoose($candidate) === $loose) {
+                        return ['found' => true, 'id' => $id, 'reason' => 'loose'];
+                    }
                 }
             }
         }
