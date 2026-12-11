@@ -19,6 +19,7 @@ class DatabaseSeeder extends Seeder
             SimpleMenuSeeder::class,
             ReferenceSeeder::class,
             AkademikSeeder::class,
+            KelasSeeder::class,
         ]);
     }
 }

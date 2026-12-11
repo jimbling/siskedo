@@ -127,6 +127,33 @@ class CoreModule implements Module
                 ],
             ],
 
+            // Akademik - root
+            [
+                'key' => 'akademik',
+                'label' => 'Akademik',
+                'icon' => 'graduation-cap',
+                'permission' => 'tahun_ajaran.manage',
+                'sort' => 38,
+                'children' => [
+                    [
+                        'key' => 'akademik.tahun-ajaran',
+                        'label' => 'Tahun Pelajaran',
+                        'icon' => 'calendar',
+                        'route' => 'referensi.akademik',
+                        'permission' => 'tahun_ajaran.manage',
+                        'sort' => 10,
+                    ],
+                    [
+                        'key' => 'akademik.rombel',
+                        'label' => 'Rombel',
+                        'icon' => 'users',
+                        'route' => 'akademik.rombel',
+                        'permission' => 'rombel.manage',
+                        'sort' => 20,
+                    ],
+                ],
+            ],
+
             // Referensi - root
             [
                 'key' => 'referensi',
@@ -135,14 +162,6 @@ class CoreModule implements Module
                 'permission' => 'referensi.manage',
                 'sort' => 40,
                 'children' => [
-                    [
-                        'key' => 'referensi.akademik',
-                        'label' => 'Akademik',
-                        'icon' => 'graduation-cap',
-                        'route' => 'referensi.akademik',
-                        'permission' => 'tahun_ajaran.manage',
-                        'sort' => 10,
-                    ],
                     [
                         'key' => 'referensi.agama',
                         'label' => 'Agama',
@@ -306,6 +325,9 @@ class CoreModule implements Module
 
             // Manajemen Tahun Ajaran
             'tahun_ajaran.manage',
+
+            // Manajemen Rombel
+            'rombel.manage',
 
             // Manajemen Referensi umum
             'referensi.manage',

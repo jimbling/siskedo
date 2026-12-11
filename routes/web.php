@@ -152,6 +152,11 @@ Route::middleware(['web', 'EnsureInstalled', 'auth'])->group(function () {
             ->name('user.avatar.destroy');
     });
 
+    // Rute Akademik: Manajemen Rombel
+    Route::middleware('can:rombel.manage')->group(function () {
+        Route::get('/akademik/rombel', App\Livewire\Akademik\RombelIndex::class)->name('akademik.rombel');
+    });
+
     // Rute Referensi (Admin Manajemen)
     Route::middleware('can:referensi.manage')->group(function () {
         Route::get('/referensi/akademik', App\Livewire\Referensi\Akademik::class)->name('referensi.akademik');

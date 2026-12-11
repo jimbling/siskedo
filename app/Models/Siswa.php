@@ -197,6 +197,21 @@ class Siswa extends Model
             ->orderByDesc('tahun_terima');
     }
 
+    public function rombelRiwayat(): HasMany
+    {
+        return $this->hasMany(SiswaRombel::class, 'siswa_id')
+            ->with(['kelas', 'tahunAjaran'])
+            ->orderByDesc('tahun_ajaran_id')
+            ->orderByDesc('id');
+    }
+
+    public function rombelAktif()
+    {
+        return $this->hasOne(SiswaRombel::class, 'siswa_id')
+            ->where('status', SiswaRombel::STATUS_AKTIF)
+            ->latestOfMany('id');
+    }
+
     // --- Scopes ---
 
     public function scopeAktif($query)
