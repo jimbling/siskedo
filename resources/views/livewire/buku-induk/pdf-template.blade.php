@@ -262,15 +262,23 @@
                     </tr>
                 </thead>
                 <tbody>
-                    <tr>
-                        <td class="muted">-</td>
-                        <td class="muted">-</td>
-                        <td class="muted">-</td>
-                        <td class="muted">-</td>
-                    </tr>
+                    @if($siswa->rombelRiwayat->isNotEmpty())
+                        @foreach($siswa->rombelRiwayat as $r)
+                            <tr>
+                                <td class="muted">{{ $r->tahunAjaran->tahun_ajaran }}</td>
+                                <td class="muted">{{ $r->kelas->labelLengkap() }}</td>
+                                <td class="muted">{{ $r->statusLabel($r->status) }}</td>
+                                <td class="muted">{{ $r->isAktif ? 'Aktif' : $r->statusLabel($r->status) }}</td>
+                            </tr>
+                        @endforeach
+                    @else
+                        <tr>
+                            <td class="muted" colspan="4">Belum ada data rombel.</td>
+                        </tr>
+                    @endif
                 </tbody>
             </table>
-            <div class="small muted" style="margin-top:4px;">Riwayat kelas/rombel akan terisi saat modul rombel tersedia.</div>
+            <div class="small muted" style="margin-top:4px;">Data di atas diambil dari riwayat rombel siswa.</div>
         </div>
     </div>
 

@@ -218,10 +218,32 @@
 <x-ui.card>
     <label class="block text-sm font-medium text-ink-600 dark:text-ink-300 mb-3">Riwayat Rombel</label>
 
-    <div class="text-sm text-ink-500 dark:text-ink-400">
-        <p>Modul Rombel sedang dalam pengembangan. Riwayat rombel akan muncul di sini setelah tabel master rombel dibuat.</p>
-        <p class="mt-2">Saat ini, data rombel masih disimpan di modul terpisah.</p>
-    </div>
+    @if($siswa->rombelRiwayat->isNotEmpty())
+        <div class="overflow-x-auto">
+            <table class="table table-compact">
+                <thead>
+                    <tr>
+                        <th class="text-sm font-medium text-ink-600 dark:text-ink-300">Tahun Pelajaran</th>
+                        <th class="text-sm font-medium text-ink-600 dark:text-ink-300">Kelas</th>
+                        <th class="text-sm font-medium text-ink-600 dark:text-ink-300">Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach($siswa->rombelRiwayat as $r)
+                        <tr>
+                            <td class="text-sm text-ink-800 dark:text-ink-100">{{ $r->tahunAjaran->tahun_ajaran }}</td>
+                            <td class="text-sm text-ink-800 dark:text-ink-100">{{ $r->kelas->labelLengkap() }}</td>
+                            <td class="text-sm text-ink-600 dark:text-ink-400">{{ $r->statusLabel($r->status) }}</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+    @else
+        <div class="text-sm text-ink-500 dark:text-ink-400">
+            <p>Belum ada riwayat rombel.</p>
+        </div>
+    @endif
 </x-ui.card>
 
 <!-- ========================= SEKSI 5: RIWAYAT KEAKTIFAN ========================= -->
