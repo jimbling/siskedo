@@ -270,12 +270,13 @@ class BukuIndukShow extends Component
             $record = PengukuranPeriodik::where('id', $this->editingKesehatanId)
                 ->where('siswa_id', $this->siswa->id)
                 ->firstOrFail();
+            $old = $record->only(array_keys($data));
             $record->update($data);
-            AuditLogger::record('riwayat_kesehatan.update', $this->siswa, null, $data);
+            AuditLogger::record('riwayat_kesehatan.update', $this->siswa, $old, $data);
             session()->flash('status', 'Riwayat kesehatan diperbarui.');
         } else {
             PengukuranPeriodik::create($data);
-            AuditLogger::record('riwayat_kesehatan.tambah', $this->siswa, null, $data);
+            AuditLogger::record('riwayat_kesehatan.tambah', $this->siswa, [], $data);
             session()->flash('status', 'Riwayat kesehatan berhasil disimpan.');
         }
 
@@ -306,8 +307,9 @@ class BukuIndukShow extends Component
             ->first();
 
         if ($record) {
+            $old = $record->toArray();
             $record->delete();
-            AuditLogger::record('riwayat_kesehatan.hapus', $this->siswa, null, ['id' => $id]);
+            AuditLogger::record('riwayat_kesehatan.hapus', $this->siswa, $old, ['id' => $id]);
             Flux::toast(text: 'Riwayat kesehatan dihapus.', variant: 'success', position: 'bottom-end');
         }
 
@@ -361,9 +363,9 @@ class BukuIndukShow extends Component
         $ext = $this->foto->getClientOriginalExtension();
         $path = 'siswa/foto/' . $siswa->uuid . '.' . $ext;
 
-        // Simpan ke R2 (siswa/foto/ uuid.jpeg/png)
+        // Simpan ke R2 (siswa/foto/ uuid.jpeg/png) secara privat (akses via signed URL/route terotorisasi)
         $disk = Storage::disk('r2');
-        $stored = $disk->putFileAs('siswa/foto', $this->foto, basename($path), 'public');
+        $stored = $disk->putFileAs('siswa/foto', $this->foto, basename($path));
 
         if (! $stored || ! $disk->exists($path)) {
             throw new \RuntimeException('Gagal menyimpan foto profil ke penyimpanan awan (R2).');

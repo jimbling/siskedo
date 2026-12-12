@@ -114,12 +114,12 @@ class ReferensiTable extends Component
 
         if ($this->editingId) {
             DB::table($this->table)->where('id', $this->editingId)->update($data);
-            AuditLogger::record('referensi.update', auth()->user(), null, ['table' => $this->table, 'id' => $this->editingId] + $data);
+            AuditLogger::record('referensi.update', auth()->user(), [], ['table' => $this->table, 'id' => $this->editingId] + $data);
             Flux::toast(text: 'Referensi berhasil diperbarui.', variant: 'success', position: 'bottom-end');
         } else {
             $data['created_at'] = now();
             DB::table($this->table)->insert($data);
-            AuditLogger::record('referensi.create', auth()->user(), null, ['table' => $this->table] + $data);
+            AuditLogger::record('referensi.create', auth()->user(), [], ['table' => $this->table] + $data);
             Flux::toast(text: 'Referensi berhasil disimpan.', variant: 'success', position: 'bottom-end');
         }
 
