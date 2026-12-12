@@ -1,23 +1,4 @@
-﻿<div class="space-y-4"
-     x-data="{
-        selU: [],
-        selA: [],
-        dragIds: [],
-        dragFrom: null,
-        hover: null,
-        toggle(list, id) {
-            const i = this[list].indexOf(id);
-            if (i === -1) { this[list].push(id); } else { this[list].splice(i, 1); }
-        },
-        isSel(list, id) { return this[list].includes(id); },
-        selectAll(list, ids) { this[list] = ids.slice(); },
-        clearSel(list) { this[list] = []; },
-        startDrag(list, id) {
-            this.dragFrom = list;
-            this.dragIds = this[list].includes(id) ? this[list].slice() : [id];
-        },
-        endDrag() { this.dragIds = []; this.dragFrom = null; this.hover = null; }
-     }">
+﻿<div class="space-y-4" x-data="{ draggingIds: [], dragFrom: null }">
     {{-- Flash message --}}
     @if(! empty($message))
         @php
@@ -64,17 +45,14 @@
     </div>
 
     <p class="text-xs text-ink-500 dark:text-ink-400">
-        Klik kartu untuk memilih (bisa banyak). Tarik kartu terpilih ke panel seberang untuk memindahkan.
-        <span class="font-medium">Kanan = masukkan ke kelas</span>, <span class="font-medium">kiri = keluarkan dari rombel</span>.
+        Centang siswa (bisa banyak) lalu gunakan tombol aksi. Bisa juga tarik kartu yang sudah dicentang ke panel seberang.
     </p>
 
     <div class="grid grid-cols-1 gap-4 xl:grid-cols-2">
-        {{-- Panel kiri: Belum Ditempatkan (drop = keluarkan dari rombel) --}}
-        <div class="rounded-siskedo-lg border-2 border-dashed border-ink-200 bg-white p-4 transition dark:border-ink-700 dark:bg-ink-900"
-             :class="hover === 'unassign' ? 'border-red-400 bg-red-50/60 dark:bg-red-900/10' : ''"
-             @dragover.prevent="hover = 'unassign'"
-             @dragleave="hover = null"
-             @drop.prevent="if (dragFrom === 'selA' && dragIds.length) { $wire.keluarkanTerpilih(dragIds) } ; endDrag()">
+        {{-- Panel kiri: Belum Ditempatkan --}}
+        <div class="rounded-siskedo-lg border border-ink-200 bg-white p-4 dark:border-ink-700 dark:bg-ink-900"
+             @dragover.prevent
+             @drop.prevent="if (dragFrom === 'assigned' && draggingIds.length) { $wire.keluarkanTerpilih(draggingIds) } draggingIds = []; dragFrom = null">
             <div class="mb-3 flex flex-wrap items-start justify-between gap-3">
                 <div>
                     <h3 class="text-sm font-semibold text-ink-800 dark:text-ink-100">Siswa Belum Ditempatkan</h3>
@@ -86,34 +64,31 @@
             </div>
 
             <div class="mb-3 flex flex-wrap items-center gap-2">
-                <button type="button" x-on:click="selectAll('selU', @js($belumDitempatkan->pluck('id')->values()->all()))"
+                <button type="button" wire:click="pilihSemuaBelumDitempatkan"
                         class="rounded-siskedo-md border border-ink-200 px-2.5 py-1.5 text-xs text-ink-600 hover:bg-ink-50 dark:border-ink-700 dark:text-ink-300 dark:hover:bg-white/5">
                     Pilih Semua
                 </button>
-                <button type="button" x-on:click="clearSel('selU')"
+                <button type="button" wire:click="bersihkanPilihanBelumDitempatkan"
                         class="rounded-siskedo-md border border-ink-200 px-2.5 py-1.5 text-xs text-ink-600 hover:bg-ink-50 dark:border-ink-700 dark:text-ink-300 dark:hover:bg-white/5">
                     Bersihkan Pilihan
                 </button>
-                <span class="text-xs text-ink-400"><span x-text="selU.length">0</span> dipilih</span>
+                <span class="text-xs text-ink-400">{{ count($selectedUnassigned) }} dipilih</span>
             </div>
 
             <div class="max-h-[420px] space-y-2 overflow-y-auto pr-1">
                 @forelse($belumDitempatkan as $s)
-                    <div class="cursor-grab select-none rounded-siskedo-md border border-ink-200 bg-white px-3 py-2 transition hover:border-brand-300 dark:border-ink-700 dark:bg-ink-800"
-                         :class="isSel('selU', {{ $s->id }}) ? 'ring-2 ring-brand-400 bg-brand-50 dark:bg-brand-900/20' : ''"
-                         draggable="true"
-                         x-on:click="toggle('selU', {{ $s->id }})"
-                         x-on:dragstart="startDrag('selU', {{ $s->id }}); $event.dataTransfer.effectAllowed = 'move'"
-                         x-on:dragend="endDrag()"
-                         wire:key="unassigned-{{ $s->id }}">
-                        <div class="flex items-center justify-between gap-2">
-                            <div class="min-w-0">
-                                <div class="truncate text-sm font-medium text-ink-800 dark:text-ink-100">{{ $s->nama_lengkap }}</div>
-                                <div class="text-xs text-ink-400">NISN: {{ $s->nisn ?? '-' }}</div>
-                            </div>
-                            <span class="rounded-full bg-ink-100 px-2 py-0.5 text-[11px] text-ink-500 dark:bg-white/10 dark:text-ink-300">siap</span>
+                    <label class="flex cursor-pointer items-center gap-3 rounded-siskedo-md border border-ink-200 bg-white px-3 py-2 transition hover:border-brand-300 dark:border-ink-700 dark:bg-ink-800 {{ in_array($s->id, $selectedUnassigned) ? 'ring-2 ring-brand-400 bg-brand-50/60 dark:bg-brand-900/20' : '' }}"
+                           draggable="true"
+                           @dragstart="dragFrom='unassigned'; draggingIds = @js($selectedUnassigned).includes({{ $s->id }}) && @js($selectedUnassigned).length ? @js($selectedUnassigned) : [{{ $s->id }}]; $event.dataTransfer.effectAllowed='move'"
+                           @dragend="draggingIds=[]; dragFrom=null"
+                           wire:key="unassigned-{{ $s->id }}">
+                        <input type="checkbox" value="{{ $s->id }}" wire:model.live="selectedUnassigned"
+                               class="h-4 w-4 rounded border-ink-300 text-brand-600 focus:ring-brand-500">
+                        <div class="min-w-0 flex-1">
+                            <div class="truncate text-sm font-medium text-ink-800 dark:text-ink-100">{{ $s->nama_lengkap }}</div>
+                            <div class="text-xs text-ink-400">NISN: {{ $s->nisn ?? '-' }}</div>
                         </div>
-                    </div>
+                    </label>
                 @empty
                     <div class="rounded-siskedo-md border border-dashed border-ink-200 px-3 py-8 text-center text-sm text-ink-400 dark:border-ink-700">
                         Semua siswa aktif sudah punya rombel di tahun ajaran ini.
@@ -122,10 +97,9 @@
             </div>
 
             <div class="mt-4 flex flex-wrap items-center gap-2 border-t border-ink-100 pt-3 dark:border-ink-800">
-                <button type="button"
-                        x-on:click="$wire.tempatkanTerpilih(selU)"
-                        :disabled="selU.length === 0 || ! {{ $kelasId ? 'true' : 'false' }}"
-                        class="rounded-siskedo-md bg-brand-600 px-3 py-2 text-sm font-semibold text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60">
+                <button type="button" wire:click="tempatkanTerpilih"
+                        class="rounded-siskedo-md bg-brand-600 px-3 py-2 text-sm font-semibold text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60"
+                        @disabled(count($selectedUnassigned) === 0 || ! $kelasId)>
                     Tempatkan Terpilih ke Kelas
                 </button>
                 <button type="button" wire:click="tempatkanSemua"
@@ -139,18 +113,16 @@
             </div>
         </div>
 
-        {{-- Panel kanan: Siswa di Rombel (drop = masukkan ke kelas) --}}
-        <div class="rounded-siskedo-lg border-2 border-dashed border-ink-200 bg-white p-4 transition dark:border-ink-700 dark:bg-ink-900"
-             :class="hover === 'assign' ? 'border-brand-400 bg-brand-50/60 dark:bg-brand-900/10' : ''"
-             @dragover.prevent="hover = 'assign'"
-             @dragleave="hover = null"
-             @drop.prevent="if (dragFrom === 'selU' && dragIds.length) { $wire.tempatkanTerpilih(dragIds) } ; endDrag()">
+        {{-- Panel kanan: Siswa di Rombel --}}
+        <div class="rounded-siskedo-lg border border-ink-200 bg-white p-4 dark:border-ink-700 dark:bg-ink-900"
+             @dragover.prevent
+             @drop.prevent="if (dragFrom === 'unassigned' && draggingIds.length) { $wire.tempatkanTerpilih(draggingIds) } draggingIds = []; dragFrom = null">
             <div class="mb-3 flex flex-wrap items-start justify-between gap-3">
                 <div>
                     <h3 class="text-sm font-semibold text-ink-800 dark:text-ink-100">Siswa di Rombel</h3>
                     <p class="text-xs text-ink-400">
                         @if($kelasId)
-                            Lepas kartu ke sini untuk menempatkan ke kelas terpilih.
+                            Centang siswa lalu keluarkan, atau tarik ke panel kiri untuk mengeluarkan.
                         @else
                             Pilih kelas untuk melihat dan mengelola isi rombel.
                         @endif
@@ -165,51 +137,49 @@
                 </div>
             @else
                 <div class="mb-3 flex flex-wrap items-center gap-2">
-                    <button type="button" x-on:click="selectAll('selA', @js($siswaDiRombel->pluck('id')->values()->all()))"
+                    <button type="button" wire:click="pilihSemuaDiRombel"
                             class="rounded-siskedo-md border border-ink-200 px-2.5 py-1.5 text-xs text-ink-600 hover:bg-ink-50 dark:border-ink-700 dark:text-ink-300 dark:hover:bg-white/5">
                         Pilih Semua
                     </button>
-                    <button type="button" x-on:click="clearSel('selA')"
+                    <button type="button" wire:click="bersihkanPilihanDiRombel"
                             class="rounded-siskedo-md border border-ink-200 px-2.5 py-1.5 text-xs text-ink-600 hover:bg-ink-50 dark:border-ink-700 dark:text-ink-300 dark:hover:bg-white/5">
                         Bersihkan Pilihan
                     </button>
-                    <span class="text-xs text-ink-400"><span x-text="selA.length">0</span> dipilih</span>
+                    <span class="text-xs text-ink-400">{{ count($selectedAssigned) }} dipilih</span>
                 </div>
 
                 <div class="max-h-[420px] space-y-2 overflow-y-auto pr-1">
                     @forelse($siswaDiRombel as $s)
-                        <div class="cursor-grab select-none rounded-siskedo-md border border-ink-200 bg-white px-3 py-2 transition hover:border-brand-300 dark:border-ink-700 dark:bg-ink-800"
-                             :class="isSel('selA', {{ $s->id }}) ? 'ring-2 ring-brand-400 bg-brand-50 dark:bg-brand-900/20' : ''"
-                             draggable="true"
-                             x-on:click="toggle('selA', {{ $s->id }})"
-                             x-on:dragstart="startDrag('selA', {{ $s->id }}); $event.dataTransfer.effectAllowed = 'move'"
-                             x-on:dragend="endDrag()"
-                             wire:key="assigned-{{ $s->id }}">
-                            <div class="flex items-center justify-between gap-2">
-                                <div class="min-w-0">
-                                    <div class="truncate text-sm font-medium text-ink-800 dark:text-ink-100">{{ $s->nama_lengkap }}</div>
-                                    <div class="text-xs text-ink-400">NISN: {{ $s->nisn ?? '-' }}</div>
-                                </div>
-                                @php $aksi = $assignments[$s->id] ?? null; @endphp
-                                @if($aksi)
-                                    <span class="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-800 dark:bg-amber-900/30 dark:text-amber-200">
-                                        {{ ['naik' => 'Naik', 'tinggal' => 'Tinggal', 'lulus' => 'Lulus', 'pindah' => 'Pindah', 'keluar' => 'Keluar'][$aksi] ?? $aksi }}
-                                    </span>
-                                @endif
+                        <label class="flex cursor-pointer items-center gap-3 rounded-siskedo-md border border-ink-200 bg-white px-3 py-2 transition hover:border-brand-300 dark:border-ink-700 dark:bg-ink-800 {{ in_array($s->id, $selectedAssigned) ? 'ring-2 ring-brand-400 bg-brand-50/60 dark:bg-brand-900/20' : '' }}"
+                               draggable="true"
+                               @dragstart="dragFrom='assigned'; draggingIds = @js($selectedAssigned).includes({{ $s->id }}) && @js($selectedAssigned).length ? @js($selectedAssigned) : [{{ $s->id }}]; $event.dataTransfer.effectAllowed='move'"
+                               @dragend="draggingIds=[]; dragFrom=null"
+                               wire:key="assigned-{{ $s->id }}">
+                            <input type="checkbox" value="{{ $s->id }}" wire:model.live="selectedAssigned"
+                                   class="h-4 w-4 rounded border-ink-300 text-brand-600 focus:ring-brand-500">
+                            <div class="min-w-0 flex-1">
+                                <div class="truncate text-sm font-medium text-ink-800 dark:text-ink-100">{{ $s->nama_lengkap }}</div>
+                                <div class="text-xs text-ink-400">NISN: {{ $s->nisn ?? '-' }}</div>
                             </div>
-                        </div>
+                            @php $aksi = $assignments[$s->id] ?? null; @endphp
+                            @if($aksi)
+                                <span class="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-800 dark:bg-amber-900/30 dark:text-amber-200">
+                                    {{ ['naik' => 'Naik', 'tinggal' => 'Tinggal', 'lulus' => 'Lulus', 'pindah' => 'Pindah', 'keluar' => 'Keluar'][$aksi] ?? $aksi }}
+                                </span>
+                            @endif
+                        </label>
                     @empty
                         <div class="rounded-siskedo-md border border-dashed border-ink-200 px-3 py-8 text-center text-sm text-ink-400 dark:border-ink-700">
-                            Belum ada siswa di kelas ini. Tarik siswa dari panel kiri ke sini.
+                            Belum ada siswa di kelas ini.
                         </div>
                     @endforelse
                 </div>
 
                 <div class="mt-4 flex flex-wrap items-center gap-2 border-t border-ink-100 pt-3 dark:border-ink-800">
-                    <button type="button"
-                            x-on:click="if (confirm('Keluarkan siswa terpilih dari rombel ini?')) { $wire.keluarkanTerpilih(selA) }"
-                            :disabled="selA.length === 0"
-                            class="rounded-siskedo-md border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-700 hover:bg-red-100 dark:border-red-800 dark:bg-red-900/20 dark:text-red-300 disabled:cursor-not-allowed disabled:opacity-60">
+                    <button type="button" wire:click="keluarkanTerpilih"
+                            wire:confirm="Keluarkan siswa terpilih dari rombel ini? Mapping rombel tahun ajaran ini akan dihapus."
+                            class="rounded-siskedo-md border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-700 hover:bg-red-100 dark:border-red-800 dark:bg-red-900/20 dark:text-red-300 disabled:cursor-not-allowed disabled:opacity-60"
+                            @disabled(count($selectedAssigned) === 0)>
                         Keluarkan Terpilih dari Rombel
                     </button>
                     <button type="button" wire:click="keluarkanSemuaDiKelas"
@@ -229,21 +199,21 @@
             <div class="mb-3 flex flex-wrap items-start justify-between gap-3">
                 <div>
                     <h3 class="text-sm font-semibold text-ink-800 dark:text-ink-100">Proses Naik / Tinggal / Lulus (Opsional)</h3>
-                    <p class="text-xs text-ink-400">Pilih siswa di panel kanan (klik kartu), lalu tandai aksi. Tahun ajaran tujuan harus berbeda dari sumber.</p>
+                    <p class="text-xs text-ink-400">Centang siswa di panel kanan, lalu tandai aksi. Tahun ajaran tujuan harus berbeda dari sumber.</p>
                 </div>
                 <div class="text-xs text-ink-500">{{ count($assignments) }} ditandai</div>
             </div>
 
             <div class="flex flex-wrap items-center gap-2">
-                <button type="button" x-on:click="$wire.tandaiTerpilih('naik', selA)"
+                <button type="button" wire:click="tandaiTerpilih('naik')"
                         class="rounded-siskedo-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-700 hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-900/20 dark:text-emerald-300">
                     Tandai Naik Kelas
                 </button>
-                <button type="button" x-on:click="$wire.tandaiTerpilih('tinggal', selA)"
+                <button type="button" wire:click="tandaiTerpilih('tinggal')"
                         class="rounded-siskedo-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-medium text-amber-700 hover:bg-amber-100 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-300">
                     Tandai Tinggal Kelas
                 </button>
-                <button type="button" x-on:click="$wire.tandaiTerpilih('lulus', selA)"
+                <button type="button" wire:click="tandaiTerpilih('lulus')"
                         class="rounded-siskedo-md border border-sky-200 bg-sky-50 px-3 py-2 text-sm font-medium text-sky-700 hover:bg-sky-100 dark:border-sky-800 dark:bg-sky-900/20 dark:text-sky-300">
                     Tandai Lulus
                 </button>
