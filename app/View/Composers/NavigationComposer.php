@@ -13,6 +13,7 @@ class NavigationComposer
     {
         // Pass the navigation tree only for authenticated users; for guests it stays null.
         $user = auth()->user();
-        $view->with('navigation', $user ? Menu::treeFor($user) : null);
+        // Gunakan buildTreeFor agar tree selalu fresh (menghindari cache treeFor yang bermasalah).
+        $view->with('navigation', $user ? Menu::buildTreeFor($user) : null);
     }
 }
