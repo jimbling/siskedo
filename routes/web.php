@@ -157,6 +157,14 @@ Route::middleware(['web', 'EnsureInstalled', 'auth'])->group(function () {
         Route::get('/akademik/rombel', App\Livewire\Akademik\RombelIndex::class)->name('akademik.rombel');
     });
 
+    // Rute Akademik: Riwayat Kesehatan
+    Route::middleware('can:kesehatan.manage')->group(function () {
+        Route::get('/akademik/kesehatan', App\Livewire\Akademik\KesehatanIndex::class)->name('akademik.kesehatan');
+        Route::get('/akademik/kesehatan/template', [App\Http\Controllers\KesehatanController::class, 'template'])->name('akademik.kesehatan.template');
+        Route::get('/akademik/kesehatan/export/siswa/{siswa:uuid}', [App\Http\Controllers\KesehatanController::class, 'exportSiswa'])->name('akademik.kesehatan.export.siswa');
+        Route::get('/akademik/kesehatan/export/kelas', [App\Http\Controllers\KesehatanController::class, 'exportKelas'])->name('akademik.kesehatan.export.kelas');
+    });
+
     // Rute Referensi (Admin Manajemen)
     Route::middleware('can:referensi.manage')->group(function () {
         Route::get('/referensi/akademik', App\Livewire\Referensi\Akademik::class)->name('referensi.akademik');

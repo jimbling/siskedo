@@ -151,6 +151,14 @@ class CoreModule implements Module
                         'permission' => 'rombel.manage',
                         'sort' => 20,
                     ],
+                    [
+                        'key' => 'akademik.kesehatan',
+                        'label' => 'Riwayat Kesehatan',
+                        'icon' => 'heart-pulse',
+                        'route' => 'akademik.kesehatan',
+                        'permission' => 'kesehatan.manage',
+                        'sort' => 30,
+                    ],
                 ],
             ],
 
