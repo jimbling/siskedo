@@ -167,6 +167,12 @@
                                     {{ ['naik' => 'Naik', 'tinggal' => 'Tinggal', 'lulus' => 'Lulus', 'pindah' => 'Pindah', 'keluar' => 'Keluar'][$aksi] ?? $aksi }}
                                 </span>
                             @endif
+                            <button type="button"
+                                    wire:click.prevent="keluarkanIndividu({{ $s->id }})"
+                                    @click.stop
+                                    class="shrink-0 rounded px-2 py-1 text-xs font-medium text-red-600 hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-900/20">
+                                Keluarkan
+                            </button>
                         </label>
                     @empty
                         <div class="rounded-siskedo-md border border-dashed border-ink-200 px-3 py-8 text-center text-sm text-ink-400 dark:border-ink-700">

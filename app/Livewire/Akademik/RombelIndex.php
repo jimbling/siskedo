@@ -212,6 +212,26 @@ class RombelIndex extends Component
         }
     }
 
+    /** Keluarkan satu siswa dari rombel (per baris). */
+    public function keluarkanIndividu(int $siswaId): void
+    {
+        abort_unless(auth()->user()->can('rombel.manage'), 403);
+        if (! $this->tahunAjaranId || ! $this->kelasId) {
+            $this->message = 'Pilih tahun ajaran dan kelas sumber terlebih dahulu.';
+            $this->messageType = 'warning';
+            return;
+        }
+        try {
+            $r = app(RombelService::class)->keluarkanMassal((int) $this->tahunAjaranId, [(int) $siswaId], (int) $this->kelasId);
+            $this->message = "{$r['processed']} siswa dikeluarkan dari rombel.";
+            $this->messageType = $this->resultType($r['processed']);
+            $this->assignments = array_diff_key($this->assignments, [(int) $siswaId => '']);
+        } catch (\Throwable $e) {
+            $this->message = $e->getMessage();
+            $this->messageType = 'error';
+        }
+    }
+
     public function keluarkanTerpilih(array $ids = []): void
     {
         abort_unless(auth()->user()->can('rombel.manage'), 403);
