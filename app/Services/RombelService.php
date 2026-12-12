@@ -130,7 +130,7 @@ class RombelService
         return $result;
     }
 
-    /** @return array{processed:int, skipped:int} */
+    /** @return array{processed:int, skipped:int, errors:array<int,string>} */
     public function tempatkanMassal(int $tahunAjaranId, int $kelasId, array $siswaIds): array
     {
         $kelas = Kelas::query()->findOrFail($kelasId);
@@ -156,6 +156,42 @@ class RombelService
         });
 
         return ['processed' => $processed, 'skipped' => $skipped, 'errors' => []];
+    }
+
+    /**
+     * Keluarkan siswa dari rombel pada tahun ajaran tertentu (hapus mapping rombel).
+     * Hanya menghapus record rombel TA tsb; tidak mengubah status siswa global.
+     *
+     * @return array{processed:int, skipped:int, errors:array<int,string>}
+     */
+    public function keluarkanMassal(int $tahunAjaranId, array $siswaIds, ?int $kelasId = null): array
+    {
+        $processed = 0;
+        $skipped = 0;
+        $errors = [];
+
+        DB::transaction(function () use ($tahunAjaranId, $siswaIds, $kelasId, &$processed, &$skipped, &$errors) {
+            foreach ($siswaIds as $siswaId) {
+                $siswaId = (int) $siswaId;
+                if ($siswaId <= 0) { $skipped++; continue; }
+
+                $q = SiswaRombel::query()
+                    ->where('siswa_id', $siswaId)
+                    ->where('tahun_ajaran_id', $tahunAjaranId);
+
+                if ($kelasId) {
+                    $q->where('kelas_id', $kelasId);
+                }
+
+                $record = $q->first();
+                if (! $record) { $skipped++; continue; }
+
+                $record->delete();
+                $processed++;
+            }
+        });
+
+        return ['processed' => $processed, 'skipped' => $skipped, 'errors' => $errors];
     }
 
     /** @param Collection<int,Kelas> $kelasByTingkat */

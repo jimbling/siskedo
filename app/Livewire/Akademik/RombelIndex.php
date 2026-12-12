@@ -22,6 +22,11 @@ class RombelIndex extends Component
     /** @var array<int, string> siswa_id => aksi ('naik'|'tinggal'|'lulus'|'pindah'|'keluar') */
     public array $assignments = [];
 
+    /** @var array<int, int> siswa_id yang dipilih (checkbox) untuk bulk action */
+    public array $selectedUnassigned = [];
+    /** @var array<int, int> siswa_id yang dipilih (checkbox) di rombel sumber */
+    public array $selectedAssigned = [];
+
     public bool $showConfirm = false;
     /** @var array{processed:int,skipped:int,errors:array<int,string>} */
     public array $result = ['processed' => 0, 'skipped' => 0, 'errors' => []];
@@ -42,11 +47,14 @@ class RombelIndex extends Component
     {
         $this->kelasId = null;
         $this->assignments = [];
+        $this->selectedAssigned = [];
+        $this->selectedUnassigned = [];
     }
 
     public function updatedKelasId(): void
     {
         $this->assignments = [];
+        $this->selectedAssigned = [];
     }
 
     /** @return Collection<int, TahunAjaran> */
@@ -83,17 +91,30 @@ class RombelIndex extends Component
         if (! in_array($aksi, ['naik','tinggal','lulus','pindah','keluar'], true)) {
             return;
         }
-        // Jika source & target TA sama, abaikan (jika ingin tetep massal buka konfirmasi)
         $this->assignments[$siswaId] = $aksi;
-        $this->message = "Siswa {$siswaId} dipindahkan ke aksi {$aksi}.";
-        $this->messageType = 'success';
     }
 
     public function hapusKeTarget(int $siswaId): void
     {
         unset($this->assignments[$siswaId]);
-        $this->message = "Menghapus assign siswa {$siswaId}.";
-        $this->messageType = 'info';
+    }
+
+    /** Tandai semua siswa terpilih (checkbox di panel rombel) dengan aksi tertentu. */
+    public function tandaiTerpilih(string $aksi): void
+    {
+        abort_unless(auth()->user()->can('rombel.manage'), 403);
+        if (! in_array($aksi, ['naik', 'tinggal', 'lulus', 'pindah', 'keluar'], true)) {
+            return;
+        }
+        $ids = $this->normalizedIds($this->selectedAssigned);
+        if (empty($ids)) {
+            $this->message = 'Pilih siswa di panel "Siswa di Rombel" terlebih dahulu.';
+            $this->messageType = 'warning';
+            return;
+        }
+        foreach ($ids as $id) {
+            $this->assignments[$id] = $aksi;
+        }
     }
 
     public function bukaKonfirmasi(): void
@@ -141,6 +162,31 @@ class RombelIndex extends Component
         }
     }
 
+    public function tempatkanTerpilih(): void
+    {
+        abort_unless(auth()->user()->can('rombel.manage'), 403);
+        if (! $this->tahunAjaranId || ! $this->kelasId) {
+            $this->message = 'Pilih tahun ajaran dan kelas tujuan terlebih dahulu.';
+            $this->messageType = 'warning';
+            return;
+        }
+        $ids = $this->normalizedIds($this->selectedUnassigned);
+        if (empty($ids)) {
+            $this->message = 'Pilih setidaknya satu siswa yang belum ditempatkan.';
+            $this->messageType = 'warning';
+            return;
+        }
+        try {
+            $r = app(RombelService::class)->tempatkanMassal((int) $this->tahunAjaranId, (int) $this->kelasId, $ids);
+            $this->message = "Penempatan selesai: {$r['processed']} ditempatkan, {$r['skipped']} dilewati.";
+            $this->messageType = $this->resultType($r['processed']);
+            $this->selectedUnassigned = [];
+        } catch (\Throwable $e) {
+            $this->message = $e->getMessage();
+            $this->messageType = 'error';
+        }
+    }
+
     public function tempatkanSemua(): void
     {
         abort_unless(auth()->user()->can('rombel.manage'), 403);
@@ -158,11 +204,102 @@ class RombelIndex extends Component
         try {
             $r = app(RombelService::class)->tempatkanMassal((int) $this->tahunAjaranId, (int) $this->kelasId, $ids);
             $this->message = "Tempatkan selesai: {$r['processed']} ditempatkan, {$r['skipped']} dilewati.";
-            $this->messageType = 'success';
+            $this->messageType = $this->resultType($r['processed']);
+            $this->selectedUnassigned = [];
         } catch (\Throwable $e) {
             $this->message = $e->getMessage();
             $this->messageType = 'error';
         }
+    }
+
+    public function keluarkanTerpilih(): void
+    {
+        abort_unless(auth()->user()->can('rombel.manage'), 403);
+        if (! $this->tahunAjaranId || ! $this->kelasId) {
+            $this->message = 'Pilih tahun ajaran dan kelas sumber terlebih dahulu.';
+            $this->messageType = 'warning';
+            return;
+        }
+        $ids = $this->normalizedIds($this->selectedAssigned);
+        if (empty($ids)) {
+            $this->message = 'Pilih setidaknya satu siswa di rombel untuk dikeluarkan.';
+            $this->messageType = 'warning';
+            return;
+        }
+        try {
+            $r = app(RombelService::class)->keluarkanMassal((int) $this->tahunAjaranId, $ids, (int) $this->kelasId);
+            $this->message = "Keluarkan selesai: {$r['processed']} dikeluarkan, {$r['skipped']} dilewati.";
+            $this->messageType = $this->resultType($r['processed']);
+            $this->selectedAssigned = [];
+            $this->assignments = array_diff_key($this->assignments, array_flip($ids));
+        } catch (\Throwable $e) {
+            $this->message = $e->getMessage();
+            $this->messageType = 'error';
+        }
+    }
+
+    public function keluarkanSemuaDiKelas(): void
+    {
+        abort_unless(auth()->user()->can('rombel.manage'), 403);
+        if (! $this->tahunAjaranId || ! $this->kelasId) {
+            $this->message = 'Pilih tahun ajaran dan kelas sumber terlebih dahulu.';
+            $this->messageType = 'warning';
+            return;
+        }
+        $ids = $this->siswaDiRombel()->pluck('id')->toArray();
+        if (empty($ids)) {
+            $this->message = 'Tidak ada siswa di rombel ini.';
+            $this->messageType = 'info';
+            return;
+        }
+        try {
+            $r = app(RombelService::class)->keluarkanMassal((int) $this->tahunAjaranId, $ids, (int) $this->kelasId);
+            $this->message = "Keluarkan semua selesai: {$r['processed']} dikeluarkan, {$r['skipped']} dilewati.";
+            $this->messageType = $this->resultType($r['processed']);
+            $this->selectedAssigned = [];
+            $this->assignments = [];
+        } catch (\Throwable $e) {
+            $this->message = $e->getMessage();
+            $this->messageType = 'error';
+        }
+    }
+
+    public function pilihSemuaBelumDitempatkan(): void
+    {
+        $this->selectedUnassigned = $this->belumDitempatkan()->pluck('id')->map(fn ($id) => (int) $id)->values()->all();
+    }
+
+    public function bersihkanPilihanBelumDitempatkan(): void
+    {
+        $this->selectedUnassigned = [];
+    }
+
+    public function pilihSemuaDiRombel(): void
+    {
+        $this->selectedAssigned = $this->siswaDiRombel()->pluck('id')->map(fn ($id) => (int) $id)->values()->all();
+    }
+
+    public function bersihkanPilihanDiRombel(): void
+    {
+        $this->selectedAssigned = [];
+    }
+
+    /** @param array<int, mixed> $ids
+     *  @return array<int, int>
+     */
+    private function normalizedIds(array $ids): array
+    {
+        return collect($ids)
+            ->map(fn ($v) => (int) $v)
+            ->filter(fn ($v) => $v > 0)
+            ->unique()
+            ->values()
+            ->all();
+    }
+
+    private function resultType(int $processed): string
+    {
+        return $processed > 0 ? 'success' : 'info';
     }
 
     public function render(): \Illuminate\Contracts\View\View
@@ -172,6 +309,6 @@ class RombelIndex extends Component
             'kelasOptions' => $this->kelasOptions(),
             'siswaDiRombel' => $this->siswaDiRombel(),
             'belumDitempatkan' => $this->belumDitempatkan(),
-        ]);
+        ])->layout('layouts.app');
     }
 }
