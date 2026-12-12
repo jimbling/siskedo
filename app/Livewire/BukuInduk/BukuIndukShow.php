@@ -162,7 +162,7 @@ class BukuIndukShow extends Component
             'kesehatanTahunAjaranId' => ['required', 'exists:tahun_ajaran,id'],
             'kesehatanTanggal' => ['required', 'date'],
             'kesehatanTinggi' => ['nullable', 'numeric', 'between:50,250'],
-            'kesehatanBerat' => ['nullable', 'numeric', 'between:20,150'],
+            'kesehatanBerat' => ['nullable', 'numeric', 'between:10,150'],
             'kesehatanLingkar' => ['nullable', 'numeric', 'between:40,60'],
             'kesehatanCatatan' => ['nullable', 'string', 'max:500'],
         ];
@@ -176,7 +176,7 @@ class BukuIndukShow extends Component
             'kesehatanTahunAjaranId.exists' => 'Tahun ajaran tidak valid.',
             'kesehatanTanggal.required' => 'Tanggal pemeriksaan wajib diisi.',
             'kesehatanTinggi.between' => 'Tinggi badan antara 50–250 cm.',
-            'kesehatanBerat.between' => 'Berat badan antara 20–150 kg.',
+            'kesehatanBerat.between' => 'Berat badan antara 10-150 kg.',
             'kesehatanLingkar.between' => 'Lingkar kepala antara 40–60 cm.',
         ];
     }
