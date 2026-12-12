@@ -95,13 +95,13 @@
 
             <div class="my-1 h-px w-8 bg-ink-200 dark:bg-ink-700 lg:h-8 lg:w-px"></div>
 
-            <button type="button" wire:click="keluarkanTerpilih" wire:confirm="Keluarkan siswa terpilih dari rombel ini?" wire:loading.attr="disabled" title="Keluarkan terpilih dari kelas"
+            <button type="button" wire:click="konfirmasiKeluarkanTerpilih" wire:loading.attr="disabled" title="Keluarkan terpilih dari kelas"
                     class="inline-flex h-10 w-10 items-center justify-center rounded-siskedo-md border border-red-200 bg-red-50 text-red-700 transition hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-40 dark:border-red-800 dark:bg-red-900/20 dark:text-red-300"
                     @disabled(count($selectedAssigned) === 0 || ! $kelasId)>
                 <svg class="h-4 w-4 rotate-90 lg:rotate-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5"/></svg>
             </button>
 
-            <button type="button" wire:click="keluarkanSemuaDiKelas" wire:confirm="Keluarkan SEMUA siswa dari rombel kelas ini?" wire:loading.attr="disabled" title="Keluarkan semua dari kelas"
+            <button type="button" wire:click="konfirmasiKeluarkanSemua" wire:loading.attr="disabled" title="Keluarkan semua dari kelas"
                     class="inline-flex h-10 w-10 items-center justify-center rounded-siskedo-md border border-ink-200 bg-white text-ink-600 transition hover:bg-ink-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-ink-700 dark:bg-ink-900 dark:text-ink-300"
                     @disabled($siswaDiRombel->isEmpty() || ! $kelasId)>
                 <svg class="h-4 w-4 rotate-90 lg:rotate-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="m18.75 4.5-7.5 7.5 7.5 7.5m-6-15L5.25 12l7.5 7.5"/></svg>
@@ -165,4 +165,19 @@
             Pilih <strong>Kelas / Rombel Tujuan</strong> untuk mengaktifkan tombol pemindahan.
         </div>
     @endif
+
+    <flux:modal name="konfirmasi-keluarkan-rombel">
+        <div class="space-y-4">
+            <div>
+                <flux:heading size="lg">{{ $konfirmasiJudul ?: 'Konfirmasi Keluarkan Siswa' }}</flux:heading>
+                <flux:text class="mt-2">{{ $konfirmasiPesan ?: 'Yakin ingin mengeluarkan siswa dari rombel ini?' }}</flux:text>
+            </div>
+            <div class="flex justify-end gap-2">
+                <flux:modal.close>
+                    <flux:button variant="ghost">Batal</flux:button>
+                </flux:modal.close>
+                <flux:button type="button" wire:click="jalankanKeluarkan" variant="danger">Ya, Keluarkan</flux:button>
+            </div>
+        </div>
+    </flux:modal>
 </div>

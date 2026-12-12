@@ -256,19 +256,19 @@
                 <thead>
                     <tr>
                         <th style="width:28%;">Tahun Pelajaran</th>
-                        <th style="width:18%;">Semester</th>
-                        <th style="width:34%;">Rombel</th>
-                        <th style="width:20%;">Status</th>
+                        <th style="width:28%;">Kelas/Rombel</th>
+                        <th style="width:22%;">Tanggal Mulai</th>
+                        <th style="width:22%;">Status</th>
                     </tr>
                 </thead>
                 <tbody>
                     @if($siswa->rombelRiwayat->isNotEmpty())
                         @foreach($siswa->rombelRiwayat as $r)
                             <tr>
-                                <td class="muted">{{ $r->tahunAjaran->tahun_ajaran }}</td>
-                                <td class="muted">{{ $r->kelas->labelLengkap() }}</td>
-                                <td class="muted">{{ $r->statusLabel($r->status) }}</td>
-                                <td class="muted">{{ $r->isAktif ? 'Aktif' : $r->statusLabel($r->status) }}</td>
+                                <td class="muted">{{ $r->tahunAjaran->tahun_ajaran ?? '-' }}</td>
+                                <td class="muted">{{ $r->kelas?->labelLengkap() ?? '-' }}</td>
+                                <td class="muted">{{ $r->tanggal_mulai?->format('d-m-Y') ?? '-' }}</td>
+                                <td class="muted">{{ \App\Models\SiswaRombel::statusLabel($r->status) }}</td>
                             </tr>
                         @endforeach
                     @else

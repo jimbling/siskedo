@@ -29,6 +29,10 @@ class RombelIndex extends Component
     public string $cariBelum = '';
     public string $cariRombel = '';
 
+    public ?string $pendingKeluarkanAction = null;
+    public string $konfirmasiJudul = '';
+    public string $konfirmasiPesan = '';
+
     public function mount(): void
     {
         abort_unless(auth()->user()->can('rombel.manage'), 403);
@@ -200,6 +204,61 @@ class RombelIndex extends Component
         } catch (\Throwable $e) {
             $this->message = $e->getMessage();
             $this->messageType = 'error';
+        }
+    }
+
+    public function konfirmasiKeluarkanTerpilih(): void
+    {
+        abort_unless(auth()->user()->can('rombel.manage'), 403);
+        if (! $this->tahunAjaranId || ! $this->kelasId) {
+            $this->message = 'Pilih tahun ajaran dan kelas sumber terlebih dahulu.';
+            $this->messageType = 'warning';
+            return;
+        }
+        $ids = $this->normalizedIds($this->selectedAssigned);
+        if (empty($ids)) {
+            $this->message = 'Pilih setidaknya satu siswa di rombel untuk dikeluarkan.';
+            $this->messageType = 'warning';
+            return;
+        }
+
+        $this->pendingKeluarkanAction = 'terpilih';
+        $this->konfirmasiJudul = 'Keluarkan Siswa Terpilih';
+        $this->konfirmasiPesan = 'Keluarkan ' . count($ids) . ' siswa terpilih dari rombel ini? Siswa akan kembali ke daftar "Belum Ditempatkan" dan bisa dipetakan ulang.';
+        $this->modal('konfirmasi-keluarkan-rombel')->show();
+    }
+
+    public function konfirmasiKeluarkanSemua(): void
+    {
+        abort_unless(auth()->user()->can('rombel.manage'), 403);
+        if (! $this->tahunAjaranId || ! $this->kelasId) {
+            $this->message = 'Pilih tahun ajaran dan kelas sumber terlebih dahulu.';
+            $this->messageType = 'warning';
+            return;
+        }
+        $ids = $this->siswaDiRombel()->pluck('id')->toArray();
+        if (empty($ids)) {
+            $this->message = 'Tidak ada siswa di rombel ini.';
+            $this->messageType = 'info';
+            return;
+        }
+
+        $this->pendingKeluarkanAction = 'semua';
+        $this->konfirmasiJudul = 'Keluarkan Semua Siswa';
+        $this->konfirmasiPesan = 'Keluarkan SEMUA (' . count($ids) . ') siswa dari rombel kelas ini? Siswa akan kembali ke daftar "Belum Ditempatkan" dan bisa dipetakan ulang.';
+        $this->modal('konfirmasi-keluarkan-rombel')->show();
+    }
+
+    public function jalankanKeluarkan(): void
+    {
+        $action = $this->pendingKeluarkanAction;
+        $this->modal('konfirmasi-keluarkan-rombel')->close();
+        $this->pendingKeluarkanAction = null;
+
+        if ($action === 'terpilih') {
+            $this->keluarkanTerpilih();
+        } elseif ($action === 'semua') {
+            $this->keluarkanSemuaDiKelas();
         }
     }
 
