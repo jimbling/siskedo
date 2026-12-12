@@ -99,14 +99,14 @@ class RombelIndex extends Component
         unset($this->assignments[$siswaId]);
     }
 
-    /** Tandai semua siswa terpilih (checkbox di panel rombel) dengan aksi tertentu. */
-    public function tandaiTerpilih(string $aksi): void
+    /** Tandai siswa (dari panel rombel) dengan aksi tertentu. */
+    public function tandaiTerpilih(string $aksi, array $ids = []): void
     {
         abort_unless(auth()->user()->can('rombel.manage'), 403);
         if (! in_array($aksi, ['naik', 'tinggal', 'lulus', 'pindah', 'keluar'], true)) {
             return;
         }
-        $ids = $this->normalizedIds($this->selectedAssigned);
+        $ids = $this->normalizedIds(!empty($ids) ? $ids : $this->selectedAssigned);
         if (empty($ids)) {
             $this->message = 'Pilih siswa di panel "Siswa di Rombel" terlebih dahulu.';
             $this->messageType = 'warning';
@@ -162,7 +162,7 @@ class RombelIndex extends Component
         }
     }
 
-    public function tempatkanTerpilih(): void
+    public function tempatkanTerpilih(array $ids = []): void
     {
         abort_unless(auth()->user()->can('rombel.manage'), 403);
         if (! $this->tahunAjaranId || ! $this->kelasId) {
@@ -170,7 +170,7 @@ class RombelIndex extends Component
             $this->messageType = 'warning';
             return;
         }
-        $ids = $this->normalizedIds($this->selectedUnassigned);
+        $ids = $this->normalizedIds(!empty($ids) ? $ids : $this->selectedUnassigned);
         if (empty($ids)) {
             $this->message = 'Pilih setidaknya satu siswa yang belum ditempatkan.';
             $this->messageType = 'warning';
@@ -212,7 +212,7 @@ class RombelIndex extends Component
         }
     }
 
-    public function keluarkanTerpilih(): void
+    public function keluarkanTerpilih(array $ids = []): void
     {
         abort_unless(auth()->user()->can('rombel.manage'), 403);
         if (! $this->tahunAjaranId || ! $this->kelasId) {
@@ -220,7 +220,7 @@ class RombelIndex extends Component
             $this->messageType = 'warning';
             return;
         }
-        $ids = $this->normalizedIds($this->selectedAssigned);
+        $ids = $this->normalizedIds(!empty($ids) ? $ids : $this->selectedAssigned);
         if (empty($ids)) {
             $this->message = 'Pilih setidaknya satu siswa di rombel untuk dikeluarkan.';
             $this->messageType = 'warning';
