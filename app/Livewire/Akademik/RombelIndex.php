@@ -107,6 +107,7 @@ class RombelIndex extends Component
         });
     }
 
+    /** Toggle pilih/batalkan pilih satu siswa di panel kiri */
     public function toggleUnassigned(int $id): void
     {
         $id = (int) $id;
@@ -117,6 +118,7 @@ class RombelIndex extends Component
         }
     }
 
+    /** Toggle pilih/batalkan pilih satu siswa di panel kanan */
     public function toggleAssigned(int $id): void
     {
         $id = (int) $id;
@@ -127,21 +129,25 @@ class RombelIndex extends Component
         }
     }
 
+    /** Pilih semua di panel kiri (yang tampil setelah filter) */
     public function pilihSemuaBelumDitempatkan(): void
     {
         $this->selectedUnassigned = $this->tampilBelumDitempatkan()->pluck('id')->map(fn ($id) => (int) $id)->values()->all();
     }
 
+    /** Bersihkan pilihan di panel kiri */
     public function bersihkanPilihanBelumDitempatkan(): void
     {
         $this->selectedUnassigned = [];
     }
 
+    /** Pilih semua di panel kanan (yang tampil setelah filter) */
     public function pilihSemuaDiRombel(): void
     {
         $this->selectedAssigned = $this->tampilSiswaDiRombel()->pluck('id')->map(fn ($id) => (int) $id)->values()->all();
     }
 
+    /** Bersihkan pilihan di panel kanan */
     public function bersihkanPilihanDiRombel(): void
     {
         $this->selectedAssigned = [];
@@ -270,7 +276,7 @@ class RombelIndex extends Component
             'kelasOptions' => $this->kelasOptions(),
             'siswaDiRombel' => $this->tampilSiswaDiRombel(),
             'belumDitempatkan' => $this->tampilBelumDitempatkan(),
-            'belumDitempatkanTotal' => $this->belumDitempatkan()->count(),
+            'belumDitempatkanTotal' => $this->tampilBelumDitempatkan()->count(),
             'siswaDiRombelTotal' => $this->siswaDiRombel()->count(),
         ])->layout('layouts.app');
     }
