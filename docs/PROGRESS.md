@@ -60,3 +60,28 @@ Tanggal: 2026-12-12
 - Verifikasi UI manual di browser untuk halaman Riwayat Kesehatan (dashboard/filter/import/export) dengan data nyata/dummy.
 - Pertimbangkan naikkan standar BMI ke BMI-umur (WHO/Kemenkes) bila ada acuan resmi sekolah.
 - Bersihkan artefak test/stale di docs/PROGRESS.md bagian "Still Unstaged" lama jika sudah tidak relevan.
+
+## Phase: Backup APP_KEY di Halaman Pengaturan
+Tanggal: 2026-12-13
+
+### Selesai
+- Menambahkan banner peringatan APP_KEY di halaman `/pengaturan/backup` yang muncul secara persistensi sampai pengguna melakukan tindakan.
+- Dua status banner: **Amber** (belum dibackup) menampilkan risiko "The MAC is invalid" saat restore + tombol "Unduh Kartu Pemulihan" + "Tandai Sudah Disimpan"; **Hijau** (sudah dibackup) menampilkan tanggal konfirmasi + tombol "Unduh ulang kartu pemulihan".
+- Menambahkan modal Flux `kartu-pemulihan` yang menampikan peringatan penyimpanan file rahasia serta tombol unduh yang memicu `downloadRecoveryCard()`.
+- Menambahkan tiga method baru di `app/Livewire/Settings/Backup.php`:
+  - `downloadRecoveryCard()`: menghasilkan file `.txt` berisi `APP_KEY`, nama sekolah, URL, timestamp, serta 5 peringatan penting (jangan bagikan, jangan commit ke git, butuh saat restore, jangan jalankan `key:generate`, simpan di tempat aman). Setelah diunduh, secara otomatis menyimpan status `recovery.app_key_backed_up_at` di tabel settings dan merecord `AuditLogger::record('recovery.app_key_exported', ...)`.
+  - `markAppKeyBackedUp()`: menandai status sudah disimpan tanpa mengunduh file, hanya memperbarui `recovery.app_key_backed_up_at` di tabel settings dan menampilkan toast sukses "Status kartu pemulihan ditandai sudah disimpan".
+  - `openRecoveryModal()`: menampilkan modal `kartu-pemulihan` via `$this->modal('kartu-pemulihan')->show()`.
+- Memastikan akses hanya untuk role yang berwenang (`can('backup.manage')`).
+- Template & kode dievaluasi syntax (`php -l`) dan Livewire view cache berhasil (`artisan view:cache`).
+- Dikommit ke git: `feat(backup): banner + kartu pemulihan APP_KEY di halaman backup`.
+
+### Keputusan
+- Mekanisme ini membantu mencegah kesalahan `DecryptException` di homelab/restore baru dengan memastikan pengguna menyadari pentingnya menyimpan `APP_KEY` sebelum pindah server atau install baru.
+- Solusi user-friendly tanpa mengubah kode enkripsi Laravel: hanyalah UI guidance + setting state.
+- File kartu pemulihan bersifat RAHASIA setara backup database; pengguna dianjurkan menyimpan di password manager atau arsip terenkripsi.
+
+### Sisa / tindak lanjut
+- Uji manual di browser: login SuperAdmin, kunjungi `/pengaturan/backup`, verifikasi banner muncul/berubah, unduh file `.txt`, pastikan banner berganti hijau setelah unduh.
+- Jika belum terverifikasi, lakukan uji coba di lingkungan staging/local terlebih dahulu.
+- Pertimbangkan untuk menambahkan penghapusan/prune kartu pemulihan lama sesuai kebijakan retensi (opsional, bisa di-implementasikan bersama fitur `runPrune` backup).
