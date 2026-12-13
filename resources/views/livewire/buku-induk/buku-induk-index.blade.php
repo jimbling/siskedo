@@ -114,7 +114,7 @@
                             </td>
                             <td class="py-2 text-right">
                                 <div class="flex justify-end gap-2">
-                                    <a href="{{ route('buku-induk.show', $siswa) }}"
+                                    <a href="{{ route('buku-induk.show', $siswa) }}" wire:navigate
                                        class="rounded border border-ink-200 px-2 py-1 text-xs text-ink-600 hover:bg-ink-50 dark:border-ink-700 dark:text-ink-300 dark:hover:bg-ink-800">
                                         Lihat
                                     </a>
