@@ -21,11 +21,11 @@
                 <option value="keluar">Keluar</option>
             </select>
 
-            <select wire:model.live="agamaId"
+            <select wire:model.live="kelasId"
                     class="rounded-siskedo-md border border-ink-200 bg-white px-3 py-2 text-sm dark:border-ink-700 dark:bg-ink-900">
-                <option value="">Semua agama</option>
-                @foreach ($agamas as $agama)
-                    <option value="{{ $agama->id }}">{{ $agama->label }}</option>
+                <option value="">Semua kelas</option>
+                @foreach ($kelasOptions as $kelas)
+                    <option value="{{ $kelas->id }}">{{ $kelas->labelLengkap() }}</option>
                 @endforeach
             </select>
         </div>
@@ -36,7 +36,7 @@
                     <tr class="border-b border-ink-200 text-xs uppercase tracking-wide text-ink-500 dark:border-ink-700 dark:text-ink-400">
                         <th class="py-2 pr-3">Nama</th>
                         <th class="py-2 pr-3">NISN / NIPD</th>
-                        <th class="py-2 pr-3">Agama</th>
+                        <th class="py-2 pr-3">Kelas</th>
                         <th class="py-2 pr-3">Status</th>
                         <th class="py-2 pr-3">Ortu/Wali</th>
                         <th class="py-2 text-right">Aksi</th>
@@ -52,7 +52,10 @@
                             <td class="py-2 pr-3 text-xs text-ink-600 dark:text-ink-300">
                                 {{ $siswa->nisn ?: '—' }} / {{ $siswa->nipd ?: '—' }}
                             </td>
-                            <td class="py-2 pr-3 text-xs">{{ $siswa->agama?->label ?? '—' }}</td>
+                            <td class="py-2 pr-3 text-xs text-ink-600 dark:text-ink-300">
+                                @php $rombelAktif = $siswa->rombelAktif; @endphp
+                                {{ $rombelAktif?->kelas?->labelLengkap() ?? '—' }}
+                            </td>
                             <td class="py-2 pr-3">
                                 @php
                                     $statusColor = match ($siswa->status) {

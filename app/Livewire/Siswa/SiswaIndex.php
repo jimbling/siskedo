@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Livewire\Siswa;
 
-use App\Models\Agama;
+use App\Models\Kelas;
 use App\Models\Siswa;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
@@ -20,7 +20,7 @@ class SiswaIndex extends Component
 
     public string $status = 'aktif';
 
-    public ?int $agamaId = null;
+    public ?int $kelasId = null;
 
     public function updatedQ(): void
     {
@@ -32,7 +32,7 @@ class SiswaIndex extends Component
         $this->resetPage();
     }
 
-    public function updatedAgamaId(): void
+    public function updatedKelasId(): void
     {
         $this->resetPage();
     }
@@ -52,7 +52,7 @@ class SiswaIndex extends Component
     public function render(): View
     {
         $query = Siswa::query()
-            ->with(['agama', 'orangTuaWali'])
+            ->with(['orangTuaWali', 'rombelAktif.kelas'])
             ->latest('updated_at');
 
         if ($this->status !== 'semua') {
@@ -63,8 +63,8 @@ class SiswaIndex extends Component
             $query->cari($this->q);
         }
 
-        if (! empty($this->agamaId)) {
-            $query->where('agama_id', $this->agamaId);
+        if (! empty($this->kelasId)) {
+            $query->whereHas('rombelAktif', fn ($q) => $q->where('kelas_id', $this->kelasId));
         }
 
         /** @var LengthAwarePaginator $siswas */
@@ -72,7 +72,7 @@ class SiswaIndex extends Component
 
         return view('livewire.siswa.siswa-index', [
             'siswas' => $siswas,
-            'agamas' => Agama::query()->where('is_active', true)->orderBy('sort')->orderBy('label')->get(),
+            'kelasOptions' => Kelas::query()->where('is_active', true)->orderBy('urutan')->orderBy('nama')->get(),
         ])->layout('layouts.app');
     }
 }
