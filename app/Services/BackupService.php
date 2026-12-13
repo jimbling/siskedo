@@ -425,6 +425,13 @@ final class BackupService
             return $result;
         }
 
+        // Simpan riwayat backup milik server ini SEBELUM restore. Arsip backup membawa
+        // tabel backup_logs milik server sumber; tanpa ini, restore akan menimpa bagian
+        // Backup dengan riwayat server lain (termasuk baris 'running' yang tertangkap
+        // saat dump). Kita pertahankan riwayat server ini agar restore TIDAK mengubah
+        // bagian Backup sama sekali.
+        $backupLogsSnapshot = $this->snapshotBackupLogs();
+
         // Validasi TANDAN FILE (signature) — validasi ketat
         if ($ext === 'zip') {
             $this->validateZipIntegrity($absolutePath);
@@ -478,7 +485,7 @@ final class BackupService
             }
 
             $this->executeRestore($dumpPath, $driver, $manifest);
-            $this->repairRestoredLogs();
+            $this->restoreBackupLogsSnapshot($backupLogsSnapshot);
             $this->cleanDir($extractDir);
             $result['status'] = 'success';
             return $result;
@@ -491,7 +498,7 @@ final class BackupService
             }
             $this->validateSqlFile($absolutePath);
             $this->executeRestore($absolutePath, $driver, []);
-            $this->repairRestoredLogs();
+            $this->restoreBackupLogsSnapshot($backupLogsSnapshot);
             $result['status'] = 'success';
             return $result;
 
@@ -502,7 +509,7 @@ final class BackupService
             }
             $this->validateSqliteFile($absolutePath);
             $this->restoreSqliteFile($absolutePath);
-            $this->repairRestoredLogs();
+            $this->restoreBackupLogsSnapshot($backupLogsSnapshot);
             $result['status'] = 'success';
             return $result;
         }
@@ -716,27 +723,46 @@ final class BackupService
 
     private function repairRestoredLogs(): void
     {
+        // Minimal guard: jika snapshot gagal/dikeluar, bersihkan entri 'running' tanpa file
+        // sebagai pelindung supaya tidak pernah muncul entri "Gagal" palsu.
         $stale = BackupLog::query()->where('status', 'running')->get();
         foreach ($stale as $log) {
             $file = $this->backupDir.'/'.$log->uuid.'.zip';
-            if (is_file($file)) {
-                // File ada di server ini → ini adalah backup yang baru saja direstore (lokal).
-                $log->status = 'success';
-                $log->finished_at = now();
-                $log->filename = basename($file);
-                $log->disk_path = 'siskedo/backups/'.basename($file);
-                $log->size_bytes = (int) filesize($file);
-                $log->error_message = null;
-                $log->save();
-            } else {
-                // Tidak ada file backup yang cocok di server ini. Entri ini biasanya baris
-                // 'running' yang tertangkap saat dump (self-referential: backup_logs ikut di-dump
-                // saat backup masih berjalan), atau backup yang terganggu. Hapus agar tidak muncul
-                // sebagai entri "Gagal" yang memicu penyesalan pengguna, padahal restore itu sendiri
-                // berhasil.
+            if (!is_file($file)) {
                 $log->delete();
             }
         }
+    }
+
+    private function snapshotBackupLogs(): array
+    {
+        try {
+            return DB::table('backup_logs')->get()->map(fn ($r) => (array) $r)->all();
+        } catch (\Throwable $e) {
+            Log::warning('Gagal mengambil snapshot backup_logs sebelum restore', [
+                'error' => $e->getMessage(),
+            ]);
+            return [];
+        }
+    }
+
+    private function restoreBackupLogsSnapshot(array $snapshot): void
+    {
+        if (!empty($snapshot)) {
+            try {
+                DB::table('backup_logs')->delete();
+                foreach (array_chunk($snapshot, 100) as $chunk) {
+                    DB::table('backup_logs')->insert($chunk);
+                }
+                return;
+            } catch (\Throwable $e) {
+                Log::warning('Gagal memulihkan backup_logs setelah restore', [
+                    'error' => $e->getMessage(),
+                ]);
+            }
+        }
+        // Fallback supaya tidak ada entri 'running' palsu di hasil restore.
+        $this->repairRestoredLogs();
     }
 
     private function cleanDir(string $dir): void

@@ -286,7 +286,7 @@
                                                         Restore
                                                     </button>
                                                 @endif
-                                                @if ($log->status === 'success' && ($latestLog === null || $log->id !== $latestLog->id))
+                                                @if ($log->status !== 'running')
                                                     <button type="button" wire:click="confirmDelete('{{ $log->uuid }}')"
                                                             class="rounded border border-red-200 px-2 py-1 text-xs text-red-600 hover:bg-red-50 dark:border-red-800 dark:text-red-400 dark:hover:bg-red-900/20">
                                                         Hapus
