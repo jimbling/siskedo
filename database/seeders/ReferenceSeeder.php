@@ -25,7 +25,7 @@ class ReferenceSeeder extends Seeder
     private function upsert(string $table, array $rows): void
     {
         foreach ($rows as $i => $row) {
-            $row['sort'] = $row['sort'] ?? ($i + 1) * 10;
+            $row['sort'] = $row['sort'] ?? ($i + 1); // urutan berurutan 1,2,3,... (tanpa jarak 10)
             $row['is_active'] = $row['is_active'] ?? true;
             $row['created_at'] = now();
             $row['updated_at'] = now();
