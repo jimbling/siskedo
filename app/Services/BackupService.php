@@ -720,18 +720,22 @@ final class BackupService
         foreach ($stale as $log) {
             $file = $this->backupDir.'/'.$log->uuid.'.zip';
             if (is_file($file)) {
+                // File ada di server ini → ini adalah backup yang baru saja direstore (lokal).
                 $log->status = 'success';
                 $log->finished_at = now();
                 $log->filename = basename($file);
                 $log->disk_path = 'siskedo/backups/'.basename($file);
                 $log->size_bytes = (int) filesize($file);
                 $log->error_message = null;
+                $log->save();
             } else {
-                $log->status = 'failed';
-                $log->finished_at = now();
-                $log->error_message = 'Proses terputus karena restore database';
+                // Tidak ada file backup yang cocok di server ini. Entri ini biasanya baris
+                // 'running' yang tertangkap saat dump (self-referential: backup_logs ikut di-dump
+                // saat backup masih berjalan), atau backup yang terganggu. Hapus agar tidak muncul
+                // sebagai entri "Gagal" yang memicu penyesalan pengguna, padahal restore itu sendiri
+                // berhasil.
+                $log->delete();
             }
-            $log->save();
         }
     }
 
