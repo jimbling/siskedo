@@ -51,8 +51,8 @@
                     <x-dashboard.stat-card label="Rombel Aktif" :value="$totalKelas" unit="Kelas" icon="building" color="blue" />
                     <x-dashboard.stat-card label="Dokumen Arsip" :value="$totalDokumen" unit="Berkas" icon="doc" color="orange" />
                     <x-dashboard.stat-card label="Data Bantuan" :value="$totalBantuanRecords" unit="Data" icon="gift" color="amber" />
-                    <x-dashboard.stat-card label="Sangat Kurus" :value="$bmiSangatKurus" unit="Siswa" icon="user" color="rose" />
-                    <x-dashboard.stat-card label="Potensi Obesitas" :value="$bmiObesitas" unit="Siswa" icon="user" color="amber" />
+                    <x-dashboard.stat-card label="Kurus / Sangat Kurus" :value="$bmiKurus" unit="Siswa" icon="user" color="amber" />
+                    <x-dashboard.stat-card label="Gemuk / Obesitas" :value="$bmiGemuk" unit="Siswa" icon="user" color="rose" />
                 </div>
             </section>
 

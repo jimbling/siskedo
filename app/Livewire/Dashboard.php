@@ -13,6 +13,7 @@ use App\Models\Siswa;
 use App\Models\SiswaProgramBantuan;
 use App\Models\Settings;
 use App\Models\TahunAjaran;
+use App\Services\Health\KesehatanAnalyticsService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Livewire\Component;
@@ -44,9 +45,8 @@ class Dashboard extends Component
     public int $totalKelas = 0;
     public int $totalDokumen = 0;
     public int $totalBantuanRecords = 0;
-    public int $bmiSangatKurus = 0;
-    public int $bmiObesitas = 0;
-    public array $perhatianKesehatan = [];
+    public int $bmiKurus = 0;
+    public int $bmiGemuk = 0;
 
     // Dokumen kelengkapan
     public int $dokumenLengkap = 0;
@@ -173,59 +173,40 @@ class Dashboard extends Component
 
     private function hitungPerhatianKesehatan(): void
     {
-        // Ambil pengukuran terakhir per siswa yang punya TB & BB
+        $analytics = new KesehatanAnalyticsService();
+        $tahunAjaranAktif = TahunAjaran::where('aktif', true)->first();
+
+        // Samakan scope dengan halaman Akademik > Kesehatan (default TA aktif): pengukuran terakhir per siswa.
         $latest = PengukuranPeriodik::query()
             ->select('pengukuran_periodik.*')
-            ->join(DB::raw('(SELECT siswa_id, MAX(tanggal_periode) as max_tanggal FROM pengukuran_periodik GROUP BY siswa_id) latest'), function ($join) {
+            ->join(DB::raw('(SELECT siswa_id, MAX(tanggal_periode) as max_tanggal FROM pengukuran_periodik ' . ($tahunAjaranAktif ? 'WHERE tahun_ajaran_id = ' . (int) $tahunAjaranAktif->id . ' ' : '') . 'GROUP BY siswa_id) latest'), function ($join) {
                 $join->on('pengukuran_periodik.siswa_id', '=', 'latest.siswa_id')
                     ->on('pengukuran_periodik.tanggal_periode', '=', 'latest.max_tanggal');
             })
             ->join('siswa', 'siswa.id', '=', 'pengukuran_periodik.siswa_id')
             ->where('siswa.status', 'aktif')
+            ->when($tahunAjaranAktif, fn ($q) => $q->where('pengukuran_periodik.tahun_ajaran_id', $tahunAjaranAktif->id))
             ->whereNotNull('pengukuran_periodik.tinggi_badan')
             ->whereNotNull('pengukuran_periodik.berat_badan')
             ->where('pengukuran_periodik.tinggi_badan', '>', 0)
-            ->get(['pengukuran_periodik.siswa_id', 'pengukuran_periodik.tinggi_badan', 'pengukuran_periodik.berat_badan', 'pengukuran_periodik.tanggal_periode', 'siswa.nama_lengkap']);
+            ->get(['pengukuran_periodik.siswa_id', 'pengukuran_periodik.tinggi_badan', 'pengukuran_periodik.berat_badan']);
 
-        $sangatKurus = 0;
-        $obesitas = 0;
-        $perhatian = [];
+        $kurus = 0;
+        $gemuk = 0;
 
         foreach ($latest as $row) {
-            $tbM = ((float) $row->tinggi_badan) / 100;
-            if ($tbM <= 0) continue;
-            $bmi = round(((float) $row->berat_badan) / ($tbM * $tbM), 2);
+            $hasil = $analytics->analisisPengukuran($row);
+            $key = $hasil['kategori']['key'] ?? null;
 
-            // Indikator sederhana (konsisten dengan KesehatanAnalyticsService)
-            if ($bmi < 14) {
-                $sangatKurus++;
-                $perhatian[] = [
-                    'nama' => $row->nama_lengkap,
-                    'bmi' => $bmi,
-                    'kategori' => 'Sangat Kurus',
-                    'color' => 'red',
-                ];
-            } elseif ($bmi >= 27) {
-                $obesitas++;
-                $perhatian[] = [
-                    'nama' => $row->nama_lengkap,
-                    'bmi' => $bmi,
-                    'kategori' => $bmi >= 30 ? 'Obesitas' : 'Berisiko Obesitas',
-                    'color' => $bmi >= 30 ? 'red' : 'amber',
-                ];
+            if (in_array($key, ['sangat_kurus', 'kurus'], true)) {
+                $kurus++;
+            } elseif (in_array($key, ['gemuk', 'obesitas'], true)) {
+                $gemuk++;
             }
         }
 
-        // urutkan: sangat kurus dulu lalu obesitas, lalu BMI ekstrem
-        usort($perhatian, function ($a, $b) {
-            $rankA = $a['kategori'] === 'Sangat Kurus' ? 0 : 1;
-            $rankB = $b['kategori'] === 'Sangat Kurus' ? 0 : 1;
-            return $rankA <=> $rankB ?: ($a['bmi'] <=> $b['bmi']);
-        });
-
-        $this->bmiSangatKurus = $sangatKurus;
-        $this->bmiObesitas = $obesitas;
-        $this->perhatianKesehatan = array_slice($perhatian, 0, 5);
+        $this->bmiKurus = $kurus;
+        $this->bmiGemuk = $gemuk;
     }
 
     private function buildAktivitas(): void
