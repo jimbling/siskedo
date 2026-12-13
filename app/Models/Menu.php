@@ -126,7 +126,26 @@ class Menu extends Model
             return false;
         }
 
-        return request()->routeIs($this->route) || request()->routeIs($this->route.'.*');
+        if (request()->routeIs($this->route) || request()->routeIs($this->route.'.*')) {
+            return true;
+        }
+
+        // Menu *.index juga aktif di halaman turunan resource yang sama
+        // (show/edit/create/detail), mis. buku-induk.index aktif saat buku-induk.show.
+        // Kecualikan suffix yang punya menu saudara sendiri (mis. siswa.import).
+        if (str_ends_with($this->route, '.index')) {
+            $base = substr($this->route, 0, -6);
+            $current = (string) (request()->route()?->getName() ?? '');
+            if (str_starts_with($current, $base . '.')) {
+                $suffix = substr($current, strlen($base) + 1);
+                $siblingOwnedSuffixes = ['import'];
+                if (! in_array($suffix, $siblingOwnedSuffixes, true)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     /**
