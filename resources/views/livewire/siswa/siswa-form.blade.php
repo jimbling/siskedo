@@ -204,17 +204,17 @@
             <div>
                 <label class="block text-sm font-medium text-ink-600 dark:text-ink-300 mb-1">Lintang</label>
                 <input type="number" wire:model="form.lintang"
-                       min="-90" max="90" step="0.000001"
+                       min="-90" max="90" step="any"
                        class="w-full rounded-siskedo-md border border-ink-200 bg-white px-3 py-2 text-sm dark:border-ink-700 dark:bg-ink-900 focus:border-brand-600 focus:outline-none" />
-                <p class="mt-1 text-xs text-ink-500 dark:text-ink-400">Desimal, negatif untuk barat</p>
+                <p class="mt-1 text-xs text-ink-500 dark:text-ink-400">Desimal, negatif untuk selatan</p>
             </div>
 
             <div>
                 <label class="block text-sm font-medium text-ink-600 dark:text-ink-300 mb-1">Bujur</label>
                 <input type="number" wire:model="form.bujur"
-                       min="-180" max="180" step="0.000001"
+                       min="-180" max="180" step="any"
                        class="w-full rounded-siskedo-md border border-ink-200 bg-white px-3 py-2 text-sm dark:border-ink-700 dark:bg-ink-900 focus:border-brand-600 focus:outline-none" />
-                <p class="mt-1 text-xs text-ink-500 dark:text-ink-400">Desimal, negatif untuk selatan</p>
+                <p class="mt-1 text-xs text-ink-500 dark:text-ink-400">Desimal, negatif untuk barat</p>
             </div>
 
             <div>
