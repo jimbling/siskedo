@@ -218,6 +218,8 @@ class KesehatanIndex extends Component
 
         $kurus = $latest->filter(fn ($r) => in_array(($r->bmi_kategori['key'] ?? ''), ['kurus', 'sangat_kurus'], true))->values();
         $gemuk = $latest->filter(fn ($r) => in_array(($r->bmi_kategori['key'] ?? ''), ['gemuk', 'obesitas'], true))->values();
+        $normal = $latest->filter(fn ($r) => ($r->bmi_kategori['key'] ?? '') === 'normal')->values();
+        $tanpaBmi = $latest->filter(fn ($r) => empty($r->bmi_kategori))->values();
 
         $tableQuery = $this->basePengukuranQuery()
             ->select([
@@ -270,6 +272,8 @@ class KesehatanIndex extends Component
             'belumDiukur' => $belumDiukur,
             'kurus' => $kurus,
             'gemuk' => $gemuk,
+            'normal' => $normal,
+            'tanpaBmi' => $tanpaBmi,
             'records' => $records,
             'selectedSiswa' => $selectedSiswa,
             'selectedRiwayat' => $selectedRiwayat,
