@@ -25,6 +25,8 @@ class Backup extends Component
 
     public bool $isRunning = false;
 
+    public ?string $appKeyBackedUpAt = null;
+
     public string $restoreMode = 'existing'; // existing | external
 
     public ?string $restoreTargetUuid = null;
@@ -48,6 +50,7 @@ class Backup extends Component
         $this->retentionDays = (int) SettingsModel::get('backup.retention_days', 30);
         $this->latestLog = BackupLog::query()->where('type','backup')->latest('started_at')->first();
         $this->isRunning = $this->latestLog?->status === 'running';
+        $this->appKeyBackedUpAt = SettingsModel::get('recovery.app_key_backed_up_at');
     }
 
     /** ═══════════════════════════════════════════════════════════════
@@ -313,6 +316,81 @@ class Backup extends Component
         ]);
         SettingsModel::put('backup.retention_days', $this->retentionDays);
         Flux::toast(text: 'Pengaturan retensi disimpan.', variant: 'success', position: 'bottom-end');
+    }
+
+    public function downloadRecoveryCard()
+    {
+        abort_unless(auth()->user()?->can('backup.manage'), 403);
+
+        $appKey = (string) config('app.key');
+        if ($appKey === '') {
+            Flux::toast(text: 'APP_KEY tidak ditemukan di konfigurasi. Periksa .env.', variant: 'danger', position: 'bottom-end');
+            return null;
+        }
+
+        $school = \App\Models\SchoolIdentity::query()->first();
+        $schoolName = $school?->nama_satuan_pendidikan ?: 'SD Negeri Kedungrejo';
+        $appUrl = (string) config('app.url');
+        $generatedAt = now('Asia/Jakarta')->format('d-m-Y H:i:s') . ' WIB';
+        $filename = 'SISKEDO-Kartu-Pemulihan-' . now('Asia/Jakarta')->format('Ymd-His') . '.txt';
+
+        $content = implode("\n", [
+            '====================================================',
+            '  SISKEDO - KARTU PEMULIHAN APLIKASI (RAHASIA)',
+            '====================================================',
+            '',
+            'Sekolah      : ' . $schoolName,
+            'URL Aplikasi : ' . $appUrl,
+            'Dibuat pada  : ' . $generatedAt,
+            '',
+            'APP_KEY:',
+            $appKey,
+            '',
+            '----------------------------------------------------',
+            'PERINGATAN PENTING',
+            '----------------------------------------------------',
+            '1. File ini RAHASIA. Jangan bagikan, jangan kirim ke chat publik,',
+            '   dan jangan simpan di repository/git.',
+            '2. APP_KEY ini WAJIB dipakai saat restore database ke instalasi baru',
+            '   atau saat pindah server/source code.',
+            '3. Jika DB di-restore dengan APP_KEY yang berbeda, data terenkripsi',
+            '   (mis. NIK/No. KK) dapat gagal dibuka ("The MAC is invalid").',
+            '4. Jangan jalankan "php artisan key:generate" pada instalasi yang',
+            '   masih memakai database lama.',
+            '5. Simpan file ini di tempat aman (password manager / arsip terenkripsi /',
+            '   cetak dan simpan di tempat terkunci).',
+            '',
+            '====================================================',
+        ]);
+
+        SettingsModel::put('recovery.app_key_backed_up_at', now('Asia/Jakarta')->toDateTimeString());
+        $this->appKeyBackedUpAt = SettingsModel::get('recovery.app_key_backed_up_at');
+
+        AuditLogger::record('recovery.app_key_exported', null, [], [
+            'exported_at' => $generatedAt,
+            'by_user_id' => auth()->id(),
+        ]);
+
+        return response()->streamDownload(function () use ($content) {
+            echo $content;
+        }, $filename, [
+            'Content-Type' => 'text/plain; charset=UTF-8',
+        ]);
+    }
+
+    public function markAppKeyBackedUp(): void
+    {
+        abort_unless(auth()->user()?->can('backup.manage'), 403);
+        SettingsModel::put('recovery.app_key_backed_up_at', now('Asia/Jakarta')->toDateTimeString());
+        $this->appKeyBackedUpAt = SettingsModel::get('recovery.app_key_backed_up_at');
+        AuditLogger::record('recovery.app_key_marked_backed_up', null, [], ['by_user_id' => auth()->id()]);
+        Flux::toast(text: 'Status kartu pemulihan ditandai sudah disimpan.', variant: 'success', position: 'bottom-end');
+    }
+
+    public function openRecoveryModal(): void
+    {
+        abort_unless(auth()->user()?->can('backup.manage'), 403);
+        $this->modal('kartu-pemulihan')->show();
     }
 
     public function render()

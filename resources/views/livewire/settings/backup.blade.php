@@ -6,6 +6,51 @@
         <div class="hidden sm:flex gap-2"></div>
     </x-ui.page-header>
 
+    {{-- Banner peringatan APP_KEY (persisten sampai dikonfirmasi) --}}
+    @if (empty($appKeyBackedUpAt))
+        <div class="rounded-siskedo-lg border border-amber-300 bg-amber-50 p-4 dark:border-amber-700 dark:bg-amber-900/20">
+            <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                <div class="flex items-start gap-3">
+                    <span class="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                    </span>
+                    <div>
+                        <p class="text-sm font-semibold text-amber-900 dark:text-amber-200">Simpan APP_KEY untuk pemulihan</p>
+                        <p class="mt-1 text-xs leading-relaxed text-amber-800 dark:text-amber-300">
+                            APP_KEY adalah kunci dekripsi data sensitif (NIK/No. KK). Jika restore database ke instalasi baru / pindah server tanpa APP_KEY yang sama, data terenkripsi tidak dapat dibuka (<code class="rounded bg-amber-100 px-1 dark:bg-amber-900/40">MAC is invalid</code>).
+                            Unduh <strong>Kartu Pemulihan</strong> dan simpan di tempat aman (password manager / arsip terenkripsi).
+                        </p>
+                    </div>
+                </div>
+                <div class="flex shrink-0 gap-2 sm:flex-col">
+                    <button type="button" wire:click="openRecoveryModal"
+                            class="rounded-siskedo-md border border-amber-600 bg-amber-600 px-3 py-2 text-xs font-semibold text-white hover:bg-amber-700">
+                        Unduh Kartu Pemulihan
+                    </button>
+                    <button type="button" wire:click="markAppKeyBackedUp"
+                            class="rounded-siskedo-md border border-amber-300 px-3 py-2 text-xs font-semibold text-amber-800 hover:bg-amber-100 dark:border-amber-700 dark:text-amber-200 dark:hover:bg-amber-900/40">
+                        Tandai Sudah Disimpan
+                    </button>
+                </div>
+            </div>
+        </div>
+    @else
+        <div class="rounded-siskedo-lg border border-green-200 bg-green-50 p-3 dark:border-green-800 dark:bg-green-900/20">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                    <span class="inline-flex h-6 w-6 items-center justify-center rounded-full bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="m5 13 4 4L19 7"/></svg>
+                    </span>
+                    <p class="text-xs font-medium text-green-800 dark:text-green-200">Kartu Pemulihan sudah ditandai disimpan ({{ $appKeyBackedUpAt }}).</p>
+                </div>
+                <button type="button" wire:click="openRecoveryModal"
+                        class="text-xs font-semibold text-green-700 underline hover:text-green-900 dark:text-green-300 dark:hover:text-green-200">
+                    Unduh ulang kartu pemulihan
+                </button>
+            </div>
+        </div>
+    @endif
+
     {{-- Ringkasan: Status + Retensi + Aksi --}}
     <div class="grid gap-4 md:grid-cols-1 lg:grid-cols-3">
 
@@ -321,6 +366,37 @@
                 <flux:button variant="ghost">Batal</flux:button>
             </flux:modal.close>
             <flux:button type="button" wire:click="deleteBackup" variant="danger">Hapus Backup</flux:button>
+        </div>
+    </div>
+</flux:modal>
+
+ {{-- Modal Kartu Pemulihan (APP_KEY) --}}
+ <flux:modal name="kartu-pemulihan" class="md:w-[32rem]">
+    <div class="space-y-3">
+        <flux:heading size="lg">Unduh Kartu Pemulihan</flux:heading>
+        <flux:text class="mt-2 text-sm text-ink-600 dark:text-ink-400">
+            File yang diunduh berisi <strong>APP_KEY</strong> dan informasi instalasi. File ini bersifat <strong>RAHASIA</strong> — setara dengan backup database.
+        </flux:text>
+
+        <div class="rounded-siskedo-md border border-rose-200 bg-rose-50 p-3 dark:border-rose-800 dark:bg-rose-900/20">
+            <p class="text-xs font-semibold text-rose-800 dark:text-rose-200">Simpan di tempat aman:</p>
+            <ul class="mt-1 list-disc space-y-0.5 pl-4 text-xs text-rose-700 dark:text-rose-300">
+                <li>Password manager sekolah, dan</li>
+                <li>Arsip terenkripsi / cetak dan simpan di tempat terkunci.</li>
+            </ul>
+            <p class="mt-2 text-xs text-rose-700 dark:text-rose-300">
+                Jangan simpan di repository/git, jangan bagikan lewat chat publik. APP_KEY dibutuhkan saat restore database ke instalasi baru atau pindah server.
+            </p>
+        </div>
+
+        <div class="flex gap-2">
+            <flux:spacer />
+            <flux:modal.close>
+                <flux:button variant="ghost">Batal</flux:button>
+            </flux:modal.close>
+            <flux:button type="button" wire:click="downloadRecoveryCard" variant="primary">
+                Ya, Unduh Sekarang
+            </flux:button>
         </div>
     </div>
 </flux:modal>
