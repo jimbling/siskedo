@@ -85,3 +85,24 @@ Tanggal: 2026-12-13
 - Uji manual di browser: login SuperAdmin, kunjungi `/pengaturan/backup`, verifikasi banner muncul/berubah, unduh file `.txt`, pastikan banner berganti hijau setelah unduh.
 - Jika belum terverifikasi, lakukan uji coba di lingkungan staging/local terlebih dahulu.
 - Pertimbangkan untuk menambahkan penghapusan/prune kartu pemulihan lama sesuai kebijakan retensi (opsional, bisa di-implementasikan bersama fitur `runPrune` backup).
+
+## Phase: Perbaikan Restore agar Tidak Mengotori Bagian Backup
+Tanggal: 2026-12-13
+
+### Masalah
+- Setelah restore, muncul entri backup palsu berstatus "Gagal" dengan pesan "Proses terputus karena restore database", padahal restore berhasil.
+- Penyebab: arsip backup ikut membawa tabel `backup_logs` milik server sumber. Saat backup MySQL/SQLite dibuat, baris log backup yang sedang berjalan masih berstatus `running` (self-referential) dan ikut ter-dump. Saat restore ke server lain, baris `running` itu masuk dan `repairRestoredLogs()` menandainya `failed` karena file zip dengan UUID tsb tidak ada di server tujuan.
+
+### Selesai
+- `BackupService::restoreFromArchive()` sekarang mengambil snapshot `backup_logs` milik server ini **sebelum** restore dan **memulihkannya setelah** restore (`snapshotBackupLogs()` + `restoreBackupLogsSnapshot()`), sehingga restore hanya mengubah data sekolah dan **tidak mengubah bagian Backup** sama sekali.
+- `repairRestoredLogs()` disederhanakan menjadi pelindung fallback: hanya menghapus entri `running` tanpa file (tidak lagi menandai `failed` dengan pesan menyesatkan).
+- Halaman Backup: tombol **Hapus** kini tersedia untuk semua entri non-running (termasuk yang `failed`), memudahkan pembersihan entri palsu lama.
+- Syntax `php -l` lolos untuk `BackupService.php`.
+
+### Keputusan
+- Riwayat backup (`backup_logs`) adalah metadata operasional milik server saat ini; tidak boleh ditimpa oleh arsip dari server lain.
+- Snapshot/restore dipakai (bukan sekadar menghapus baris `running`) agar prinsip "restore tidak mengubah bagian Backup" benar-benar terpenuhi untuk semua driver (MySQL/SQL/SQLite).
+
+### Sisa / tindak lanjut
+- Entri "Gagal" yang sudah terlanjur ada di DB lama tidak otomatis hilang; gunakan tombol Hapus pada baris tsb untuk membersihkannya.
+- Uji manual: restore lalu pastikan riwayat Backup tetap sama seperti sebelum restore (tidak ada entri "Gagal" baru).
