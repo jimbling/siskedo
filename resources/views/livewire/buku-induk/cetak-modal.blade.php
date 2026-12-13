@@ -51,7 +51,7 @@
                 <input type="date" id="tanggal" name="tanggal" value="{{ old('tanggal', $tanggalDefault ?? date('Y-m-d')) }}" required>
 
                 <div class="actions">
-                    <a href="{{ route('buku-induk.show', $siswa) }}" class="btn btn-ghost">Batal</a>
+                    <a href="{{ route('buku-induk.show', $siswa) }}" wire:navigate class="btn btn-ghost">Batal</a>
                     <button type="submit" class="btn btn-primary">Generate &amp; Download PDF</button>
                 </div>
             </form>

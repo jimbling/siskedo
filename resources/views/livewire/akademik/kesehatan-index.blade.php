@@ -231,7 +231,7 @@
                             <div class="mt-3 flex flex-wrap gap-2">
                                 <a href="{{ route('akademik.kesehatan.export.siswa', ['siswa' => $selectedSiswa, 'tahun_ajaran_id' => $tahunAjaranId, 'format' => 'pdf']) }}" class="inline-flex rounded-siskedo-md border border-ink-200 bg-white px-2.5 py-1.5 text-xs font-medium text-ink-700 hover:bg-ink-50 dark:border-ink-700 dark:bg-ink-900 dark:text-ink-200">Unduh PDF</a>
                                 <a href="{{ route('akademik.kesehatan.export.siswa', ['siswa' => $selectedSiswa, 'tahun_ajaran_id' => $tahunAjaranId, 'format' => 'xlsx']) }}" class="inline-flex rounded-siskedo-md border border-ink-200 bg-white px-2.5 py-1.5 text-xs font-medium text-ink-700 hover:bg-ink-50 dark:border-ink-700 dark:bg-ink-900 dark:text-ink-200">Unduh Excel</a>
-                                <a href="{{ route('buku-induk.show', $selectedSiswa) }}" class="inline-flex rounded-siskedo-md border border-ink-200 bg-white px-2.5 py-1.5 text-xs font-medium text-ink-700 hover:bg-ink-50 dark:border-ink-700 dark:bg-ink-900 dark:text-ink-200">Buka Buku Induk</a>
+                                <a href="{{ route('buku-induk.show', $selectedSiswa) }}" wire:navigate class="inline-flex rounded-siskedo-md border border-ink-200 bg-white px-2.5 py-1.5 text-xs font-medium text-ink-700 hover:bg-ink-50 dark:border-ink-700 dark:bg-ink-900 dark:text-ink-200">Buka Buku Induk</a>
                             </div>
                         </div>
 

@@ -139,7 +139,7 @@
                         <tr>
                             <td colspan="6" class="py-10 text-center text-sm text-ink-500">
                                 Belum ada data siswa.
-                                <a href="{{ route('siswa.create') }}" class="font-medium text-brand-600 hover:underline">Tambah siswa pertama</a>.
+                                <a href="{{ route('siswa.create') }}" wire:navigate class="font-medium text-brand-600 hover:underline">Tambah siswa pertama</a>.
                             </td>
                         </tr>
                     @endforelse

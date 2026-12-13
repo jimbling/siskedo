@@ -30,7 +30,7 @@
                      style="width: {{ $percent }}%;"></div>
             </div>
 
-            <a href="{{ route('buku-induk.index') }}"
+            <a href="{{ route('buku-induk.index') }}" wire:navigate
                class="mt-5 inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-[#35318A] transition-transform hover:scale-105">
                 <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/>

@@ -1,6 +1,6 @@
 <div class="space-y-6">
     <x-ui.page-header title="Data Siswa" description="Buku induk peserta didik SD Negeri Kedungrejo.">
-        <a href="{{ route('siswa.create') }}"
+        <a href="{{ route('siswa.create') }}" wire:navigate
            class="inline-flex items-center gap-2 rounded-siskedo-md bg-brand-600 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-brand-700">
             + Tambah Siswa
         </a>
@@ -72,7 +72,7 @@
                                 {{ $siswa->orangTuaWali->count() }} orang
                             </td>
                             <td class="py-2 text-right">
-                                <a href="{{ route('siswa.edit', $siswa) }}"
+                                <a href="{{ route('siswa.edit', $siswa) }}" wire:navigate
                                    class="rounded border border-ink-200 px-2 py-1 text-xs text-ink-600 hover:bg-ink-50 dark:border-ink-700 dark:text-ink-300 dark:hover:bg-ink-800">
                                     Ubah
                                 </a>
@@ -82,7 +82,7 @@
                         <tr>
                             <td colspan="6" class="py-10 text-center text-sm text-ink-500">
                                 Belum ada data siswa.
-                                <a href="{{ route('siswa.create') }}" class="font-medium text-brand-600 hover:underline">Tambah siswa pertama</a>.
+                                <a href="{{ route('siswa.create') }}" wire:navigate class="font-medium text-brand-600 hover:underline">Tambah siswa pertama</a>.
                             </td>
                         </tr>
                     @endforelse
