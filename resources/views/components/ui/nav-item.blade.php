@@ -47,7 +47,7 @@
     };
 
     $iconSvg = $icon($item->icon, 17);
-    $soonBadge = '<span x-show="!collapsed" x-cloak class="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-cream-100/70">Segera</span>';
+    $soonBadge = '<span x-show="!collapsed" x-cloak x-transition.opacity class="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-cream-100/70 transition-opacity duration-200">Segera</span>';
 
     // Pre-render children links (level 1 with children only).
     $childrenHtml = '';
@@ -76,7 +76,7 @@
                 .($cSoon ? '' : ' wire:navigate').$disabled
                 .' class="group flex items-center gap-3 rounded-siskedo-md px-3 py-2 text-sm font-medium transition-colors '.$cState.'"'.$current.'>'
                 .$cIcon
-                .'<span class="flex-1 truncate" x-show="!collapsed" x-cloak>'.e($child->label).'</span>'
+                .'<span class="flex-1 truncate transition-opacity duration-200" x-show="!collapsed" x-cloak x-transition.opacity>'.e($child->label).'</span>'
                 .$badge
                 .'</a>';
         }
@@ -90,13 +90,20 @@
         <button type="button"
             x-on:click="if (collapsed) { collapsed = false; try { localStorage.setItem('siskedo.sidebar','0') } catch(e) {} open = true; } else { open = !open }"
             {{ $attributes->merge(['class' => $base.' '.$state]) }}
-            :aria-expanded="open.toString()">
+            :aria-expanded="(open && !collapsed).toString()">
             <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-siskedo-sm {{ $iconWrap }}">{!! $iconSvg !!}</span>
-            <span class="flex-1 truncate text-left" x-show="!collapsed" x-cloak>{{ $item->label }}</span>
-            <svg x-show="!collapsed" x-cloak class="h-4 w-4 shrink-0 transition-transform duration-200" :class="open ? 'rotate-90' : ''" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="m9 6 6 6-6 6"/></svg>
+            <span class="flex-1 truncate text-left transition-opacity duration-200" x-show="!collapsed" x-cloak x-transition.opacity>{{ $item->label }}</span>
+            <svg x-show="!collapsed" x-cloak x-transition.opacity class="h-4 w-4 shrink-0 transition-transform duration-200" :class="open ? 'rotate-90' : ''" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="m9 6 6 6-6 6"/></svg>
         </button>
-        <div x-show="open && !collapsed" x-cloak class="mt-1 space-y-1 pl-3">
-            {!! $childrenHtml !!}
+        <div class="grid"
+             style="transition: grid-template-rows 200ms ease-out; grid-template-rows: {{ $active ? '1fr' : '0fr' }};"
+             x-bind:style="{ gridTemplateRows: (open && !collapsed) ? '1fr' : '0fr', transition: 'grid-template-rows 200ms ease-out' }"
+             :aria-hidden="(!open || collapsed).toString()">
+            <div class="overflow-hidden" :class="(open && !collapsed) ? '' : 'pointer-events-none'">
+                <div class="mt-1 space-y-1 pl-3">
+                    {!! $childrenHtml !!}
+                </div>
+            </div>
         </div>
     </div>
 @endif
@@ -114,7 +121,7 @@
             @php $leafColor = $active ? 'text-navy-900' : ($isSoon ? 'text-cream-200/30' : 'text-cream-200/60 group-hover:text-white'); @endphp
             <span class="flex h-5 w-5 shrink-0 items-center justify-center {{ $leafColor }}">{!! $icon($item->icon, 16) !!}</span>
         @endif
-        <span class="flex-1 truncate" x-show="!collapsed" x-cloak>{{ $item->label }}</span>
+        <span class="flex-1 truncate transition-opacity duration-200" x-show="!collapsed" x-cloak x-transition.opacity>{{ $item->label }}</span>
         @if ($isSoon)
             {!! $soonBadge !!}
         @endif

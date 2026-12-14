@@ -65,7 +65,7 @@
 
             <!-- Sidebar (desktop) -->
             <aside
-                class="sticky top-0 hidden h-screen shrink-0 overflow-y-auto border-r border-navy-800/60 bg-navy-700 transition-[width] duration-200 lg:flex dark:border-navy-900 dark:bg-navy-900"
+                class="sticky top-0 hidden h-screen shrink-0 overflow-y-auto overflow-x-hidden border-r border-navy-800/60 bg-navy-700 transition-[width] duration-200 ease-in-out lg:flex dark:border-navy-900 dark:bg-navy-900"
                 x-bind:class="collapsed ? 'lg:w-20' : 'lg:w-64'"
             >
                 <div class="flex h-full w-full flex-col gap-6" x-bind:class="collapsed ? 'p-2' : 'p-5'">
