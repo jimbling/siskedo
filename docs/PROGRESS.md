@@ -106,3 +106,19 @@ Tanggal: 2026-12-13
 ### Sisa / tindak lanjut
 - Entri "Gagal" yang sudah terlanjur ada di DB lama tidak otomatis hilang; gunakan tombol Hapus pada baris tsb untuk membersihkannya.
 - Uji manual: restore lalu pastikan riwayat Backup tetap sama seperti sebelum restore (tidak ada entri "Gagal" baru).
+
+## Phase: Master Kelas (Referensi)
+Tanggal: 2026-12-14
+
+### Selesai
+- Menambah halaman Referensi **Kelas** (/referensi/kelas, App\Livewire\Referensi\Kelas) untuk CRUD master kelas: tingkat, nama, kode paralel, urutan, aktif/nonaktif. Hapus diblok jika kelas sudah dipakai di rombel/bantuan.
+- Route eferensi.kelas (middleware can:referensi.manage) + menu Referensi "Kelas" (CoreModule + SimpleMenuSeeder) + migrasi idempotent sisip menu untuk instalasi lama (2026_12_14_153952_add_kelas_referensi_menu).
+- Mendukung kelas paralel lewat kolom kode (unik per kombinasi tingkat+kategori kode); label tampil 
+ama + kode.
+
+### Keputusan
+- Master kelas dikelola di Referensi (bukan hardcode). Data awal tetap dari KelasSeeder (Kelas 1–6).
+- Paralel didukung di data/UI (field kode), tanpa mengubah struktur tabel yang sudah ada.
+
+### Sisa / tindak lanjut
+- Uji manual: tambah kelas paralel (mis. tingkat 1 kode A/B), pastikan muncul di Rombel/filter siswa dan penempatan rombel berjalan.

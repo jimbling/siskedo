@@ -171,6 +171,14 @@ class CoreModule implements Module
                 'sort' => 40,
                 'children' => [
                     [
+                        'key' => 'referensi.kelas',
+                        'label' => 'Kelas',
+                        'icon' => 'graduation-cap',
+                        'route' => 'referensi.kelas',
+                        'permission' => 'referensi.manage',
+                        'sort' => 10,
+                    ],
+                    [
                         'key' => 'referensi.agama',
                         'label' => 'Agama',
                         'icon' => 'pray',

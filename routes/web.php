@@ -168,6 +168,7 @@ Route::middleware(['web', 'EnsureInstalled', 'auth'])->group(function () {
     // Rute Referensi (Admin Manajemen)
     Route::middleware('can:referensi.manage')->group(function () {
         Route::get('/referensi/akademik', App\Livewire\Referensi\Akademik::class)->name('referensi.akademik');
+        Route::get('/referensi/kelas', App\Livewire\Referensi\Kelas::class)->name('referensi.kelas');
         Route::get('/referensi/agama', App\Livewire\Referensi\ReferensiTable::class)->name('referensi.agama');
         Route::get('/referensi/pendidikan', App\Livewire\Referensi\ReferensiTable::class)->name('referensi.pendidikan');
         Route::get('/referensi/pekerjaan', App\Livewire\Referensi\ReferensiTable::class)->name('referensi.pekerjaan');

@@ -136,16 +136,23 @@ class SimpleMenuSeeder extends Seeder
             }
         }
 
-        // Add children to referensi menu - agama only for now
+        // Add children to referensi menu
         $referensi = Menu::where('key', 'referensi')->first();
         if ($referensi) {
-            Menu::firstOrCreate([
-                'key' => 'referensi.agama',
-                'label' => 'Agama',
-                'icon' => 'pray',
-                'sort' => 10,
-                'parent_id' => $referensi->id,
-            ]);
+            $refChildren = [
+                ['key' => 'referensi.kelas', 'label' => 'Kelas', 'icon' => 'graduation-cap', 'route' => 'referensi.kelas', 'permission' => 'referensi.manage', 'sort' => 10],
+                ['key' => 'referensi.agama', 'label' => 'Agama', 'icon' => 'pray', 'route' => 'referensi.agama', 'permission' => 'referensi.manage', 'sort' => 20],
+            ];
+            foreach ($refChildren as $childData) {
+                Menu::firstOrCreate(['key' => $childData['key']], [
+                    'label' => $childData['label'],
+                    'icon' => $childData['icon'],
+                    'route' => $childData['route'] ?? null,
+                    'permission' => $childData['permission'] ?? null,
+                    'sort' => $childData['sort'],
+                    'parent_id' => $referensi->id,
+                ]);
+            }
         }
 
         // Add children to pengaturan menu
