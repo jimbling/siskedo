@@ -397,6 +397,9 @@ class BantuanSuratService
 
         $pdfContent = $mpdf->Output('S', 'S');
 
+        $ids = $records->pluck('id')->toArray();
+        SiswaProgramBantuan::whereIn('id', $ids)->update(['sudah_dicetak' => true]);
+
         $tahun = $first->tahun_terima ?? now()->format('Y');
         $tahap = preg_replace('/[^A-Za-z0-9_-]+/', '-', (string) ($first->tahap ?? 'tahap'));
         $prefix = $isNominasi ? 'surat-aktivasi-simpel-pip' : 'surat-keterangan-pip';

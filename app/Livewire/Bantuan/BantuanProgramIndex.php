@@ -418,7 +418,7 @@ class BantuanProgramIndex extends Component
 
         // Ambil semua record sesuai filter (tanpa paginasi)
         $query = SiswaProgramBantuan::query()
-            ->with(['siswa', 'programBantuan'])
+            ->with('siswa')
             ->where('tahun_terima', $this->tahun);
 
         if ($this->tahap !== 'semua' && $this->tahap !== '') {
