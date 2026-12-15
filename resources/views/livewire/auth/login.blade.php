@@ -56,6 +56,53 @@
         </div>
     @endif
 
+    @if ($showTwoFactor)
+        <div class="mt-6 space-y-4">
+            <div class="rounded-siskedo-lg border border-brand-200 bg-brand-50 p-4 text-brand-800 dark:border-brand-900/50 dark:bg-brand-950/40 dark:text-brand-200">
+                <div class="flex items-start gap-2.5">
+                    <svg class="mt-0.5 h-5 w-5 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3Z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="m9 12 2 2 4-4" />
+                    </svg>
+                    <div>
+                        <p class="text-sm font-semibold">Verifikasi Dua Faktor</p>
+                        <p class="text-xs">Masukkan 6 digit kode dari Google Authenticator, atau salah satu <span class="font-semibold">recovery code</span> jika Anda kehilangan akses authenticator.</p>
+                    </div>
+                </div>
+            </div>
+
+            <form wire:submit="verifyTwoFactor" class="space-y-4">
+                <div>
+                    <label for="twoFactorCode" class="mb-1 block text-sm font-medium text-ink-700 dark:text-ink-200">Kode Autentikasi / Recovery Code</label>
+                    <input id="twoFactorCode" type="text" inputmode="text" maxlength="20"
+                           wire:model="twoFactorCode" autocomplete="one-time-code" required autofocus
+                           class="w-full rounded-siskedo-md border border-ink-200 bg-white px-3 py-3 text-center text-xl font-semibold tracking-[0.25em] text-ink-800 placeholder:text-ink-300 focus:border-brand-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 dark:border-ink-700 dark:bg-ink-900 dark:text-ink-100 dark:placeholder:text-ink-600"
+                           placeholder="000000 / KODE-RECOVERY" />
+                    @error('twoFactorCode')
+                        <p class="mt-1 text-xs text-rose-600 dark:text-rose-400">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <button type="submit"
+                        wire:loading.attr="disabled" wire:target="verifyTwoFactor"
+                        class="inline-flex w-full items-center justify-center gap-2 rounded-siskedo-md bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-80 dark:focus-visible:ring-offset-ink-900">
+                    <span wire:loading.remove wire:target="verifyTwoFactor">Verifikasi &amp; Masuk</span>
+                    <span wire:loading.flex wire:target="verifyTwoFactor" class="items-center gap-2">
+                        <svg class="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
+                            <path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 0 1 8-8v3a5 5 0 0 0-5 5H4z"></path>
+                        </svg>
+                        <span>Memverifikasi...</span>
+                    </span>
+                </button>
+
+                <button type="button" wire:click="cancelTwoFactor"
+                        class="w-full rounded-siskedo-md border border-ink-200 px-4 py-2.5 text-sm font-medium text-ink-600 hover:bg-ink-50 dark:border-ink-700 dark:text-ink-300 dark:hover:bg-ink-800">
+                    Kembali ke halaman login
+                </button>
+            </form>
+        </div>
+    @else
     <form wire:submit="login" class="mt-6 space-y-4">
         <div>
             <label class="mb-1 block text-sm font-medium text-ink-700 dark:text-ink-200" for="email">Email</label>
@@ -109,6 +156,7 @@
             Sedang memverifikasi akun Anda, mohon tunggu.
         </p>
     </form>
+    @endif
 
     <p class="mt-6 text-xs text-ink-500 dark:text-ink-400">
         Akun hanya dapat dibuat oleh Super Admin melalui halaman installer.

@@ -142,6 +142,223 @@
                 </div>
             </x-ui.card>
 
+            {{-- Autentikasi Dua Faktor (2FA) --}}
+            <x-ui.card>
+                <div class="p-6">
+                    <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <h2 class="text-base font-semibold text-ink-900 dark:text-white">Autentikasi Dua Faktor (2FA)</h2>
+                                @if ($twoFactorEnabled)
+                                    <span class="inline-flex items-center rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">Aktif</span>
+                                @else
+                                    <span class="inline-flex items-center rounded-full bg-ink-100 px-2.5 py-0.5 text-xs font-semibold text-ink-600 dark:bg-ink-800 dark:text-ink-300">Belum aktif</span>
+                                @endif
+                            </div>
+                            <p class="mt-1 text-sm text-ink-500 dark:text-ink-400">
+                                Tambahkan lapisan keamanan dengan kode 6 digit dari aplikasi <span class="font-medium text-ink-700 dark:text-ink-200">Google Authenticator</span> (atau aplikasi TOTP lain) saat login.
+                            </p>
+                        </div>
+                    </div>
+
+                    @if (! $twoFactorFeatureAvailable)
+                        <div class="mt-4 rounded-siskedo-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">
+                            Fitur 2FA sedang dinonaktifkan oleh administrator. Hubungi administrator jika Anda memerlukan fitur ini.
+                        </div>
+                    @endif
+
+                    <div class="mt-5">
+                        @if ($twoFactorEnabled)
+                            <div class="rounded-siskedo-lg border border-emerald-200 bg-emerald-50 p-4 dark:border-emerald-900/40 dark:bg-emerald-950/20">
+                                <div class="flex items-start gap-3">
+                                    <div class="mt-0.5 flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300">
+                                        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75m-3-7.036A11.959 11.959 0 0 1 3.598 6 11.99 11.99 0 0 0 3 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285Z" />
+                                        </svg>
+                                    </div>
+                                    <div>
+                                        <p class="text-sm font-semibold text-emerald-800 dark:text-emerald-200">2FA aktif untuk akun ini</p>
+                                        <p class="mt-0.5 text-xs text-emerald-700 dark:text-emerald-300/90">Setiap login akan diminta kode 6 digit dari Google Authenticator. Simpan akses ke aplikasi authenticator Anda.</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            @if ($showRecoveryCodes && count($twoFactorRecoveryCodesPlain) > 0)
+                                <div class="mt-4 rounded-siskedo-lg border border-amber-300 bg-amber-50 p-4 dark:border-amber-900/60 dark:bg-amber-950/30">
+                                    <div class="flex items-start gap-3">
+                                        <div class="mt-0.5 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-200">
+                                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z" />
+                                            </svg>
+                                        </div>
+                                        <div class="min-w-0 flex-1">
+                                            <p class="text-sm font-semibold text-amber-900 dark:text-amber-100">Simpan Recovery Code Cadangan Anda!</p>
+                                            <p class="mt-1 text-xs text-amber-800 dark:text-amber-200">
+                                                Jika Anda kehilangan HP atau aplikasi Google Authenticator, kode-kode ini adalah <strong>satu-satunya cara</strong> untuk masuk ke akun Anda. Setiap kode hanya bisa digunakan <strong>satu kali</strong>. Kode ini hanya ditampilkan saat ini.
+                                            </p>
+
+                                            <div class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 font-mono text-xs font-semibold text-ink-900 dark:text-ink-100 select-all">
+                                                @foreach ($twoFactorRecoveryCodesPlain as $code)
+                                                    <div class="rounded-siskedo-md border border-amber-200 bg-white px-2.5 py-1.5 text-center dark:border-amber-900/60 dark:bg-ink-900">
+                                                        {{ $code }}
+                                                    </div>
+                                                @endforeach
+                                            </div>
+
+                                            <div class="mt-3 flex flex-wrap items-center gap-2">
+                                                <button type="button" wire:click="downloadRecoveryCodes"
+                                                    class="inline-flex items-center gap-1.5 rounded-siskedo-md border border-ink-200 bg-white px-3 py-1.5 text-xs font-semibold text-ink-700 hover:bg-ink-50 dark:border-ink-700 dark:bg-ink-900 dark:text-ink-200 dark:hover:bg-ink-800">
+                                                    <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.5V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3" />
+                                                    </svg>
+                                                    Unduh Kode (.txt)
+                                                </button>
+                                                <button type="button" wire:click="dismissRecoveryCodes"
+                                                    class="rounded-siskedo-md bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-700">
+                                                    Saya Sudah Menyimpan Kode
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            @endif
+
+                            <div class="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-ink-200 pt-4 dark:border-ink-800">
+                                <div class="text-xs text-ink-500 dark:text-ink-400">
+                                    <span>Sisa Recovery Code: <strong>{{ $remainingRecoveryCodes }}</strong> kode aktif.</span>
+                                </div>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <button type="button" wire:click="regenerateRecoveryCodes" wire:loading.attr="disabled" wire:target="regenerateRecoveryCodes"
+                                        class="rounded-siskedo-md border border-ink-200 bg-white px-3 py-2 text-xs font-semibold text-ink-700 hover:bg-ink-50 dark:border-ink-700 dark:bg-ink-900 dark:text-ink-200 dark:hover:bg-ink-800">
+                                        <span wire:loading.remove wire:target="regenerateRecoveryCodes">Buat Ulang Recovery Code</span>
+                                        <span wire:loading wire:target="regenerateRecoveryCodes">Membuat...</span>
+                                    </button>
+
+                                    <flux:modal.trigger name="disable-2fa">
+                                        <button type="button"
+                                            class="rounded-siskedo-md border border-rose-200 bg-white px-3 py-2 text-xs font-semibold text-rose-700 transition-colors hover:bg-rose-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-300 dark:border-rose-900/60 dark:bg-ink-900 dark:text-rose-300 dark:hover:bg-rose-950/30">
+                                            Nonaktifkan 2FA
+                                        </button>
+                                    </flux:modal.trigger>
+                                </div>
+                            </div>
+                        @elseif ($showTwoFactorSetup)
+                            <div class="space-y-5 rounded-siskedo-lg border border-brand-200 bg-brand-50/40 p-4 dark:border-brand-900/40 dark:bg-brand-950/20">
+                                <div>
+                                    <p class="text-sm font-semibold text-ink-900 dark:text-white">Langkah 1 - Scan QR Code</p>
+                                    <p class="mt-1 text-xs text-ink-600 dark:text-ink-300">Buka aplikasi <span class="font-medium">Google Authenticator</span> di HP, lalu scan QR code di bawah ini. Jika tidak bisa scan, masukkan kode rahasia secara manual.</p>
+                                </div>
+
+                                <div class="flex flex-col items-start gap-5 sm:flex-row sm:items-center">
+                                    <div class="rounded-siskedo-md border border-ink-200 bg-white p-3 dark:border-ink-700 dark:bg-white">
+                                        @if ($twoFactorQrCodeSvg)
+                                            <img src="{{ $twoFactorQrCodeSvg }}" alt="QR Code 2FA" class="h-44 w-44" />
+                                        @endif
+                                    </div>
+                                    <div class="min-w-0 flex-1">
+                                        <p class="text-xs font-medium text-ink-500 dark:text-ink-400">Kode rahasia (manual entry)</p>
+                                        <div class="mt-1 select-all break-all rounded-siskedo-md border border-ink-200 bg-white px-3 py-2 font-mono text-sm text-ink-800 dark:border-ink-700 dark:bg-ink-900 dark:text-ink-100">
+                                            {{ $twoFactorSecret }}
+                                        </div>
+                                        <p class="mt-2 text-xs text-ink-500 dark:text-ink-400">Simpan kode ini di tempat aman. Jangan bagikan ke siapa pun.</p>
+                                    </div>
+                                </div>
+
+                                <div class="border-t border-brand-200/70 pt-4 dark:border-brand-900/40">
+                                    <p class="text-sm font-semibold text-ink-900 dark:text-white">Langkah 2 - Konfirmasi kode</p>
+                                    <p class="mt-1 text-xs text-ink-600 dark:text-ink-300">Masukkan 6 digit kode yang muncul di Google Authenticator untuk mengaktifkan 2FA.</p>
+
+                                    <div class="mt-3 flex flex-col gap-3 sm:flex-row sm:items-end">
+                                        <div class="w-full sm:max-w-xs">
+                                            <label for="twoFactorConfirmCode" class="mb-1 block text-sm font-medium text-ink-700 dark:text-ink-200">Kode 6 digit</label>
+                                            <input id="twoFactorConfirmCode" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6"
+                                                wire:model="twoFactorConfirmCode" autocomplete="one-time-code"
+                                                class="w-full rounded-siskedo-md border border-ink-200 bg-white px-3 py-2.5 text-center text-lg font-semibold tracking-[0.35em] text-ink-800 placeholder:text-ink-300 focus:border-brand-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 dark:border-ink-700 dark:bg-ink-900 dark:text-ink-100 dark:placeholder:text-ink-600"
+                                                placeholder="000000" />
+                                            @error('twoFactorConfirmCode')
+                                                <p class="mt-1 text-xs text-rose-600 dark:text-rose-400">{{ $message }}</p>
+                                            @enderror
+                                        </div>
+                                        <div class="flex gap-2">
+                                            <button type="button" wire:click="confirmTwoFactor" wire:loading.attr="disabled" wire:target="confirmTwoFactor"
+                                                class="rounded-siskedo-md bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 disabled:opacity-70">
+                                                <span wire:loading.remove wire:target="confirmTwoFactor">Aktifkan 2FA</span>
+                                                <span wire:loading wire:target="confirmTwoFactor">Memverifikasi...</span>
+                                            </button>
+                                            <button type="button" wire:click="cancelTwoFactorSetup"
+                                                class="rounded-siskedo-md border border-ink-200 bg-white px-4 py-2.5 text-sm font-semibold text-ink-700 hover:bg-ink-50 dark:border-ink-700 dark:bg-ink-900 dark:text-ink-200 dark:hover:bg-ink-800">
+                                                Batal
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        @else
+                            <div class="flex flex-wrap items-center gap-3">
+                                <button type="button" wire:click="beginTwoFactorSetup" wire:loading.attr="disabled" wire:target="beginTwoFactorSetup"
+                                    @if(! $twoFactorFeatureAvailable) disabled @endif
+                                    class="inline-flex items-center gap-2 rounded-siskedo-md bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 disabled:cursor-not-allowed disabled:opacity-60">
+                                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V7.5a4.5 4.5 0 1 0-9 0v3m-.75 0h10.5a1.5 1.5 0 0 1 1.5 1.5v7.5a1.5 1.5 0 0 1-1.5 1.5H6.75a1.5 1.5 0 0 1-1.5-1.5V12a1.5 1.5 0 0 1 1.5-1.5Z" />
+                                    </svg>
+                                    <span wire:loading.remove wire:target="beginTwoFactorSetup">Aktifkan 2FA (Google Authenticator)</span>
+                                    <span wire:loading wire:target="beginTwoFactorSetup">Menyiapkan...</span>
+                                </button>
+                                <p class="text-xs text-ink-500 dark:text-ink-400">Opsional. Disarankan untuk akun admin/operator.</p>
+                            </div>
+                        @endif
+                    </div>
+
+                    @can('settings.manage')
+                        <div class="mt-6 border-t border-ink-200 pt-5 dark:border-ink-800">
+                            <p class="text-sm font-semibold text-ink-900 dark:text-white">Pengaturan Admin (Global)</p>
+                            <p class="mt-1 text-xs text-ink-500 dark:text-ink-400">Atur ketersediaan fitur 2FA untuk seluruh pengguna. Saat dinonaktifkan, tidak ada pengguna yang diminta kode 2FA saat login (meskipun sudah pernah mengaktifkannya).</p>
+
+                            <div class="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                                <label class="inline-flex items-center gap-3 text-sm text-ink-700 dark:text-ink-200">
+                                    <input type="checkbox" wire:model="globalTwoFactorEnabled"
+                                        class="h-4 w-4 rounded border-ink-300 text-brand-600 focus:ring-brand-300 dark:border-ink-600 dark:bg-ink-900" />
+                                    <span>Izinkan fitur 2FA (opsional per pengguna)</span>
+                                </label>
+                                <button type="button" wire:click="saveGlobalTwoFactorSetting" wire:loading.attr="disabled" wire:target="saveGlobalTwoFactorSetting"
+                                    class="inline-flex items-center rounded-siskedo-md border border-ink-200 bg-white px-3 py-2 text-sm font-semibold text-ink-700 hover:bg-ink-50 dark:border-ink-700 dark:bg-ink-900 dark:text-ink-200 dark:hover:bg-ink-800">
+                                    <span wire:loading.remove wire:target="saveGlobalTwoFactorSetting">Simpan Pengaturan 2FA</span>
+                                    <span wire:loading wire:target="saveGlobalTwoFactorSetting">Menyimpan...</span>
+                                </button>
+                            </div>
+                        </div>
+                    @endcan
+                </div>
+            </x-ui.card>
+
+            <flux:modal name="disable-2fa" class="max-w-md">
+                <div class="space-y-4">
+                    <div>
+                        <flux:heading size="lg">Nonaktifkan 2FA?</flux:heading>
+                        <flux:text class="mt-1">Akun ini tidak akan lagi diminta kode Google Authenticator saat login. Masukkan kata sandi Anda untuk konfirmasi.</flux:text>
+                    </div>
+                    <div>
+                        <label for="passwordForDisable2fa" class="mb-1 block text-sm font-medium text-ink-700 dark:text-ink-200">Kata sandi</label>
+                        <input id="passwordForDisable2fa" type="password" wire:model="passwordForDisable2fa"
+                            class="w-full rounded-siskedo-md border border-ink-200 bg-white px-3 py-2.5 text-sm text-ink-800 focus:border-brand-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 dark:border-ink-700 dark:bg-ink-900 dark:text-ink-100"
+                            placeholder="Masukkan kata sandi" autocomplete="current-password" />
+                        @error('passwordForDisable2fa')
+                            <p class="mt-1 text-xs text-rose-600 dark:text-rose-400">{{ $message }}</p>
+                        @enderror
+                    </div>
+                    <div class="flex justify-end gap-2">
+                        <flux:modal.close>
+                            <button type="button" class="rounded-siskedo-md border border-ink-200 bg-white px-4 py-2.5 text-sm font-semibold text-ink-700 hover:bg-ink-50 dark:border-ink-700 dark:bg-ink-900 dark:text-ink-200">Batal</button>
+                        </flux:modal.close>
+                        <button type="button" wire:click="disableTwoFactor" wire:loading.attr="disabled" wire:target="disableTwoFactor"
+                            class="rounded-siskedo-md bg-rose-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-rose-700 disabled:opacity-70">
+                            <span wire:loading.remove wire:target="disableTwoFactor">Ya, Nonaktifkan</span>
+                            <span wire:loading wire:target="disableTwoFactor">Memproses...</span>
+                        </button>
+                    </div>
+                </div>
+            </flux:modal>
+
             {{-- Avatar & Foto Profil --}}
             <x-ui.card>
                 <div class="p-6">

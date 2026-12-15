@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="id" dir="ltr" class="h-full">
 <head>
     <meta charset="UTF-8">
@@ -148,6 +148,15 @@
                             <span class="font-semibold text-ink-900 dark:text-white">{{ auth()->user()->name }}</span>
                             <span class="rounded-full bg-brand-100 px-2 py-0.5 text-[10px] font-semibold text-brand-700 dark:bg-brand-900/30 dark:text-brand-300">{{ auth()->user()->getRoleNames()->first() ?: 'Pengguna' }}</span>
                         </div>
+
+                        <a href="{{ route('settings.account') }}" wire:navigate
+                            class="inline-flex items-center gap-2 rounded-siskedo-md border border-ink-200 bg-white px-3 py-1.5 text-xs font-medium text-ink-600 transition-colors hover:bg-ink-50 hover:text-ink-800 dark:border-ink-700 dark:bg-ink-900 dark:text-ink-300 dark:hover:bg-ink-800 dark:hover:text-white"
+                            title="Akun Saya">
+                            <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z" />
+                            </svg>
+                            <span class="hidden sm:inline">Akun</span>
+                        </a>
 
                         <form method="POST" action="{{ route('logout') }}">
                             @csrf

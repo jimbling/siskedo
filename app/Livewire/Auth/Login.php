@@ -2,14 +2,16 @@
 
 namespace App\Livewire\Auth;
 
+use App\Models\Settings;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Livewire\Component;
+use PragmaRX\Google2FA\Google2FA;
 
 /**
- * Komponen Login SISKEDO (CUSTOM – tidak pakai Laravel Breeze/Fortify).
+ * Komponen Login SISKEDO (CUSTOM — tidak pakai Laravel Breeze/Fortify).
  *
  * Fitur keamanan login:
  * - Rate limiting per email + IP address (brute-force protection).
@@ -29,6 +31,13 @@ class Login extends Component
     public string $password = '';
 
     public bool $remember = false;
+
+    // --- 2FA Challenge ---
+    public bool $showTwoFactor = false;
+
+    public string $twoFactorCode = '';
+
+    public ?int $pendingUserId = null;
 
     /** Maksimal percobaan login gagal per email + IP sebelum terkunci */
     public const MAX_ATTEMPTS = 5;
@@ -95,7 +104,7 @@ class Login extends Component
         $user = User::where('email', $this->email)->first();
 
         $authenticated = $user !== null
-            && Auth::attempt(['email' => $this->email, 'password' => $this->password], $this->remember);
+            && Auth::validate(['email' => $this->email, 'password' => $this->password]);
 
         if (! $authenticated) {
             // Catat percobaan gagal ke rate limiter
@@ -112,25 +121,149 @@ class Login extends Component
             $this->nextAttemptNumber = self::MAX_ATTEMPTS - $remaining + 1;
 
             // Pesan aman: jangan bocorkan apakah email terdaftar
-            $this->addError('email', "Email atau kata sandi salah. " .
-                "Percobaan ke-{$this->nextAttemptNumber} dari " . self::MAX_ATTEMPTS . ". " .
+            $this->addError('email', 'Email atau kata sandi salah. '.
+                "Percobaan ke-{$this->nextAttemptNumber} dari ".self::MAX_ATTEMPTS.'. '.
                 "Sisa percobaan: {$remaining}.");
+
+            return;
+        }
+
+        // --- Password benar: apakah butuh 2FA? ---
+        if ($this->userRequiresTwoFactor($user)) {
+            RateLimiter::clear($key);
+            session()->forget('login_last_email');
+            session([
+                'two_factor.pending_user_id' => $user->id,
+                'two_factor.remember' => $this->remember,
+            ]);
+
+            $this->pendingUserId = $user->id;
+            $this->showTwoFactor = true;
+            $this->twoFactorCode = '';
+            $this->resetErrorBag();
+            $this->resetValidation();
 
             return;
         }
 
         // --- Berhasil masuk ---
         RateLimiter::clear($key);
-        session()->forget('login_last_email');
-        session()->regenerate();
+        $this->completeLogin($user, $this->remember);
+    }
 
-        // Catat waktu login terakhir
-        $user = Auth::user();
-        if ($user && method_exists($user, 'forceFill')) {
-            $user->forceFill(['last_login_at' => now()])->save();
+    /**
+     * Apakah user ini wajib verifikasi 2FA?
+     */
+    protected function userRequiresTwoFactor(?User $user): bool
+    {
+        if (! $user) {
+            return false;
         }
 
+        // Fitur 2FA bisa dimatikan global (opsional).
+        if (! (bool) Settings::get('security.two_factor_enabled', true)) {
+            return false;
+        }
+
+        return (bool) $user->two_factor_enabled
+            && ! empty($user->two_factor_secret);
+    }
+
+    /**
+     * Finalisasi login (setelah password benar, atau setelah 2FA valid).
+     */
+    protected function completeLogin(User $user, bool $remember = false): void
+    {
+        Auth::login($user, $remember);
+        session()->regenerate();
+        session()->forget(['two_factor.pending_user_id', 'two_factor.remember', 'login_last_email']);
+
+        $user->forceFill(['last_login_at' => now()])->save();
+
+        $this->showTwoFactor = false;
+        $this->pendingUserId = null;
+        $this->twoFactorCode = '';
+
         $this->redirectIntended(route('dashboard'), navigate: true);
+    }
+
+    /**
+     * Verifikasi kode 6-digit dari Google Authenticator atau recovery code.
+     */
+    public function verifyTwoFactor(): void
+    {
+        $this->validate([
+            'twoFactorCode' => ['required', 'string', 'min:6', 'max:20'],
+        ], [
+            'twoFactorCode.required' => 'Kode autentikasi / recovery code wajib diisi.',
+            'twoFactorCode.min' => 'Kode tidak valid.',
+        ]);
+
+        $pendingId = (int) session('two_factor.pending_user_id', $this->pendingUserId ?? 0);
+        if (! $pendingId) {
+            $this->cancelTwoFactor();
+
+            return;
+        }
+
+        $rateKey = 'two-factor:'.$pendingId.'|'.request()->ip();
+        if (RateLimiter::tooManyAttempts($rateKey, 5)) {
+            $seconds = RateLimiter::availableIn($rateKey);
+            $this->addError('twoFactorCode', "Terlalu banyak percobaan. Coba lagi dalam {$seconds} detik.");
+
+            return;
+        }
+
+        $user = User::find($pendingId);
+        if (! $user || ! $user->two_factor_enabled || empty($user->two_factor_secret)) {
+            RateLimiter::hit($rateKey, 60);
+            $this->cancelTwoFactor();
+
+            return;
+        }
+
+        $code = strtoupper(trim($this->twoFactorCode));
+        $valid = false;
+        $usedRecovery = false;
+
+        // 1) Coba TOTP 6 digit
+        if (preg_match('/^\d{6}$/', $code)) {
+            $google2fa = new Google2FA;
+            $valid = $google2fa->verifyKey($user->two_factor_secret, $code, 1);
+        }
+
+        // 2) Fallback: recovery code (sekali pakai)
+        if (! $valid) {
+            $usedRecovery = $user->consumeTwoFactorRecoveryCode($code);
+            $valid = $usedRecovery;
+        }
+
+        if (! $valid) {
+            RateLimiter::hit($rateKey, 60);
+            $this->addError('twoFactorCode', 'Kode autentikasi / recovery code salah. Silakan coba lagi.');
+
+            return;
+        }
+
+        RateLimiter::clear($rateKey);
+        $user->forceFill(['two_factor_confirmed_at' => now()])->save();
+
+        $remember = (bool) session('two_factor.remember', false);
+        $this->completeLogin($user, $remember);
+    }
+
+    /**
+     * Batal verifikasi 2FA, kembali ke form email/password.
+     */
+    public function cancelTwoFactor(): void
+    {
+        session()->forget(['two_factor.pending_user_id', 'two_factor.remember']);
+
+        $this->showTwoFactor = false;
+        $this->pendingUserId = null;
+        $this->twoFactorCode = '';
+        $this->resetErrorBag();
+        $this->resetValidation();
     }
 
     /**
@@ -144,7 +277,7 @@ class Login extends Component
 
         $this->refreshLockState();
 
-        // Kunci baru saja berakhir → hapus pesan error lama agar user bisa coba lagi
+        // Kunci baru saja berakhir — hapus pesan error lama agar user bisa coba lagi
         if ($wasLocked && ! $this->isLocked) {
             $this->resetErrorBag('email');
         }
