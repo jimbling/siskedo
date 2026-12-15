@@ -87,6 +87,28 @@
                        placeholder="NISN / NIPD / Nama..."
                        class="w-full rounded-siskedo-md border border-ink-200 bg-white px-3 py-2 text-sm dark:border-ink-700 dark:bg-ink-900" />
             </div>
+
+            <div class="flex flex-col justify-end gap-1">
+                <span class="text-xs font-medium text-ink-500 dark:text-ink-400 lg:opacity-0" aria-hidden="true">Aksi</span>
+                <button type="button"
+                        wire:click="cetakMasal"
+                        wire:loading.attr="disabled"
+                        wire:target="cetakMasal"
+                        @disabled(! $cetakMasalEnabled)
+                        title="{{ $cetakMasalEnabled ? 'Cetak semua surat keterangan dalam satu file PDF' : 'Pilih Tahun dan Tahap terlebih dahulu' }}"
+                        class="inline-flex items-center gap-2 rounded-siskedo-md border border-brand-200 bg-brand-50 px-3 py-2 text-sm font-semibold text-brand-700 hover:bg-brand-100 disabled:cursor-not-allowed disabled:border-ink-200 disabled:bg-ink-100 disabled:text-ink-400 dark:border-brand-800 dark:bg-brand-900/20 dark:text-brand-300 dark:hover:bg-brand-900/30 dark:disabled:border-ink-700 dark:disabled:bg-ink-800 dark:disabled:text-ink-500">
+                    <svg wire:loading.remove wire:target="cetakMasal" xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/>
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 14h12v8H6z"/>
+                    </svg>
+                    <svg wire:loading wire:target="cetakMasal" class="h-4 w-4 animate-spin" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+                    </svg>
+                    <span wire:loading.remove wire:target="cetakMasal">Cetak Masal</span>
+                    <span wire:loading wire:target="cetakMasal">Menyiapkan...</span>
+                </button>
+            </div>
         </div>
 
         <!-- Tabel -->

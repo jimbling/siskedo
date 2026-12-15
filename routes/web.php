@@ -127,6 +127,10 @@ Route::middleware(['web', 'EnsureInstalled', 'auth'])->group(function () {
             ->name('bantuan.surat.download');
         Route::get('/bantuan/{bantuan:uuid}/surat/download-aktivasi', [App\Http\Controllers\BantuanSuratController::class, 'download'])
             ->name('bantuan.surat.download_aktivasi');
+        // Unduh hasil Cetak Masal (gabungan PDF per Tahun+Tahap)
+        Route::get('/bantuan/cetak-masal/download/{filename}', [App\Http\Controllers\BantuanSuratController::class, 'downloadMasal'])
+            ->where('filename', '[A-Za-z0-9._-]+')
+            ->name('bantuan.cetak-masal-download');
 
         // Rekap Bantuan: halaman analisis + cetak PDF rekap tahunan
         Route::get('/rekap-bantuan', App\Livewire\Bantuan\RekapBantuanIndex::class)->name('bantuan.rekap');

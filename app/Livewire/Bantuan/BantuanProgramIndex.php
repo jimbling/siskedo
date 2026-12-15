@@ -400,6 +400,61 @@ class BantuanProgramIndex extends Component
             );
         }
     }
+
+    /** Cetak masal semua record sesuai filter Tahun + Tahap */
+    public function cetakMasal()
+    {
+        abort_unless(auth()->user()?->can('siswa.view'), 403);
+
+        if ($this->tahun === '' || $this->tahap === '' || $this->tahap === 'semua') {
+            Flux::toast(
+                text: 'Pilih terlebih dahulu Tahun dan Tahap (bukan "Semua Tahap") untuk cetak masal.',
+                variant: 'warning',
+                duration: 5000,
+                position: 'bottom-end',
+            );
+            return;
+        }
+
+        // Ambil semua record sesuai filter (tanpa paginasi)
+        $query = SiswaProgramBantuan::query()
+            ->with(['siswa', 'programBantuan'])
+            ->where('tahun_terima', $this->tahun);
+
+        if ($this->tahap !== 'semua' && $this->tahap !== '') {
+            $query->where('tahap', $this->tahap);
+        }
+
+        $records = $query->get();
+
+        if ($records->isEmpty()) {
+            Flux::toast(
+                text: 'Tidak ada data bantuan untuk filter Tahun ' . $this->tahun . ' dan Tahap ' . $this->tahap . '.',
+                variant: 'info',
+                duration: 5000,
+                position: 'bottom-end',
+            );
+            return;
+        }
+
+        // Generate batch PDF (service menyimpan ke R2 dan mengembalikan path relativ)
+        try {
+            $sekolah = \App\Models\SchoolIdentity::instance();
+            $pdfPath = \App\Services\BantuanSuratService::generateMasal($records, $sekolah);
+
+            // Redirect ke route download massal (signed URL R2)
+            $filename = basename($pdfPath);
+            return redirect()->route('bantuan.cetak-masal-download', ['filename' => $filename]);
+        } catch (\Throwable $e) {
+            report($e);
+            Flux::toast(
+                text: 'Gagal generate cetak masal: ' . $e->getMessage(),
+                variant: 'danger',
+                duration: 8000,
+                position: 'bottom-end',
+            );
+        }
+    }
     /** Opsi tahun dari DB (khusus PIP) */
     private function tahunOptions(): array
     {
@@ -506,6 +561,8 @@ class BantuanProgramIndex extends Component
             'totalBelumDicetak' => $totalBelumDicetak,
             'perJenis' => $perJenis,
             'tahunDipilih' => $this->tahun !== '',
+            'cetakMasalEnabled' => ($this->tahun !== '' && $this->tahap !== '' && $this->tahap !== 'semua'),
+            'tahapDipilih' => $this->tahap,
         ])->layout('layouts.app');
     }
 }

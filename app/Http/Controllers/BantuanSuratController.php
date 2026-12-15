@@ -80,5 +80,47 @@ class BantuanSuratController extends Controller
 
         return redirect()->away($signedUrl);
     }
+
+    /**
+     * Download PDF cetak masal (gabungan surat per Tahun + Tahap).
+     * File disimpan di R2 path: bantuan/surat-masal/{filename}
+     */
+    public function downloadMasal(string $filename)
+    {
+        abort_unless(Auth::user()?->can('bantuan.view') || Auth::user()?->can('bantuan.verify'), 403);
+
+        $safeName = basename($filename);
+        if ($safeName !== $filename || preg_match('/\A[A-Za-z0-9._-]+\.pdf\z/', $safeName) !== 1) {
+            abort(404);
+        }
+
+        $relativePath = 'bantuan/surat-masal/' . $safeName;
+        $disk = Storage::disk('r2');
+
+        if (! $disk->exists($relativePath)) {
+            abort(404, 'File PDF cetak masal tidak ditemukan di R2.');
+        }
+
+        $s3 = new S3Client([
+            'endpoint' => config('filesystems.disks.r2.endpoint'),
+            'region' => config('filesystems.disks.r2.region', 'auto'),
+            'version' => 'latest',
+            'use_path_style_endpoint' => true,
+            'credentials' => [
+                'key' => config('filesystems.disks.r2.key'),
+                'secret' => config('filesystems.disks.r2.secret'),
+            ],
+        ]);
+
+        $command = $s3->getCommand('GetObject', [
+            'Bucket' => config('filesystems.disks.r2.bucket'),
+            'Key' => $relativePath,
+            'ResponseContentDisposition' => 'attachment; filename="' . $safeName . '"',
+        ]);
+        $request = $s3->createPresignedRequest($command, '+15 minutes');
+        $signedUrl = (string) $request->getUri();
+
+        return redirect()->away($signedUrl);
+    }
 }
 
