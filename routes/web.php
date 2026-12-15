@@ -76,11 +76,21 @@ Route::middleware(['web', 'EnsureInstalled', 'auth'])->group(function () {
             ]);
         })->name('siswa.import.template');
         Route::get('/siswa/import/download-log/{filename}', function (string $filename) {
-            $path = storage_path('app/private/siskedo/import-logs/' . $filename);
-            if (! file_exists($path)) {
+            $safeName = basename($filename);
+            if ($safeName !== $filename || preg_match('/\A[A-Za-z0-9._-]+\z/', $safeName) !== 1) {
                 abort(404);
             }
-            return response()->download($path, $filename, [
+
+            $dir = storage_path('app/private/siskedo/import-logs');
+            $path = $dir . DIRECTORY_SEPARATOR . $safeName;
+            $real = realpath($path);
+            $realDir = realpath($dir);
+
+            if ($real === false || $realDir === false || ! str_starts_with($real, $realDir . DIRECTORY_SEPARATOR) || ! is_file($real)) {
+                abort(404);
+            }
+
+            return response()->download($real, $safeName, [
                 'Content-Type' => 'text/csv; charset=UTF-8',
             ]);
         })->name('siswa.import.download-log');

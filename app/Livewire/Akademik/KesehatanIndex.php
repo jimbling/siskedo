@@ -168,7 +168,7 @@ class KesehatanIndex extends Component
             ->leftJoin('siswa_rombel', function ($join) {
                 $join->on('siswa_rombel.siswa_id', '=', 'siswa.id');
                 if ($this->tahunAjaranId) {
-                    $join->on('siswa_rombel.tahun_ajaran_id', '=', DB::raw((int) $this->tahunAjaranId));
+                    $join->where('siswa_rombel.tahun_ajaran_id', '=', (int) $this->tahunAjaranId);
                 } else {
                     $join->on('siswa_rombel.tahun_ajaran_id', '=', 'pengukuran_periodik.tahun_ajaran_id');
                 }

@@ -29,18 +29,18 @@ class BackupDownloadController extends Controller
             $filename = $log->filename ?: basename($log->r2_path);
 
             $s3 = new S3Client([
-                'endpoint' => env('R2_ENDPOINT'),
-                'region' => env('R2_REGION', 'auto'),
+                'endpoint' => config('filesystems.disks.r2.endpoint'),
+                'region' => config('filesystems.disks.r2.region', 'auto'),
                 'version' => 'latest',
                 'use_path_style_endpoint' => true,
                 'credentials' => [
-                    'key' => env('R2_ACCESS_KEY_ID'),
-                    'secret' => env('R2_SECRET_ACCESS_KEY'),
+                    'key' => config('filesystems.disks.r2.key'),
+                    'secret' => config('filesystems.disks.r2.secret'),
                 ],
             ]);
 
             $command = $s3->getCommand('GetObject', [
-                'Bucket' => env('R2_BUCKET'),
+                'Bucket' => config('filesystems.disks.r2.bucket'),
                 'Key' => $log->r2_path,
                 'ResponseContentDisposition' => 'attachment; filename="'.$filename.'"',
             ]);

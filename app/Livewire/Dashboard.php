@@ -177,9 +177,14 @@ class Dashboard extends Component
         $tahunAjaranAktif = TahunAjaran::where('aktif', true)->first();
 
         // Samakan scope dengan halaman Akademik > Kesehatan (default TA aktif): pengukuran terakhir per siswa.
+        $latestSub = PengukuranPeriodik::query()
+            ->select('siswa_id', DB::raw('MAX(tanggal_periode) as max_tanggal'))
+            ->when($tahunAjaranAktif, fn ($q) => $q->where('tahun_ajaran_id', $tahunAjaranAktif->id))
+            ->groupBy('siswa_id');
+
         $latest = PengukuranPeriodik::query()
             ->select('pengukuran_periodik.*')
-            ->join(DB::raw('(SELECT siswa_id, MAX(tanggal_periode) as max_tanggal FROM pengukuran_periodik ' . ($tahunAjaranAktif ? 'WHERE tahun_ajaran_id = ' . (int) $tahunAjaranAktif->id . ' ' : '') . 'GROUP BY siswa_id) latest'), function ($join) {
+            ->joinSub($latestSub, 'latest', function ($join) {
                 $join->on('pengukuran_periodik.siswa_id', '=', 'latest.siswa_id')
                     ->on('pengukuran_periodik.tanggal_periode', '=', 'latest.max_tanggal');
             })

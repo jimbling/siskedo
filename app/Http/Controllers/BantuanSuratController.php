@@ -60,18 +60,18 @@ class BantuanSuratController extends Controller
 
         // Buat signed URL (temporary, 15 menit) agar browser langsung unduh dari R2
         $s3 = new S3Client([
-            'endpoint' => env('R2_ENDPOINT'),
-            'region' => env('R2_REGION', 'auto'),
+            'endpoint' => config('filesystems.disks.r2.endpoint'),
+            'region' => config('filesystems.disks.r2.region', 'auto'),
             'version' => 'latest',
             'use_path_style_endpoint' => true,
             'credentials' => [
-                'key' => env('R2_ACCESS_KEY_ID'),
-                'secret' => env('R2_SECRET_ACCESS_KEY'),
+                'key' => config('filesystems.disks.r2.key'),
+                'secret' => config('filesystems.disks.r2.secret'),
             ],
         ]);
 
         $command = $s3->getCommand('GetObject', [
-            'Bucket' => env('R2_BUCKET'),
+            'Bucket' => config('filesystems.disks.r2.bucket'),
             'Key' => $relativePath,
             'ResponseContentDisposition' => 'attachment; filename="'.$namaFile.'"',
         ]);
@@ -81,3 +81,4 @@ class BantuanSuratController extends Controller
         return redirect()->away($signedUrl);
     }
 }
+

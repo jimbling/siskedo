@@ -34,7 +34,7 @@ class BukuIndukCetakController extends Controller
                 $siswa,
                 SchoolIdentity::query()->first(),
                 $riwayat->tanggal_cetak?->toDateString(),
-                Auth::id() ?? 1,
+                Auth::id(),
             );
             $filePath = $riwayat->file_path ?: 'buku-induk/'.$siswa->uuid.'.pdf';
         }
@@ -66,7 +66,7 @@ class BukuIndukCetakController extends Controller
             $siswa,
             SchoolIdentity::query()->first(),
             $validated['tanggal'] ?? now()->toDateString(),
-            Auth::id() ?? 1,
+            Auth::id(),
         );
 
         return $this->download($siswa);
@@ -78,18 +78,18 @@ class BukuIndukCetakController extends Controller
     private function signedUrl(string $key, ?string $contentDisposition = null, int $minutes = 15): string
     {
         $s3 = new S3Client([
-            'endpoint' => env('R2_ENDPOINT'),
-            'region' => env('R2_REGION', 'auto'),
+            'endpoint' => config('filesystems.disks.r2.endpoint'),
+            'region' => config('filesystems.disks.r2.region', 'auto'),
             'version' => 'latest',
             'use_path_style_endpoint' => true,
             'credentials' => [
-                'key' => env('R2_ACCESS_KEY_ID'),
-                'secret' => env('R2_SECRET_ACCESS_KEY'),
+                'key' => config('filesystems.disks.r2.key'),
+                'secret' => config('filesystems.disks.r2.secret'),
             ],
         ]);
 
         $params = [
-            'Bucket' => env('R2_BUCKET'),
+            'Bucket' => config('filesystems.disks.r2.bucket'),
             'Key' => $key,
         ];
         if ($contentDisposition) {
@@ -109,3 +109,4 @@ class BukuIndukCetakController extends Controller
         return 'Buku_Induk_'.($siswa->nipd ?: $siswa->uuid).'_'.$nama.'.pdf';
     }
 }
+

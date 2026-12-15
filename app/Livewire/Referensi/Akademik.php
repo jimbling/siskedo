@@ -33,6 +33,7 @@ class Akademik extends Component
 
     public function mount(): void
     {
+        abort_unless(auth()->user()?->can('referensi.manage'), 403);
         $this->resetForm();
     }
 
@@ -86,6 +87,7 @@ class Akademik extends Component
 
     public function simpan(): void
     {
+        abort_unless(auth()->user()?->can('referensi.manage'), 403);
         $this->validate();
 
         $data = [
@@ -133,6 +135,7 @@ class Akademik extends Component
 
     public function setAktif(int $id, bool $aktif): void
     {
+        abort_unless(auth()->user()?->can('referensi.manage'), 403);
         if ($aktif) {
             // Set satu tahun ajaran aktif, non-aktifkan yang lain.
             DB::table('tahun_ajaran')->whereNotNull('id')->update(['aktif' => false]);
@@ -151,6 +154,7 @@ class Akademik extends Component
 
     public function deleteConfirmed(): void
     {
+        abort_unless(auth()->user()?->can('referensi.manage'), 403);
         $id = $this->deleteId;
         $this->modal('delete-tahun-ajaran')->close();
 

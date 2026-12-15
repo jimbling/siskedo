@@ -30,8 +30,13 @@ class Navigation extends Component
 
     public function mount(): void
     {
-        abort_unless(auth()->user()?->can('menu.manage'), 403);
+        $this->authorizeManage();
         $this->loadRows();
+    }
+
+    private function authorizeManage(): void
+    {
+        abort_unless(auth()->user()?->can('menu.manage'), 403);
     }
 
     public function loadRows(): void
@@ -52,6 +57,7 @@ class Navigation extends Component
 
     public function saveRows(): void
     {
+        $this->authorizeManage();
         $this->validate([
             'rows.*.label' => ['required', 'string', 'max:120'],
             'rows.*.sort' => ['required', 'integer', 'min:0'],
@@ -82,6 +88,7 @@ class Navigation extends Component
 
     public function addMenu(): void
     {
+        $this->authorizeManage();
         $validated = $this->validate([
             'form.key' => ['required', 'string', 'max:120', 'unique:menus,key', 'regex:/^[a-z0-9._-]+$/'],
             'form.label' => ['required', 'string', 'max:120'],
@@ -114,6 +121,7 @@ class Navigation extends Component
 
     public function deleteMenu(int $id): void
     {
+        $this->authorizeManage();
         Menu::findOrFail($id)->delete();
         $this->loadRows();
         session()->flash('status', 'Menu berhasil dihapus.');
@@ -121,6 +129,7 @@ class Navigation extends Component
 
     public function toggleActive(int $id): void
     {
+        $this->authorizeManage();
         $menu = Menu::findOrFail($id);
         $menu->update(['is_active' => ! $menu->is_active]);
         $this->loadRows();
@@ -128,6 +137,7 @@ class Navigation extends Component
 
     public function move(int $id, int $direction): void
     {
+        $this->authorizeManage();
         $menu = Menu::findOrFail($id);
         $siblings = Menu::where('parent_id', $menu->parent_id)
             ->orderBy('sort')
@@ -147,6 +157,7 @@ class Navigation extends Component
 
     public function syncFromCode(MenuSynchronizer $synchronizer, ModuleRegistry $registry): void
     {
+        $this->authorizeManage();
         $stats = $synchronizer->sync($registry->menus());
         $this->loadRows();
         session()->flash('status', "Sinkronisasi selesai: {$stats['created']} dibuat, {$stats['updated']} diperbarui.");

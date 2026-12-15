@@ -31,6 +31,7 @@ class Kelas extends Component
 
     public function mount(): void
     {
+        abort_unless(auth()->user()?->can('referensi.manage'), 403);
         $this->resetForm();
     }
 
@@ -81,6 +82,7 @@ class Kelas extends Component
 
     public function simpan(): void
     {
+        abort_unless(auth()->user()?->can('referensi.manage'), 403);
         $this->validate();
 
         $kode = trim((string) $this->form['kode']);
@@ -151,6 +153,7 @@ class Kelas extends Component
 
     public function toggleAktif(int $id): void
     {
+        abort_unless(auth()->user()?->can('referensi.manage'), 403);
         $kelas = KelasModel::query()->findOrFail($id);
         $kelas->update(['is_active' => ! $kelas->is_active]);
         AuditLogger::record($kelas->is_active ? 'kelas.activate' : 'kelas.deactivate', auth()->user(), [], ['kelas_id' => $id]);
@@ -167,6 +170,7 @@ class Kelas extends Component
 
     public function deleteConfirmed(): void
     {
+        abort_unless(auth()->user()?->can('referensi.manage'), 403);
         $id = $this->deleteId;
         $this->modal('delete-kelas')->close();
 

@@ -44,6 +44,8 @@ class ReferensiTable extends Component
 
     public function mount(): void
     {
+        abort_unless(auth()->user()?->can('referensi.manage'), 403);
+
         $routeName = request()->route()?->getName() ?? '';
         $key = str($routeName)->after('referensi.')->toString();
 
@@ -100,6 +102,7 @@ class ReferensiTable extends Component
 
     public function simpan(): void
     {
+        abort_unless(auth()->user()?->can('referensi.manage'), 403);
         $this->validate();
 
         $data = [
@@ -148,6 +151,7 @@ class ReferensiTable extends Component
 
     public function toggleActive(int $id): void
     {
+        abort_unless(auth()->user()?->can('referensi.manage'), 403);
         $row = DB::table($this->table)->where('id', $id)->first();
         abort_unless($row, 404);
 
