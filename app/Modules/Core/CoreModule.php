@@ -167,6 +167,14 @@ class CoreModule implements Module
                         'permission' => 'nonaktif.view',
                         'sort' => 40,
                     ],
+                    [
+                        'key' => 'akademik.mutasi-masuk',
+                        'label' => 'Mutasi Masuk',
+                        'icon' => 'user-plus',
+                        'route' => 'akademik.mutasi-masuk',
+                        'permission' => 'mutasi_masuk.view',
+                        'sort' => 50,
+                    ],
                 ],
             ],
 
@@ -395,6 +403,10 @@ class CoreModule implements Module
             'nonaktif.view',
             'nonaktif.manage',
             'nonaktif.batalkan',
+
+            // Mutasi Masuk (pencatatan terpisah + rekonsiliasi NISN)
+            'mutasi_masuk.view',
+            'mutasi_masuk.manage',
         ];
     }
 }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Import;
 
 use App\Models\Siswa;
+use App\Services\MutasiMasukService;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\Shared\Date as ExcelDate;
@@ -420,6 +421,14 @@ class SiswaImportService
         }
 
         // ── 4. Tulis log error (CSV) ──
+        // Rekonsiliasi otomatis mutasi masuk berdasarkan NISN siswa hasil import.
+        $mutasiMasukCocok = 0;
+        try {
+            $mutasiMasukCocok = app(MutasiMasukService::class)->cocokkanSemuaMenunggu(auth()->id());
+        } catch (Throwable $e) {
+            report($e);
+        }
+
         $errorLogPath = null;
         if (!empty($errorsDetail)) {
             $errorLogPath = $this->writeErrorLog($errorsDetail);
@@ -445,6 +454,7 @@ class SiswaImportService
             'errorLogPath'  => $errorLogPath,
             'errorsDetail'  => $errorsDetail,
             'skippedEmpty'  => $skipped,
+            'mutasiMasukCocok' => $mutasiMasukCocok,
             'debugFile'     => $debugDir . '/last-import-debug.json',
         ];
     }

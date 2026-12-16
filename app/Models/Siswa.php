@@ -205,6 +205,11 @@ class Siswa extends Model
             ->orderByDesc('id');
     }
 
+    public function mutasiMasuk(): HasOne
+    {
+        return $this->hasOne(MutasiMasuk::class, 'siswa_id');
+    }
+
     public function rombelAktif()
     {
         return $this->hasOne(SiswaRombel::class, 'siswa_id')

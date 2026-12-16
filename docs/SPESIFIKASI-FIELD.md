@@ -10,7 +10,7 @@ jadi desain harus mendukung perubahan tanpa bongkar kode (lihat bagian "Prinsip 
 |---|---|---|
 | 1 | Nama lengkap | teks; sesuai akta/ijazah |
 | 2 | Jenis kelamin | enum L/P |
-| 3 | NISN | 10 digit, opsional, unik bila terisi |
+| 3 | NISN | angka maksimal 10 digit (tidak selalu 10 digit), opsional, unik bila terisi |
 | 4 | NIK / No. KITAS (WNA) | 16 digit untuk WNI; validasi; JANGAN tertukar dengan No. KK |
 | 5 | No. KK | 16 digit |
 | 6 | Tempat lahir | teks |

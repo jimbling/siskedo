@@ -137,6 +137,13 @@
                 </div>
             </div>
 
+            @if (($importResult['mutasiMasukCocok'] ?? 0) > 0)
+                <div class="mt-4 rounded-siskedo-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800 dark:border-emerald-800/50 dark:bg-emerald-900/20 dark:text-emerald-200">
+                    <p class="font-semibold">{{ $importResult['mutasiMasukCocok'] }} mutasi masuk berhasil dicocokkan berdasarkan NISN.</p>
+                    <p class="mt-1 text-xs sm:text-sm">Siswa terkait otomatis ditandai sebagai <strong>Siswa Pindahan</strong>. Surat pindah Dapodik tetap dapat diunggah menyusul dari menu Mutasi Masuk.</p>
+                </div>
+            @endif
+
             @if (($importResult['errors'] ?? 0) > 0)
                 <div class="mt-4 rounded-siskedo-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-800/50 dark:bg-amber-900/20 dark:text-amber-200">
                     <p class="font-semibold">Ada baris yang dilewati.</p>

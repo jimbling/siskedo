@@ -64,6 +64,9 @@
                         <div class="flex flex-wrap items-center gap-2">
                             <h1 class="text-2xl font-bold tracking-tight text-ink-900 dark:text-white">{{ $siswa->nama_lengkap }}</h1>
                             <x-ui.badge :color="$statusColor">{{ $statusLabel }}</x-ui.badge>
+                            @if ($siswa->jenis_pendaftaran === 'pindah' || $siswa->mutasiMasuk)
+                                <x-ui.badge color="green" :solid="true">Siswa Pindahan</x-ui.badge>
+                            @endif
                         </div>
                         <p class="mt-1 text-sm text-ink-500 dark:text-ink-400">{{ $jkLabel }} - {{ $tglLahir }} - {{ $siswa->tempat_lahir ?: 'Tempat lahir belum diisi' }}</p>
                         <div class="mt-3 flex flex-wrap gap-2 text-xs">

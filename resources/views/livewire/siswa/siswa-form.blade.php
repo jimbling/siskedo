@@ -61,7 +61,7 @@
                     <label class="block text-sm font-medium text-ink-600 dark:text-ink-300 mb-1">NISN</label>
                     <input wire:model="form.nisn" type="text"
                            class="w-full rounded-siskedo-md border border-ink-200 bg-white px-3 py-2 text-sm dark:border-ink-700 dark:bg-ink-900 focus:border-brand-600 focus:outline-none"
-                           placeholder="10 digit (opsional)" />
+                           placeholder="Maks. 10 digit (opsional)" />
                     @error('form.nisn') <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
                 </div>
 

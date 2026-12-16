@@ -29,6 +29,13 @@ class IdentitasSekolah extends Component
     public string $no_telp = '';
     public string $nama_kepala_sekolah = '';
     public string $nip_kepala_sekolah = '';
+    public string $pangkat_golongan_kepala_sekolah = '';
+    public string $dusun = '';
+    public string $kelurahan = '';
+    public string $kecamatan = '';
+    public string $kabupaten = '';
+    public string $provinsi = '';
+    public string $kode_pos = '';
 
     public $uploadKop = null;
     public $uploadLogo = null;
@@ -46,6 +53,13 @@ class IdentitasSekolah extends Component
         $this->no_telp = $this->school->no_telp ?? '';
         $this->nama_kepala_sekolah = $this->school->nama_kepala_sekolah ?? '';
         $this->nip_kepala_sekolah = $this->school->nip_kepala_sekolah ?? '';
+        $this->pangkat_golongan_kepala_sekolah = $this->school->pangkat_golongan_kepala_sekolah ?? '';
+        $this->dusun = $this->school->dusun ?? '';
+        $this->kelurahan = $this->school->kelurahan ?? '';
+        $this->kecamatan = $this->school->kecamatan ?? '';
+        $this->kabupaten = $this->school->kabupaten ?? '';
+        $this->provinsi = $this->school->provinsi ?? '';
+        $this->kode_pos = $this->school->kode_pos ?? '';
     }
 
     /**
@@ -63,6 +77,13 @@ class IdentitasSekolah extends Component
             'no_telp' => ['required', 'string', 'max:20'],
             'nama_kepala_sekolah' => ['required', 'string', 'max:255'],
             'nip_kepala_sekolah' => ['required', 'string', 'max:50'],
+            'pangkat_golongan_kepala_sekolah' => ['nullable', 'string', 'max:100'],
+            'dusun' => ['nullable', 'string', 'max:255'],
+            'kelurahan' => ['nullable', 'string', 'max:255'],
+            'kecamatan' => ['nullable', 'string', 'max:255'],
+            'kabupaten' => ['nullable', 'string', 'max:255'],
+            'provinsi' => ['nullable', 'string', 'max:255'],
+            'kode_pos' => ['nullable', 'digits:5'],
             'uploadKop' => ['nullable', 'file', 'mimes:png', 'max:2048'],
             'uploadLogo' => ['nullable', 'file', 'mimes:png', 'max:2048'],
             'uploadFavicon' => ['nullable', 'file', 'mimes:ico', 'max:2048'],
@@ -76,6 +97,7 @@ class IdentitasSekolah extends Component
             'no_telp.required' => 'Nomor telepon wajib diisi.',
             'nama_kepala_sekolah.required' => 'Nama Kepala Sekolah wajib diisi.',
             'nip_kepala_sekolah.required' => 'NIP Kepala Sekolah wajib diisi.',
+            'kode_pos.digits' => 'Kode pos harus terdiri dari 5 digit angka.',
             'uploadKop.mimes' => 'File KOP harus berformat PNG.',
             'uploadLogo.mimes' => 'File Logo harus berformat PNG.',
             'uploadFavicon.mimes' => 'File Favicon harus berformat ICO.',
@@ -105,6 +127,13 @@ class IdentitasSekolah extends Component
             'no_telp' => $this->no_telp,
             'nama_kepala_sekolah' => $this->nama_kepala_sekolah,
             'nip_kepala_sekolah' => $this->nip_kepala_sekolah,
+            'pangkat_golongan_kepala_sekolah' => $this->pangkat_golongan_kepala_sekolah !== '' ? $this->pangkat_golongan_kepala_sekolah : null,
+            'dusun' => $this->dusun !== '' ? $this->dusun : null,
+            'kelurahan' => $this->kelurahan !== '' ? $this->kelurahan : null,
+            'kecamatan' => $this->kecamatan !== '' ? $this->kecamatan : null,
+            'kabupaten' => $this->kabupaten !== '' ? $this->kabupaten : null,
+            'provinsi' => $this->provinsi !== '' ? $this->provinsi : null,
+            'kode_pos' => $this->kode_pos !== '' ? $this->kode_pos : null,
         ]);
 
         AuditLog::create([

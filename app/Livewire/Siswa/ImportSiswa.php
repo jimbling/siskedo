@@ -72,6 +72,7 @@ class ImportSiswa extends Component
                 'errors'       => $result['errors'] ?? 0,
                 'totalRows'    => $result['totalRows'] ?? 0,
                 'skippedEmpty' => $result['skippedEmpty'] ?? 0,
+                'mutasiMasukCocok' => $result['mutasiMasukCocok'] ?? 0,
                 'errorLogFilename' => basename($result['errorLogPath'] ?? ''),
             ];
             $this->errorLogPath = $result['errorLogPath'] ?? null;
@@ -86,7 +87,7 @@ class ImportSiswa extends Component
                 );
             } else {
                 Flux::toast(
-                    text: "Import berhasil! {$result['success']} siswa ditambahkan.",
+                    text: "Import berhasil! {$result['success']} siswa ditambahkan.".((($result['mutasiMasukCocok'] ?? 0) > 0) ? " {$result['mutasiMasukCocok']} mutasi masuk dicocokkan." : ''),
                     variant: 'success',
                     duration: 5000,
                     position: 'bottom-end',

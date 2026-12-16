@@ -7,10 +7,14 @@ use App\Http\Controllers\BukuIndukCetakController;
 use App\Http\Controllers\DokumenController;
 use App\Http\Controllers\Install\InstallerController;
 use App\Http\Controllers\KesehatanController;
+use App\Http\Controllers\MutasiMasukSuratController;
 use App\Http\Controllers\RekapBantuanController;
 use App\Http\Controllers\SchoolIdentityController;
 use App\Http\Controllers\UserAvatarController;
 use App\Livewire\Akademik\KesehatanIndex;
+use App\Livewire\Akademik\MutasiMasukForm;
+use App\Livewire\Akademik\MutasiMasukIndex;
+use App\Livewire\Akademik\MutasiMasukShow;
 use App\Livewire\Akademik\NonAktifIndex;
 use App\Livewire\Akademik\NonAktifKelulusan;
 use App\Livewire\Akademik\NonAktifMutasiKeluar;
@@ -219,6 +223,21 @@ Route::middleware(['web', 'EnsureInstalled', 'auth'])->group(function () {
     Route::middleware('can:nonaktif.manage')->group(function () {
         Route::get('/akademik/non-aktif-kelulusan', NonAktifKelulusan::class)->name('akademik.non-aktif.kelulusan');
         Route::get('/akademik/non-aktif-mutasi-keluar', NonAktifMutasiKeluar::class)->name('akademik.non-aktif.mutasi-keluar');
+    });
+
+    // Rute Akademik: Mutasi Masuk (pencatatan terpisah + rekonsiliasi NISN)
+    Route::middleware('can:mutasi_masuk.view')->group(function () {
+        Route::get('/akademik/mutasi-masuk', MutasiMasukIndex::class)->name('akademik.mutasi-masuk');
+
+        // Rute statis harus didaftarkan sebelum parameter {mutasiMasuk}.
+        Route::middleware('can:mutasi_masuk.manage')->group(function () {
+            Route::get('/akademik/mutasi-masuk/create', MutasiMasukForm::class)->name('akademik.mutasi-masuk.create');
+            Route::get('/akademik/mutasi-masuk/{mutasiMasuk}/edit', MutasiMasukForm::class)->name('akademik.mutasi-masuk.edit');
+        });
+
+        Route::get('/akademik/mutasi-masuk/{mutasiMasuk}/surat', [MutasiMasukSuratController::class, 'surat'])->name('akademik.mutasi-masuk.surat');
+        Route::get('/akademik/mutasi-masuk/{mutasiMasuk}/surat-pindah', [MutasiMasukSuratController::class, 'suratPindah'])->name('akademik.mutasi-masuk.surat-pindah');
+        Route::get('/akademik/mutasi-masuk/{mutasiMasuk}', MutasiMasukShow::class)->name('akademik.mutasi-masuk.show');
     });
 
     // Rute Referensi (Admin Manajemen)

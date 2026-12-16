@@ -227,7 +227,7 @@ class SiswaForm extends Component
             'form.status' => ['required', 'in:aktif,lulus,pindah,keluar'],
 
             // Field opsional dengan validasi
-            'form.nisn' => ['nullable', 'digits:10', 'unique:siswa,nisn'.($siswaId ? ",{$siswaId}" : '')],
+            'form.nisn' => ['nullable', 'digits_between:1,10', 'unique:siswa,nisn'.($siswaId ? ",{$siswaId}" : '')],
             'form.nipd' => ['nullable', 'string', 'max:20'],
             'form.nik' => ['nullable', 'digits:16'],
             'form.no_kk' => ['nullable', 'digits:16'],
@@ -289,7 +289,7 @@ class SiswaForm extends Component
             'form.status.required' => 'Status siswa wajib dipilih.',
 
             // Validasi digit
-            'form.nisn.digits' => 'NISN harus terdiri dari 10 digit angka.',
+            'form.nisn.digits_between' => 'NISN harus berupa angka dengan panjang maksimal 10 digit.',
             'form.nisn.unique' => 'NISN sudah dipakai siswa lain.',
             'form.nipd.max' => 'NIPD maksimal 20 karakter.',
             'form.nik.digits' => 'NIK harus terdiri dari 16 digit angka.',

@@ -51,3 +51,32 @@
 - Mutasi Masuk.
 - Template Surat Rekomendasi Menerima Siswa Pindah (DomPDF).
 - Uji manual UI di browser lokal (tema terang/gelap, responsif HP) dan verifikasi alur unggah dokumen dengan R2.
+
+## Progress: Mutasi Masuk + Surat Rekomendasi Menerima Murid Pindahan
+
+### Selesai
+- Migrasi perluasan `school_identity` (pangkat/golongan kepala sekolah, dusun, kelurahan, kecamatan, kabupaten, provinsi, kode pos) dan tabel `mutasi_masuk` terpisah dari `siswa` (UUID, NISN unik 10 digit, nomor surat unik, status menunggu/cocok/dibatalkan, `siswa_id` unik nullable, snapshot siswa, arsip surat pindah privat, audit).
+- `SchoolIdentity`: helper `alamatLengkap()`, `alamatWilayah()`, `unitKerja()` (nama sekolah + Kapanewon {kecamatan}), `tempatTtd()`, dan `kurangUntukSuratRekomendasi()`.
+- Form Pengaturan → Identitas Sekolah diperluas dengan field wilayah, Pangkat/Gol. Ru, dan Kode Pos.
+- Model `MutasiMasuk` (+ factory, seeder kosong, relasi `Siswa::mutasiMasuk()`), service `MutasiMasukService` (catat/ubah/batal + restore snapshot, cocokkan NISN manual & otomatis, cocokkanSemuaMenunggu, unggah/hapus surat pindah privat, audit log), dan `MutasiMasukSuratService` (mPDF, A4, seluruh data dari DB, blokir cetak bila identitas sekolah belum lengkap).
+- Halaman Livewire: daftar Mutasi Masuk (statistik, pencarian, filter status/tahun, cocokkan semua/satu), form catat/ubah, halaman detail (badge, aksi cetak/pratinjau surat rekomendasi, unggah/lihat/unduh/hapus surat pindah Dapodik, batalkan via flux:modal, jejak audit, tautan Buku Induk).
+- Controller `MutasiMasukSuratController` untuk surat rekomendasi (inline/unduh) dan surat pindah Dapodik (dokumen privat berotorisasi).
+- Integrasi `SiswaImportService::import()`: pencocokan otomatis mutasi menunggu berdasarkan NISN setelah import; hasil `mutasiMasukCocok` ditampilkan di ImportSiswa. Mutasi yang dicatat setelah siswa ada otomatis cocok.
+- Hasil cocok: `siswa.jenis_pendaftaran = 'pindah'`, isi `sekolah_asal` bila kosong, badge **Siswa Pindahan** di Buku Induk.
+- Route UUID (`/{mutasiMasuk}`), menu **Mutasi Masuk** di Akademik (ikon `user-plus`), permission `mutasi_masuk.view` & `mutasi_masuk.manage`, sudah `siskedo:sync` di DB lokal.
+- Data identitas persuratan lokal diisi (Kedungtangkil, Karangsari, Pengasih, Kulon Progo, D.I. Yogyakarta, Penata Muda Tk.1 / IIIb); kode pos dikosongkan mengikuti template.
+- Test `tests/Feature/MutasiMasukTest.php` (11 test) lulus; seluruh suite 36 passed, 2 skipped.
+- Koreksi aturan NISN: tidak selalu 10 digit. Validasi di Mutasi Masuk dan form Siswa kini menerima angka 1–10 digit (bukan wajib tepat 10), tetap unik dan wajib pada Mutasi Masuk. Pencocokan NISN tetap berjalan untuk NISN pendek.
+- Badge **Siswa Pindahan** memakai `x-ui.badge` varian `solid` (hijau tua + teks putih) agar tetap terbaca di banner dan mode gelap, bukan latar putih transparan.
+- Mutasi yang sudah **cocok** kini terkunci: ubah dan batalkan dinonaktifkan di UI, form edit menolak akses, dan service menolak perubahan/pembatalan. Pengelolaan data siswa dilakukan melalui menu Data Siswa / Buku Induk.
+- Surat rekomendasi memakai watermark logo sekolah di tengah halaman dari `school_identity.logo_path` (mPDF `SetWatermarkImage`, alpha 0.08, 84 mm).
+
+### Keputusan
+- Surat rekomendasi memakai mPDF (bukan DomPDF) sesuai pustaka terpasang dan pola BantuanSuratService.
+- Mutasi Masuk tidak membuat data siswa baru dan tidak menghapus data saat dibatalkan; pembatalan hanya tersedia sebelum data cocok. Setelah cocok, data terkunci dan dikelola lewat Data Siswa.
+- NISN boleh dikoreksi selama mutasi masih berstatus menunggu. Setelah cocok, NISN dan data mutasi tidak dapat diubah.
+- Surat pindah Dapodik opsional & tidak menghalangi pencocokan; file divalidasi PDF/JPG/JPEG/PNG/WebP maks 5 MB.
+
+### Sisa
+- Uji manual UI di browser lokal (tema terang/gelap, responsif HP) dan pakai data dummy.
+- (Opsional) Rapikan `BantuanSuratService` agar tidak lagi hardcode Kapanewon/TTD.
