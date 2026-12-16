@@ -25,6 +25,7 @@ class MutasiMasukShow extends Component
     public MutasiMasuk $mutasi;
     public ?TemporaryUploadedFile $fileSuratPindah = null;
     public string $alasanPembatalan = '';
+    public string $alignAudit = 'informal';
 
     public function mount(MutasiMasuk $mutasiMasuk): void
     {

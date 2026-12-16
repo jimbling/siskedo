@@ -80,3 +80,4 @@
 ### Sisa
 - Uji manual UI di browser lokal (tema terang/gelap, responsif HP) dan pakai data dummy.
 - (Opsional) Rapikan `BantuanSuratService` agar tidak lagi hardcode Kapanewon/TTD.
+- Jejak Audit di halaman detail Mutasi Masuk kini berupa kartu berbahasa Indonesia dengan toggle "Dapat dimengerti" / "Informasi teknis" (JSON `old_values`/`new_values`), memakai trait `App\Models\Concerns\AuditLogMutasiMasuk` pada model `AuditLog`.

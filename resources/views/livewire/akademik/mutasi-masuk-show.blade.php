@@ -272,33 +272,77 @@
 
             @if ($auditLogs->isNotEmpty())
                 <x-ui.card>
-                    <h3 class="text-base font-bold text-ink-900 dark:text-white">Jejak Audit</h3>
-                    <div class="mt-3 overflow-x-auto">
-                        <table class="w-full min-w-[520px] text-left text-xs">
-                            <thead>
-                                <tr class="border-b border-ink-200 text-[10px] uppercase tracking-wide text-ink-500 dark:border-ink-700 dark:text-ink-400">
-                                    <th class="py-2 pr-3">Waktu</th>
-                                    <th class="py-2 pr-3">Event</th>
-                                    <th class="py-2 pr-3">Pelaku</th>
-                                    <th class="py-2">Ringkasan</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach ($auditLogs as $log)
-                                    <tr class="border-b border-ink-100 last:border-0 dark:border-ink-800">
-                                        <td class="py-2 pr-3 whitespace-nowrap text-ink-500 dark:text-ink-400">{{ $log->created_at?->format('d M Y H:i') }}</td>
-                                        <td class="py-2 pr-3">
-                                            <x-ui.badge :color="str_contains($log->event, 'dibatalkan') ? 'red' : (str_contains($log->event, 'dicocokkan') ? 'green' : 'blue')">{{ $log->event }}</x-ui.badge>
-                                        </td>
-                                        <td class="py-2 pr-3 text-ink-600 dark:text-ink-300">{{ $log->user?->name ?? ($log->user_id ? 'User #'.$log->user_id : 'Sistem') }}</td>
-                                        <td class="py-2 text-[11px] text-ink-500 dark:text-ink-400">
-                                            <code class="break-all">{{ \Illuminate\Support\Str::limit(json_encode($log->new_values, JSON_UNESCAPED_UNICODE), 160) }}</code>
-                                        </td>
-                                    </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
+                    <div class="flex flex-wrap items-start justify-between gap-3">
+                        <div>
+                            <h3 class="text-base font-bold text-ink-900 dark:text-white">Jejak Audit</h3>
+                            <p class="mt-1 text-xs text-ink-500 dark:text-ink-400">
+                                Catatan perubahan dan tindakan yang dilakukan terhadap mutasi masuk ini.
+                            </p>
+                        </div>
+                        <div class="inline-flex gap-1 rounded-lg border border-ink-200 bg-ink-50/60 p-1 dark:border-ink-700 dark:bg-ink-900/40">
+                            <button type="button"
+                                    wire:click="$set('alignAudit', 'informal')"
+                                    wire:loading.attr="disabled"
+                                    class="rounded-md px-2.5 py-1 text-xs font-medium transition-colors {{ $alignAudit === 'informal' ? 'bg-white text-ink-900 shadow-sm ring-1 ring-inset ring-ink-300 dark:bg-ink-800 dark:text-white dark:ring-ink-600' : 'text-ink-500 hover:bg-ink-100 dark:text-ink-400 dark:hover:bg-ink-800' }}">
+                                Dapat dimengerti
+                            </button>
+                            <button type="button"
+                                    wire:click="$set('alignAudit', 'teknis')"
+                                    wire:loading.attr="disabled"
+                                    class="rounded-md px-2.5 py-1 text-xs font-medium transition-colors {{ $alignAudit === 'teknis' ? 'bg-white text-ink-900 shadow-sm ring-1 ring-inset ring-ink-300 dark:bg-ink-800 dark:text-white dark:ring-ink-600' : 'text-ink-500 hover:bg-ink-100 dark:text-ink-400 dark:hover:bg-ink-800' }}">
+                                Informasi teknis
+                            </button>
+                        </div>
                     </div>
+
+                    <ol class="mt-4 space-y-3">
+                        @foreach ($auditLogs as $log)
+                            <li class="rounded-siskedo-md border border-ink-200 bg-white/60 p-3 text-xs dark:border-ink-700 dark:bg-ink-900/30">
+                                <div class="flex flex-wrap items-start justify-between gap-2">
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <x-ui.badge :color="$log->warnaAudit()" dot>{{ $log->judulAudit() }}</x-ui.badge>
+                                        <span class="text-[11px] text-ink-500 dark:text-ink-400">
+                                            {{ $log->created_at?->locale('id')->translatedFormat('d F Y') }} &middot; {{ $log->created_at?->format('H:i') }}
+                                        </span>
+                                    </div>
+                                    <span class="text-[11px] text-ink-400">No. {{ $log->nomorAudit() }}</span>
+                                </div>
+
+                                @if ($alignAudit === 'teknis')
+                                    <dl class="mt-3 grid gap-x-4 gap-y-1.5 text-[11px] sm:grid-cols-3">
+                                        <div>
+                                            <dt class="text-ink-400">Event</dt>
+                                            <dd class="font-mono text-ink-700 dark:text-ink-200">{{ $log->event }}</dd>
+                                        </div>
+                                        <div>
+                                            <dt class="text-ink-400">Dikerjakan oleh</dt>
+                                            <dd class="font-medium text-ink-700 dark:text-ink-200">{{ $log->user?->name ?? ($log->user_id ? 'User #'.$log->user_id : 'Sistem') }}</dd>
+                                        </div>
+                                        <div>
+                                            <dt class="text-ink-400">ID Pelaku</dt>
+                                            <dd class="text-ink-700 dark:text-ink-200">{{ $log->user_id ?? '-' }}</dd>
+                                        </div>
+                                    </dl>
+                                    <div class="mt-3 grid gap-2 sm:grid-cols-2">
+                                        <div>
+                                            <p class="text-[10px] font-semibold uppercase tracking-wide text-ink-400">Nilai lama</p>
+                                            <pre class="mt-1 overflow-x-auto rounded-siskedo-sm bg-ink-50 p-2 text-[10px] leading-relaxed text-ink-700 dark:bg-ink-950 dark:text-ink-300">{{ json_encode($log->old_values ?? [], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) }}</pre>
+                                        </div>
+                                        <div>
+                                            <p class="text-[10px] font-semibold uppercase tracking-wide text-ink-400">Nilai baru</p>
+                                            <pre class="mt-1 overflow-x-auto rounded-siskedo-sm bg-ink-50 p-2 text-[10px] leading-relaxed text-ink-700 dark:bg-ink-950 dark:text-ink-300">{{ json_encode($log->new_values ?? [], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) }}</pre>
+                                        </div>
+                                    </div>
+                                @else
+                                    <p class="mt-2 leading-relaxed text-ink-700 dark:text-ink-200">{{ $log->ringkasanAudit() }}</p>
+                                    <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-ink-500 dark:text-ink-400">
+                                        <span>Dikerjakan oleh: <span class="font-medium text-ink-700 dark:text-ink-200">{{ $log->user?->name ?? ($log->user_id ? 'User #'.$log->user_id : 'Sistem') }}</span></span>
+                                        <span>Nomor: <span class="font-medium text-ink-700 dark:text-ink-200">{{ $log->nomorAudit() }}</span></span>
+                                    </div>
+                                @endif
+                            </li>
+                        @endforeach
+                    </ol>
                 </x-ui.card>
             @endif
         </div>
