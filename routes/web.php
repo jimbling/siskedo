@@ -11,6 +11,10 @@ use App\Http\Controllers\RekapBantuanController;
 use App\Http\Controllers\SchoolIdentityController;
 use App\Http\Controllers\UserAvatarController;
 use App\Livewire\Akademik\KesehatanIndex;
+use App\Livewire\Akademik\NonAktifIndex;
+use App\Livewire\Akademik\NonAktifKelulusan;
+use App\Livewire\Akademik\NonAktifMutasiKeluar;
+use App\Livewire\Akademik\NonAktifShow;
 use App\Livewire\Akademik\RombelIndex;
 use App\Livewire\ArsipDokumen;
 use App\Livewire\Auth\AccountSettings;
@@ -206,6 +210,17 @@ Route::middleware(['web', 'EnsureInstalled', 'auth'])->group(function () {
         Route::get('/akademik/kesehatan/export/kelas', [KesehatanController::class, 'exportKelas'])->name('akademik.kesehatan.export.kelas');
     });
 
+    // Rute Akademik: Peserta Didik Non-Aktif (Alumni & Mutasi Keluar)
+    Route::middleware('can:nonaktif.view')->group(function () {
+        Route::get('/akademik/non-aktif', NonAktifIndex::class)->name('akademik.non-aktif');
+        Route::get('/akademik/non-aktif/{mutasi:uuid}', NonAktifShow::class)->name('akademik.non-aktif.show');
+    });
+
+    Route::middleware('can:nonaktif.manage')->group(function () {
+        Route::get('/akademik/non-aktif-kelulusan', NonAktifKelulusan::class)->name('akademik.non-aktif.kelulusan');
+        Route::get('/akademik/non-aktif-mutasi-keluar', NonAktifMutasiKeluar::class)->name('akademik.non-aktif.mutasi-keluar');
+    });
+
     // Rute Referensi (Admin Manajemen)
     Route::middleware('can:referensi.manage')->group(function () {
         Route::get('/referensi/akademik', Akademik::class)->name('referensi.akademik');
@@ -219,6 +234,7 @@ Route::middleware(['web', 'EnsureInstalled', 'auth'])->group(function () {
         Route::get('/referensi/moda_transportasi', ReferensiTable::class)->name('referensi.moda_transportasi');
         Route::get('/referensi/alasan_layak_pip', ReferensiTable::class)->name('referensi.alasan_layak_pip');
         Route::get('/referensi/program_bantuan', ReferensiTable::class)->name('referensi.program_bantuan');
+        Route::get('/referensi/alasan_mutasi', ReferensiTable::class)->name('referensi.alasan_mutasi');
     });
 
     Route::post('/logout', [LogoutController::class, 'store'])->name('logout');

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Models\Kelas;
+use App\Models\MutasiSiswa;
 use App\Models\Siswa;
 use App\Models\SiswaRombel;
 use App\Models\TahunAjaran;
@@ -198,20 +199,17 @@ class RombelService
     private function applyAksi(SiswaRombel $source, Siswa $siswa, string $aksi, TahunAjaran $taTujuan, Kelas $kelasAsal, Collection $kelasByTingkat): void
     {
         if ($aksi === self::AKSI_KELUAR) {
-            $source->update(['status' => SiswaRombel::STATUS_KELUAR, 'tanggal_selesai' => now()->toDateString()]);
-            $siswa->update(['status' => 'keluar']);
+            app(MutasiService::class)->catatDariRombel($siswa, MutasiSiswa::TIPE_KELUAR, now()->toDateString());
             return;
         }
 
         if ($aksi === self::AKSI_PINDAH) {
-            $source->update(['status' => SiswaRombel::STATUS_PINDAH, 'tanggal_selesai' => now()->toDateString()]);
-            $siswa->update(['status' => 'pindah']);
+            app(MutasiService::class)->catatDariRombel($siswa, MutasiSiswa::TIPE_PINDAH, now()->toDateString());
             return;
         }
 
         if ($aksi === self::AKSI_LULUS) {
-            $source->update(['status' => SiswaRombel::STATUS_LULUS, 'tanggal_selesai' => now()->toDateString()]);
-            $siswa->update(['status' => 'lulus']);
+            app(MutasiService::class)->catatDariRombel($siswa, MutasiSiswa::TIPE_LULUS, now()->toDateString());
             return;
         }
 
@@ -224,8 +222,7 @@ class RombelService
         if ($aksi === self::AKSI_NAIK) {
             $isKelas6 = (int) $kelasAsal->tingkat >= 6;
             if ($isKelas6) {
-                $source->update(['status' => SiswaRombel::STATUS_LULUS, 'tanggal_selesai' => now()->toDateString()]);
-                $siswa->update(['status' => 'lulus']);
+                app(MutasiService::class)->catatDariRombel($siswa, MutasiSiswa::TIPE_LULUS, now()->toDateString());
                 return;
             }
 

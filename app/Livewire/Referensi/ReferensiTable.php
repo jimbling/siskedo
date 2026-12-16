@@ -40,6 +40,7 @@ class ReferensiTable extends Component
         'moda_transportasi' => ['table' => 'moda_transportasi', 'title' => 'Moda Transportasi'],
         'alasan_layak_pip' => ['table' => 'alasan_layak_pip', 'title' => 'Alasan Layak PIP'],
         'program_bantuan' => ['table' => 'program_bantuan', 'title' => 'Program Bantuan'],
+        'alasan_mutasi' => ['table' => 'alasan_mutasi', 'title' => 'Alasan Mutasi'],
     ];
 
     public function mount(): void

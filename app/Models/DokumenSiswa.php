@@ -24,7 +24,14 @@ class DokumenSiswa extends Model
         'akta_kelahiran' => 'Akta Kelahiran',
         'kk' => 'Kartu Keluarga',
         'ijazah' => 'Ijazah',
+        'skhun' => 'SKHUN / Transkrip Nilai',
+        'skl' => 'Surat Keterangan Lulus (SKL)',
         'kt' => 'Surat Keterangan',
+        'surat_permohonan_pindah' => 'Surat Permohonan Pindah',
+        'surat_keterangan_pindah' => 'Surat Keterangan Pindah',
+        'surat_penerimaan_sekolah' => 'Surat Penerimaan Sekolah',
+        'rapor' => 'Rapor',
+        'surat_pendukung' => 'Surat Pendukung',
         'lain' => 'Lain-lain',
     ];
 
@@ -32,6 +39,23 @@ class DokumenSiswa extends Model
      * Dokumen yang wajib dilengkapi setiap siswa.
      */
     public const JENIS_WAJIB = ['akta_kelahiran', 'kk'];
+
+    /**
+     * Dokumen wajib tambahan untuk peserta didik non-aktif berdasarkan tipe.
+     *
+     * @return list<string>
+     */
+    public static function wajibNonaktif(string $tipe): array
+    {
+        $dasar = self::JENIS_WAJIB;
+
+        return match ($tipe) {
+            'lulus' => [...$dasar, 'ijazah'],
+            'pindah' => [...$dasar, 'surat_permohonan_pindah', 'surat_keterangan_pindah'],
+            'keluar' => $dasar,
+            default => $dasar,
+        };
+    }
 
     protected $fillable = [
         'siswa_id',

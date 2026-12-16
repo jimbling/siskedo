@@ -20,6 +20,7 @@ class ReferenceSeeder extends Seeder
         $this->seedModaTransportasi();
         $this->seedAlasanLayakPip();
         $this->seedProgramBantuan();
+        $this->seedAlasanMutasi();
     }
 
     private function upsert(string $table, array $rows): void
@@ -171,5 +172,10 @@ class ReferenceSeeder extends Seeder
             ['kode' => 'KKS', 'label' => 'Kartu Keluarga Sejahtera (KKS)', 'alias' => 'KKS'],
             ['kode' => 'SIABAZKu', 'label' => 'Bantuan SIABAZKu', 'alias' => 'SIABAZKu,SIABAZ,SIBAZ'],
         ]);
+    }
+
+    private function seedAlasanMutasi(): void
+    {
+        $this->call(AlasanMutasiSeeder::class);
     }
 }

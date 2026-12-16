@@ -159,6 +159,14 @@ class CoreModule implements Module
                         'permission' => 'kesehatan.manage',
                         'sort' => 30,
                     ],
+                    [
+                        'key' => 'akademik.non-aktif',
+                        'label' => 'Peserta Didik Non-Aktif',
+                        'icon' => 'users',
+                        'route' => 'akademik.non-aktif',
+                        'permission' => 'nonaktif.view',
+                        'sort' => 40,
+                    ],
                 ],
             ],
 
@@ -249,6 +257,14 @@ class CoreModule implements Module
                         'route' => 'referensi.program_bantuan',
                         'permission' => 'referensi.manage',
                         'sort' => 100,
+                    ],
+                    [
+                        'key' => 'referensi.alasan_mutasi',
+                        'label' => 'Alasan Mutasi',
+                        'icon' => 'clipboard-document',
+                        'route' => 'referensi.alasan_mutasi',
+                        'permission' => 'referensi.manage',
+                        'sort' => 110,
                     ],
                 ],
             ],
@@ -374,6 +390,11 @@ class CoreModule implements Module
 
             // Manajemen Referensi Program Bantuan
             'program_bantuan.manage',
+
+            // Manajemen Peserta Didik Non-Aktif (Alumni & Mutasi Keluar)
+            'nonaktif.view',
+            'nonaktif.manage',
+            'nonaktif.batalkan',
         ];
     }
 }
