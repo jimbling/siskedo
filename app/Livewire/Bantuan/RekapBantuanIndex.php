@@ -17,12 +17,8 @@ class RekapBantuanIndex extends Component
 
     public function mount(): void
     {
-        $latest = SiswaProgramBantuan::query()
-            ->select('tahun_terima')
-            ->whereNotNull('tahun_terima')
-            ->orderByDesc('tahun_terima')
-            ->value('tahun_terima');
-        $this->tahun = $latest ? (string) $latest : '';
+        // Default ke "Semua Tahun" (kosong) agar donut menampilkan seluruh data
+        $this->tahun = '';
     }
 
     public function updatedTahun(): void
