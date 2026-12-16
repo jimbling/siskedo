@@ -138,9 +138,11 @@
                 {{-- Donut Chart Bantuan --}}
                 <div class="rounded-siskedo-xl border border-ink-100 bg-white p-6 shadow-sm dark:border-ink-800 dark:bg-ink-900">
                     <h3 class="text-sm font-bold text-ink-900 dark:text-white">Proporsi Bantuan: Tahun {{ $tahun ?: 'Semua' }}</h3>
-                    <div class="mt-6 h-64 relative">
+                    <div class="mt-4 relative flex h-52 items-center justify-center">
                         <canvas id="bantuanChart"></canvas>
                     </div>
+                    {{-- Legend HTML: selalu tampil penuh, tidak terpotong --}}
+                    <ul id="donut-legend" class="mt-5 space-y-2"></ul>
                     {{-- Data JSON yang di-morph Livewire tiap render --}}
                     <script id="donut-data" type="application/json">{!! json_encode($programChart) !!}</script>
                 </div>
@@ -149,42 +151,74 @@
 
                 @script
                 <script>
-                    function renderDonutChart() {
+                    window.renderDonutChart = function() {
                         var dataEl = document.getElementById('donut-data');
                         var canvas = document.getElementById('bantuanChart');
-                        if (!dataEl || !canvas) return;
+                        var legendEl = document.getElementById('donut-legend');
+                        if (!dataEl || !canvas || !legendEl) return;
 
-                        var data = JSON.parse(dataEl.textContent);
-                        if (!data || !data.length) return;
+                        var data = JSON.parse(dataEl.textContent || '[]');
+                        var COLORS = ['#10b981', '#f59e0b', '#0ea5e9', '#f43f5e', '#6366f1', '#14b8a6', '#f97316', '#8b5cf6', '#ec4899', '#06b6d4', '#84cc16', '#64748b'];
+                        var total = data.reduce(function(s, i) { return s + (parseInt(i.value, 10) || 0); }, 0);
 
                         // Destroy existing chart if any
                         var existing = Chart.getChart(canvas);
                         if (existing) existing.destroy();
+
+                        if (!data.length) {
+                            legendEl.innerHTML = '<li class="text-xs text-ink-400">Belum ada data.</li>';
+                            return;
+                        }
 
                         new Chart(canvas, {
                             type: 'doughnut',
                             data: {
                                 labels: data.map(function(i) { return i.label; }),
                                 datasets: [{
-                                    data: data.map(function(i) { return i.value; }),
-                                    backgroundColor: ['#10b981', '#f59e0b', '#0ea5e9', '#f43f5e', '#6366f1', '#14b8a6'],
+                                    data: data.map(function(i) { return parseInt(i.value, 10) || 0; }),
+                                    backgroundColor: data.map(function(_, idx) { return COLORS[idx % COLORS.length]; }),
                                     borderWidth: 2,
-                                    borderColor: '#ffffff'
+                                    borderColor: '#ffffff',
+                                    hoverOffset: 8
                                 }]
                             },
                             options: {
                                 responsive: true,
                                 maintainAspectRatio: false,
+                                cutout: '62%',
                                 plugins: {
-                                    legend: {
-                                        position: 'bottom',
-                                        labels: { boxWidth: 12, font: { size: 11 } }
+                                    legend: { display: false },
+                                    tooltip: {
+                                        callbacks: {
+                                            label: function(ctx) {
+                                                var v = ctx.parsed;
+                                                var pct = total > 0 ? Math.round((v / total) * 100) : 0;
+                                                return ctx.label + ': ' + v + ' siswa (' + pct + '%)';
+                                            }
+                                        }
                                     }
                                 }
                             }
                         });
-                    }
-                    // Jalankan pada tiap render (include update Livewire)
+
+                        // Build legend HTML (nama bantuan selalu tampil penuh)
+                        legendEl.innerHTML = '';
+                        data.forEach(function(item, idx) {
+                            var v = parseInt(item.value, 10) || 0;
+                            var pct = total > 0 ? Math.round((v / total) * 100) : 0;
+                            var color = COLORS[idx % COLORS.length];
+                            var li = document.createElement('li');
+                            li.className = 'flex items-center justify-between gap-3';
+                            li.innerHTML =
+                                '<span class="flex min-w-0 items-center gap-2 text-xs font-medium break-words text-ink-600 dark:text-ink-300">' +
+                                    '<span class="h-2.5 w-2.5 shrink-0 rounded-full" style="background:' + color + '"></span>' +
+                                    '<span class="break-words">' + String(item.label).replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</span>' +
+                                '</span>' +
+                                '<span class="shrink-0 text-xs font-bold text-ink-900 dark:text-white">' + v + ' (' + pct + '%)</span>';
+                            legendEl.appendChild(li);
+                        });
+                    };
+                    // Jalankan pada tiap render Livewire (termasuk saat pindah tahun)
                     renderDonutChart();
                 </script>
                 @endscript
