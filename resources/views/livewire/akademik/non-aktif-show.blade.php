@@ -43,9 +43,12 @@
                                 {{ \App\Models\MutasiSiswa::tipeLabel($mutasi->tipe) }}
                             </x-ui.badge>
                             @if ($mutasi->isAktif())
-                                <x-ui.badge color="green" dot>Aktif</x-ui.badge>
+                                <x-ui.badge color="green" dot>Berlaku</x-ui.badge>
                             @else
                                 <x-ui.badge color="red">Dibatalkan</x-ui.badge>
+                            @endif
+                            @if ($siswa && in_array($siswa->status, ['lulus', 'pindah', 'keluar'], true))
+                                <x-ui.badge color="gray">Siswa Non-Aktif</x-ui.badge>
                             @endif
                         </div>
                         <p class="mt-1 text-sm text-ink-500 dark:text-ink-400">
@@ -62,7 +65,12 @@
                                 <span class="text-ink-400">TA</span> {{ $mutasi->tahunAjaran?->tahun_ajaran ?? '-' }}
                             </span>
                             <span class="inline-flex items-center gap-1 rounded-full bg-ink-100 px-2.5 py-1 text-ink-700 dark:bg-ink-800 dark:text-ink-200">
-                                <span class="text-ink-400">Status siswa</span> {{ ucfirst((string) ($siswa?->status ?? '-')) }}
+                                <span class="text-ink-400">Status siswa</span>
+                                @if (in_array($siswa?->status, ['lulus', 'pindah', 'keluar'], true))
+                                    Non-Aktif ({{ ucfirst((string) $siswa->status) }})
+                                @else
+                                    {{ ucfirst((string) ($siswa?->status ?? '-')) }}
+                                @endif
                             </span>
                         </div>
                     </div>
@@ -297,7 +305,7 @@
                                         {{ \App\Models\MutasiSiswa::tipeLabel($r->tipe) }}
                                     </span>
                                     @if ($r->isAktif())
-                                        <x-ui.badge color="green">Aktif</x-ui.badge>
+                                        <x-ui.badge color="green">Berlaku</x-ui.badge>
                                     @else
                                         <x-ui.badge color="red">Dibatalkan</x-ui.badge>
                                     @endif
@@ -384,7 +392,13 @@
                     </div>
                     <div class="flex justify-between gap-2">
                         <dt class="text-ink-500 dark:text-ink-400">Status Siswa</dt>
-                        <dd class="text-right font-medium text-ink-800 dark:text-ink-100">{{ ucfirst((string) ($siswa?->status ?? '-')) }}</dd>
+                        <dd class="text-right font-medium text-ink-800 dark:text-ink-100">
+                            @if (in_array($siswa?->status, ['lulus', 'pindah', 'keluar'], true))
+                                Non-Aktif ({{ ucfirst((string) $siswa->status) }})
+                            @else
+                                {{ ucfirst((string) ($siswa?->status ?? '-')) }}
+                            @endif
+                        </dd>
                     </div>
                 </dl>
             </x-ui.card>

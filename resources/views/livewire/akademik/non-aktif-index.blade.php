@@ -290,7 +290,7 @@
             <div class="mb-4 flex items-center justify-between">
                 <div>
                     <h3 class="text-base font-bold text-ink-900 dark:text-white">Data Non-Aktif Terbaru</h3>
-                    <p class="text-xs text-ink-500 dark:text-ink-400">6 catatan terakhir yang masih aktif.</p>
+                    <p class="text-xs text-ink-500 dark:text-ink-400">6 catatan terbaru yang berlaku.</p>
                 </div>
                 <button type="button" wire:click="setTab('alumni')" class="text-xs font-semibold text-brand-600 hover:underline dark:text-brand-400">Lihat semua alumni</button>
             </div>
