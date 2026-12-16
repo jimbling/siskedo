@@ -137,7 +137,7 @@
 
                         <div class="min-w-0">
                             <p class="truncate text-sm font-semibold text-ink-900 dark:text-white">{{ $title ?? 'Dashboard' }}</p>
-                            <p class="truncate text-xs text-ink-500 dark:text-ink-400">{{ config('app.name') }} · {{ date('d M Y', now()->timestamp) }}</p>
+                            <p class="truncate text-xs text-ink-500 dark:text-ink-400">{{ config('app.name') }} · {{ now()->locale('id')->translatedFormat('d F Y') }}</p>
                         </div>
                     </div>
 
