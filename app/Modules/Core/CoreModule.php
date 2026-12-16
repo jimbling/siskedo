@@ -161,7 +161,7 @@ class CoreModule implements Module
                     ],
                     [
                         'key' => 'akademik.non-aktif',
-                        'label' => 'Peserta Didik Non-Aktif',
+                        'label' => 'PD Non Aktif',
                         'icon' => 'users',
                         'route' => 'akademik.non-aktif',
                         'permission' => 'nonaktif.view',
