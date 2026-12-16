@@ -141,21 +141,32 @@
                     <div class="mt-6 h-64 relative">
                         <canvas id="bantuanChart"></canvas>
                     </div>
+                    {{-- Data JSON yang di-morph Livewire tiap render --}}
+                    <script id="donut-data" type="application/json">{!! json_encode($programChart) !!}</script>
                 </div>
 
                 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+                @script
                 <script>
-                    document.addEventListener('livewire:initialized', function() {
-                        var ctx = document.getElementById('bantuanChart').getContext('2d');
-                        var programLabels = @json(collect($programChart)->pluck('label'));
-                        var programValues = @json(collect($programChart)->pluck('value'));
-                        
-                        var chart = new Chart(ctx, {
+                    function renderDonutChart() {
+                        var dataEl = document.getElementById('donut-data');
+                        var canvas = document.getElementById('bantuanChart');
+                        if (!dataEl || !canvas) return;
+
+                        var data = JSON.parse(dataEl.textContent);
+                        if (!data || !data.length) return;
+
+                        // Destroy existing chart if any
+                        var existing = Chart.getChart(canvas);
+                        if (existing) existing.destroy();
+
+                        new Chart(canvas, {
                             type: 'doughnut',
                             data: {
-                                labels: programLabels,
+                                labels: data.map(function(i) { return i.label; }),
                                 datasets: [{
-                                    data: programValues,
+                                    data: data.map(function(i) { return i.value; }),
                                     backgroundColor: ['#10b981', '#f59e0b', '#0ea5e9', '#f43f5e', '#6366f1', '#14b8a6'],
                                     borderWidth: 2,
                                     borderColor: '#ffffff'
@@ -167,22 +178,16 @@
                                 plugins: {
                                     legend: {
                                         position: 'bottom',
-                                        labels: {
-                                            boxWidth: 12,
-                                            font: { size: 11 }
-                                        }
+                                        labels: { boxWidth: 12, font: { size: 11 } }
                                     }
                                 }
                             }
                         });
-
-                        Livewire.on('donutDataUpdated', function(data) {
-                            chart.data.labels = data.map(function(i) { return i.label; });
-                            chart.data.datasets[0].data = data.map(function(i) { return i.value; });
-                            chart.update();
-                        });
-                    });
+                    }
+                    // Jalankan pada tiap render (include update Livewire)
+                    renderDonutChart();
                 </script>
+                @endscript
             </div>
         </div>
     </div>

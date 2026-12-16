@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Livewire\Component;
 use Livewire\WithFileUploads;
-use PragmaRX\Google2FAQRCode\Google2FA;
+use PragmaRX\Google2FAQRCode\Google2FAQRCode;
 
 class AccountSettings extends Component
 {
@@ -223,7 +223,7 @@ class AccountSettings extends Component
             return;
         }
 
-        $google2fa = new Google2FA;
+        $google2fa = new \PragmaRX\Google2FAQRCode\Google2FAQRCode;
         $secret = $google2fa->generateSecretKey(32);
 
         $this->twoFactorSecret = $secret;
@@ -252,7 +252,7 @@ class AccountSettings extends Component
             return;
         }
 
-        $google2fa = new Google2FA;
+        $google2fa = new \PragmaRX\Google2FAQRCode\Google2FAQRCode;
         $valid = $google2fa->verifyKey($this->twoFactorSecret, $this->twoFactorConfirmCode, 1);
 
         if (! $valid) {

@@ -27,7 +27,7 @@ class RekapBantuanIndex extends Component
 
     public function updatedTahun(): void
     {
-        $this->dispatch('donutDataUpdated', $this->donutData);
+        // Chart di-update otomatis oleh @script di view (data $programChart di-morph Livewire)
     }
 
     /** Arahkan ke download PDF rekap setelah generate */
