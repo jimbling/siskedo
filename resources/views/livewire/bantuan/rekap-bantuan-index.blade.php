@@ -141,17 +141,16 @@
                     <div class="mt-4 relative flex h-52 items-center justify-center">
                         <canvas id="bantuanChart"></canvas>
                     </div>
-                    {{-- Legend HTML: selalu tampil penuh, tidak terpotong --}}
-                    <ul id="donut-legend" class="mt-5 space-y-2"></ul>
+                    {{-- Legend HTML: pill chips dinamis, wrap otomatis, tidak terpotong --}}
+                    <ul id="donut-legend" class="mt-4 flex flex-wrap gap-2"></ul>
                     {{-- Data JSON yang di-morph Livewire tiap render --}}
                     <script id="donut-data" type="application/json">{!! json_encode($programChart) !!}</script>
                 </div>
 
                 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
-                @script
                 <script>
-                    window.renderDonutChart = function() {
+                    function renderDonutChart() {
                         var dataEl = document.getElementById('donut-data');
                         var canvas = document.getElementById('bantuanChart');
                         var legendEl = document.getElementById('donut-legend');
@@ -165,8 +164,8 @@
                         var existing = Chart.getChart(canvas);
                         if (existing) existing.destroy();
 
-                        if (!data.length) {
-                            legendEl.innerHTML = '<li class="text-xs text-ink-400">Belum ada data.</li>';
+                        if (!data.length || total === 0) {
+                            legendEl.innerHTML = '<li class="text-xs text-ink-400">Belum ada data untuk tahun ini.</li>';
                             return;
                         }
 
@@ -201,27 +200,37 @@
                             }
                         });
 
-                        // Build legend HTML (nama bantuan selalu tampil penuh)
+                        // Build legend HTML: pill chips dinamis, tiap item menyesuaikan isi (tidak terpotong)
                         legendEl.innerHTML = '';
                         data.forEach(function(item, idx) {
                             var v = parseInt(item.value, 10) || 0;
                             var pct = total > 0 ? Math.round((v / total) * 100) : 0;
                             var color = COLORS[idx % COLORS.length];
+                            var label = String(item.label).replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
                             var li = document.createElement('li');
-                            li.className = 'flex items-center justify-between gap-3';
+                            li.className = 'inline-flex items-center gap-1.5 rounded-full bg-ink-50 px-2.5 py-1.5 text-xs font-medium text-ink-600 dark:bg-ink-800 dark:text-ink-300';
                             li.innerHTML =
-                                '<span class="flex min-w-0 items-center gap-2 text-xs font-medium break-words text-ink-600 dark:text-ink-300">' +
-                                    '<span class="h-2.5 w-2.5 shrink-0 rounded-full" style="background:' + color + '"></span>' +
-                                    '<span class="break-words">' + String(item.label).replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</span>' +
-                                '</span>' +
-                                '<span class="shrink-0 text-xs font-bold text-ink-900 dark:text-white">' + v + ' (' + pct + '%)</span>';
+                                '<span class="h-2 w-2 shrink-0 rounded-full" style="background:' + color + '"></span>' +
+                                '<span class="whitespace-nowrap">' + label + '</span>' +
+                                '<span class="font-bold text-ink-900 dark:text-white ml-1">' + v + ' (' + pct + '%)</span>';
                             legendEl.appendChild(li);
                         });
-                    };
-                    // Jalankan pada tiap render Livewire (termasuk saat pindah tahun)
-                    renderDonutChart();
+                    }
+
+                    // Render saat pertama kali load
+                    document.addEventListener('DOMContentLoaded', renderDonutChart);
+
+                    // Render ulang setiap kali Livewire selesai memperbarui DOM (pindah tahun, dll)
+                    document.addEventListener('livewire:initialized', function() {
+                        renderDonutChart();
+                        Livewire.hook('morph.updated', ({ el, component }) => {
+                            if (document.getElementById('bantuanChart')) {
+                                renderDonutChart();
+                            }
+                        });
+                    });
                 </script>
-                @endscript
             </div>
         </div>
     </div>
