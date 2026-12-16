@@ -13,6 +13,7 @@ use Livewire\Component;
 class RekapBantuanIndex extends Component
 {
     public string $tahun = '';
+    public array $donutData = [];
 
     public function mount(): void
     {
@@ -26,7 +27,7 @@ class RekapBantuanIndex extends Component
 
     public function updatedTahun(): void
     {
-        $this->resetPage();
+        $this->dispatch('donutDataUpdated', $this->donutData);
     }
 
     /** Arahkan ke download PDF rekap setelah generate */
@@ -146,18 +147,13 @@ class RekapBantuanIndex extends Component
             ];
         })->all();
 
-        // Chart: trend per tahun
-        $perTahun = SiswaProgramBantuan::query()
-            ->selectRaw('tahun_terima, count(*) as jml, sum(besaran_dana) as total_dana')
-            ->whereNotNull('tahun_terima')
-            ->groupBy('tahun_terima')
-            ->orderBy('tahun_terima')
-            ->get()
-            ->map(fn($r) => [
-                'label' => (string) $r->tahun_terima,
-                'value' => (int) $r->jml,
-                'dana' => (float) $r->total_dana,
-            ])->all();
+        // Donut chart: proporsi bantuan per kategori (semua program aktif, termasuk yang memiliki 0 penerima)
+        $this->donutData = $perProgram->map(function ($row) {
+            return [
+                'label' => $row->label,
+                'value' => (int) $row->jml,
+            ];
+        })->all();
 
         // Tahun-tahun yang tersedia (seluruh DB, untuk grafik tren)
         $tahunSemua = SiswaProgramBantuan::select('tahun_terima')
@@ -181,7 +177,6 @@ class RekapBantuanIndex extends Component
             'totalBelumDicetak' => $totalBelumDicetak,
             'perProgram' => $perProgram,
             'programChart' => $programChart,
-            'perTahun' => $perTahun,
             'tahunDariDB' => $tahunSemua, // untuk grafik seluruh sejarah
         ])->layout('layouts.app', ['title' => 'Rekap Bantuan']);
     }

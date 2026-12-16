@@ -1,186 +1,189 @@
-<div class="space-y-6">
+<div class="space-y-8">
 
     {{-- Header + toolbar --}}
-    <x-ui.page-header title="Rekap Bantuan" description="Analisis data penerima bantuan per program dan per tahun. Cetak rekap tahunan dalam format PDF.">
-        <div class="flex items-center gap-2">
-            <label for="tahun-rekap" class="sr-only">Tahun</label>
-            <select id="tahun-rekap" wire:model.live="tahun"
-                    class="rounded-siskedo-md border border-ink-200 bg-white px-3 py-2 text-sm dark:border-ink-700 dark:bg-ink-900">
-                <option value="">— Pilih Tahun —</option>
-                @foreach ($tahunOptions as $t)
-                    <option value="{{ $t }}" @selected((string) $tahun === (string) $t)>{{ $t }}</option>
-                @endforeach
-            </select>
+    <x-ui.page-header title="Rekap Bantuan" description="Visualisasi dan rekapitulasi data bantuan peserta didik.">
+        <div class="flex items-center gap-3">
+            <div class="relative">
+                <label for="tahun-rekap" class="sr-only">Tahun</label>
+                <select id="tahun-rekap" wire:model.live="tahun"
+                        class="rounded-siskedo-lg border border-ink-200 bg-white pl-3 pr-8 py-2.5 text-sm transition-all focus:border-brand-400 focus:ring-2 focus:ring-brand-100 dark:border-ink-700 dark:bg-ink-900 dark:focus:ring-brand-900/20">
+                    <option value="">— Semua Tahun —</option>
+                    @foreach ($tahunOptions as $t)
+                        <option value="{{ $t }}" @selected((string) $tahun === (string) $t)>Tahun {{ $t }}</option>
+                    @endforeach
+                </select>
+                <div class="pointer-events-none absolute inset-y-0 right-2 flex items-center text-ink-400">
+                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                </div>
+            </div>
 
-            <flux:tooltip content="{{ $tahun !== '' ? 'Cetak & unduh rekap tahun ' . $tahun : 'Pilih tahun dulu' }}">
+            <flux:tooltip content="{{ $tahun !== '' ? 'Unduh Rekap PDF ' . $tahun : 'Pilih tahun' }}">
                 <button type="button" wire:click="cetakRekap"
-                        class="inline-flex items-center gap-2 rounded-siskedo-md bg-brand-600 px-3 py-2 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-50"
+                        class="inline-flex items-center gap-2 rounded-siskedo-lg bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-all hover:bg-brand-700 hover:shadow-md active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
                         @disabled($tahun === '')>
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 14h12v8H6z"/>
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                     </svg>
-                    Cetak Rekap
+                    Cetak PDF
                 </button>
             </flux:tooltip>
         </div>
     </x-ui.page-header>
 
-    {{-- Statistik ringkas tahun terpilih --}}
-    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
-        <x-ui.stat-card label="Total Penerima" :value="$totalPenerima" hint="Tahun {{ $tahun ?: '-' }}" icon="users" tone="brand" />
-        <x-ui.stat-card label="Total Dana" value="Rp {{ $totalDana }}" hint="Besaran dana tersalur" icon="wallet" tone="amber" />
-        <x-ui.stat-card label="Sudah Diambil" :value="$totalSudahDiambil" hint="Konfirmasi pengambilan" icon="check" tone="sky" />
-        <x-ui.stat-card label="Belum Diambil" :value="$totalBelumDiambil" hint="Menunggu pengambilan" icon="clock" tone="rose" />
-        <x-ui.stat-card label="Sudah Cetak" :value="$totalSudahDicetak" hint="Surat sudah dibuat" icon="document" tone="brand" />
-        <x-ui.stat-card label="Belum Cetak" :value="$totalBelumDicetak" hint="Surat belum dibuat" icon="exclamation" tone="amber" />
+    {{-- Statistik utama dengan aksen warna soft --}}
+    <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+        <div class="group relative overflow-hidden rounded-siskedo-xl border border-teal-100 bg-white p-5 shadow-sm transition-all hover:shadow-md dark:border-teal-900/30 dark:bg-ink-900">
+            <div class="absolute -right-4 -top-4 h-16 w-16 rounded-full bg-teal-50 transition-transform group-hover:scale-110 dark:bg-teal-900/20"></div>
+            <div class="relative">
+                <p class="text-xs font-semibold uppercase tracking-wider text-teal-600 dark:text-teal-400">Penerima</p>
+                <h4 class="mt-1 text-2xl font-bold text-ink-900 dark:text-white">{{ $totalPenerima }}</h4>
+                <p class="mt-1 text-[10px] text-ink-400">Total siswa {{ $tahun ?: 'semua tahun' }}</p>
+            </div>
+        </div>
+        <div class="group relative overflow-hidden rounded-siskedo-xl border border-amber-100 bg-white p-5 shadow-sm transition-all hover:shadow-md dark:border-amber-900/30 dark:bg-ink-900">
+            <div class="absolute -right-4 -top-4 h-16 w-16 rounded-full bg-amber-50 transition-transform group-hover:scale-110 dark:bg-amber-900/20"></div>
+            <div class="relative">
+                <p class="text-xs font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-400">Anggaran</p>
+                <h4 class="mt-1 text-2xl font-bold text-ink-900 dark:text-white">Rp {{ $totalDana }}</h4>
+                <p class="mt-1 text-[10px] text-ink-400">Dana tersalurkan</p>
+            </div>
+        </div>
+        <div class="group relative overflow-hidden rounded-siskedo-xl border border-sky-100 bg-white p-5 shadow-sm transition-all hover:shadow-md dark:border-sky-900/30 dark:bg-ink-900">
+            <div class="absolute -right-4 -top-4 h-16 w-16 rounded-full bg-sky-50 transition-transform group-hover:scale-110 dark:bg-sky-900/20"></div>
+            <div class="relative">
+                <p class="text-xs font-semibold uppercase tracking-wider text-sky-600 dark:text-sky-400">Diambil</p>
+                <h4 class="mt-1 text-2xl font-bold text-ink-900 dark:text-white">{{ $totalSudahDiambil }}</h4>
+                <p class="mt-1 text-[10px] text-ink-400">Telah diterima siswa</p>
+            </div>
+        </div>
+        <div class="group relative overflow-hidden rounded-siskedo-xl border border-rose-100 bg-white p-5 shadow-sm transition-all hover:shadow-md dark:border-rose-900/30 dark:bg-ink-900">
+            <div class="absolute -right-4 -top-4 h-16 w-16 rounded-full bg-rose-50 transition-transform group-hover:scale-110 dark:bg-rose-900/20"></div>
+            <div class="relative">
+                <p class="text-xs font-semibold uppercase tracking-wider text-rose-600 dark:text-rose-400">Tertunda</p>
+                <h4 class="mt-1 text-2xl font-bold text-ink-900 dark:text-white">{{ $totalBelumDiambil }}</h4>
+                <p class="mt-1 text-[10px] text-ink-400">Menunggu konfirmasi</p>
+            </div>
+        </div>
+        <div class="group relative overflow-hidden rounded-siskedo-xl border border-indigo-100 bg-white p-5 shadow-sm transition-all hover:shadow-md dark:border-indigo-900/30 dark:bg-ink-900">
+            <div class="absolute -right-4 -top-4 h-16 w-16 rounded-full bg-indigo-50 transition-transform group-hover:scale-110 dark:bg-indigo-900/20"></div>
+            <div class="relative">
+                <p class="text-xs font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Tercetak</p>
+                <h4 class="mt-1 text-2xl font-bold text-ink-900 dark:text-white">{{ $totalSudahDicetak }}</h4>
+                <p class="mt-1 text-[10px] text-ink-400">Surat bantuan diterbitkan</p>
+            </div>
+        </div>
+        <div class="group relative overflow-hidden rounded-siskedo-xl border border-emerald-100 bg-white p-5 shadow-sm transition-all hover:shadow-md dark:border-emerald-900/30 dark:bg-ink-900">
+            <div class="absolute -right-4 -top-4 h-16 w-16 rounded-full bg-emerald-50 transition-transform group-hover:scale-110 dark:bg-emerald-900/20"></div>
+            <div class="relative">
+                <p class="text-xs font-semibold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Status Cair</p>
+                <h4 class="mt-1 text-2xl font-bold text-ink-900 dark:text-white">{{ $totalCair }}</h4>
+                <p class="mt-1 text-[10px] text-ink-400">Dana sudah cair di bank</p>
+            </div>
+        </div>
     </div>
 
-    {{-- Tabel agregasi per program bantuan --}}
-    <x-ui.card>
-        <div class="flex flex-wrap items-center justify-between gap-3">
-            <div>
-                <h3 class="text-base font-semibold text-ink-900 dark:text-white">Rekapitulasi per Jenis Bantuan</h3>
-                <p class="mt-0.5 text-xs text-ink-500 dark:text-ink-400">
-                    Tahun {{ $tahun ?: '-' }} · semua siswa penerima bantuan
-                </p>
-            </div>
-            <x-ui.badge color="brand">{{ $perProgram->count() }} jenis</x-ui.badge>
-        </div>
-
-        <div class="mt-4 overflow-x-auto">
-            <table class="w-full min-w-[880px] text-left text-sm">
-                <thead>
-                    <tr class="border-b border-ink-200 text-xs uppercase tracking-wide text-ink-500 dark:border-ink-700 dark:text-ink-400">
-                        <th class="py-2 pr-3">Jenis Bantuan</th>
-                        <th class="py-2 pr-3 text-center">Jumlah</th>
-                        <th class="py-2 pr-3 text-right">Total Dana (Rp)</th>
-                        <th class="py-2 pr-3 text-center">Sudah Diambil</th>
-                        <th class="py-2 pr-3 text-center">Belum Diambil</th>
-                        <th class="py-2 pr-3 text-center">Sudah Cetak</th>
-                        <th class="py-2 pr-3 text-center">Belum Cetak</th>
-                        <th class="py-2 pr-3 text-center">Cair</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @forelse ($perProgram as $row)
-                        @php
-                            $jml = (int) $row->jml;
-                            $sudahDiambil = (int) $row->sudah_diambil;
-                            $sudahCetak = (int) $row->sudah_dicetak;
-                            $cair = (int) $row->cair;
-                        @endphp
-                        <tr class="border-b border-ink-100 last:border-0 dark:border-ink-800">
-                            <td class="py-2 pr-3">
-                                <span class="font-medium text-ink-800 dark:text-ink-100">{{ $row->label }}</span>
-                                <span class="ml-1 text-xs text-ink-400">{{ $row->kode }}</span>
-                            </td>
-                            <td class="py-2 pr-3 text-center font-semibold text-ink-700 dark:text-ink-200">{{ $jml }}</td>
-                            <td class="py-2 pr-3 text-right text-ink-600 dark:text-ink-300">
-                                {{ number_format((float) $row->total_dana, 0, ',', '.') }}
-                            </td>
-                            <td class="py-2 pr-3 text-center text-emerald-700 dark:text-emerald-400">{{ $sudahDiambil }}</td>
-                            <td class="py-2 pr-3 text-center text-ink-500 dark:text-ink-400">{{ $jml - $sudahDiambil }}</td>
-                            <td class="py-2 pr-3 text-center text-brand-700 dark:text-brand-300">{{ $sudahCetak }}</td>
-                            <td class="py-2 pr-3 text-center text-ink-500 dark:text-ink-400">{{ $jml - $sudahCetak }}</td>
-                            <td class="py-2 pr-3 text-center text-ink-600 dark:text-ink-300">{{ $cair }}</td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td colspan="8" class="py-10 text-center text-sm text-ink-500 dark:text-ink-400">
-                                Tidak ada data bantuan untuk tahun {{ $tahun ?: '-' }}.
-                            </td>
-                        </tr>
-                    @endforelse
-                </tbody>
-                @if ($perProgram->isNotEmpty())
-                    <tfoot>
-                        <tr class="border-t-2 border-ink-200 text-sm font-semibold dark:border-ink-700">
-                            <td class="py-2 pr-3 text-ink-800 dark:text-ink-100">Total</td>
-                            <td class="py-2 pr-3 text-center text-ink-800 dark:text-ink-100">{{ $totalPenerima }}</td>
-                            <td class="py-2 pr-3 text-right text-ink-800 dark:text-ink-100">{{ $totalDana }}</td>
-                            <td class="py-2 pr-3 text-center text-ink-800 dark:text-ink-100">{{ $totalSudahDiambil }}</td>
-                            <td class="py-2 pr-3 text-center text-ink-800 dark:text-ink-100">{{ $totalBelumDiambil }}</td>
-                            <td class="py-2 pr-3 text-center text-ink-800 dark:text-ink-100">{{ $totalSudahDicetak }}</td>
-                            <td class="py-2 pr-3 text-center text-ink-800 dark:text-ink-100">{{ $totalBelumDicetak }}</td>
-                            <td class="py-2 pr-3 text-center text-ink-800 dark:text-ink-100">{{ $totalCair }}</td>
-                        </tr>
-                    </tfoot>
-                @endif
-            </table>
-        </div>
-    </x-ui.card>
-
-    {{-- Grafik distribusi per jenis bantuan --}}
-    <div class="grid gap-6 lg:grid-cols-2">
-
-        <x-ui.card>
-            <div class="flex items-center justify-between gap-3">
-                <div>
-                    <h3 class="text-base font-semibold text-ink-900 dark:text-white">Distribusi Penerima</h3>
-                    <p class="mt-0.5 text-xs text-ink-500 dark:text-ink-400">Jumlah penerima per jenis bantuan</p>
-                </div>
-                <x-ui.badge color="brand">{{ $totalPenerima }} penerima</x-ui.badge>
-            </div>
-            <div class="mt-5 space-y-3">
-                @forelse ($programChart as $item)
-                    @php $pct = $totalPenerima > 0 ? ($item['value'] / $totalPenerima) * 100 : 0; @endphp
+    <div class="grid gap-6 lg:grid-cols-12">
+        <div class="lg:col-span-8">
+            <div class="rounded-siskedo-xl border border-ink-100 bg-white shadow-sm dark:border-ink-800 dark:bg-ink-900">
+                <div class="flex items-center justify-between border-b border-ink-50 px-6 py-5 dark:border-ink-800">
                     <div>
-                        <div class="mb-1 flex items-center justify-between text-sm">
-                            <span class="text-ink-600 dark:text-ink-300">{{ $item['label'] }}</span>
-                            <span class="font-semibold text-ink-900 dark:text-white">{{ $item['value'] }}</span>
-                        </div>
-                        <div class="h-2.5 w-full overflow-hidden rounded-full bg-ink-100 dark:bg-ink-800">
-                            <div class="h-full rounded-full bg-brand-500" style="width: {{ $pct }}%;"></div>
-                        </div>
-                    </div>
-                @empty
-                    <p class="text-sm text-ink-500">Belum ada data.</p>
-                @endforelse
-            </div>
-        </x-ui.card>
-
-        {{-- Tren penerima per tahun --}}
-        <x-ui.card>
-            <div class="flex items-center justify-between gap-3">
-                <div>
-                    <h3 class="text-base font-semibold text-ink-900 dark:text-white">Tren Penerima per Tahun</h3>
-                    <p class="mt-0.5 text-xs text-ink-500 dark:text-ink-400">Jumlah penerima bantuan sepanjang tahun</p>
-                </div>
-            </div>
-            @php
-                $maxTren = collect($perTahun)->max('value') ?: 1;
-                $chartHeight = 140;
-            @endphp
-            @if(count($perTahun))
-                <div class="mt-6">
-                    <div class="flex h-40 items-end justify-around gap-2" role="img" aria-label="Grafik tren penerima bantuan per tahun">
-                        @foreach($perTahun as $item)
-                            @php
-                                $barHeight = max(2, (int) round(((int) $item['value'] / $maxTren) * $chartHeight));
-                                $isCurrent = (string) $item['label'] === (string) $tahun;
-                            @endphp
-                            <div class="flex h-full flex-1 items-end justify-center">
-                                <div class="relative w-8 rounded-t-md {{ $isCurrent ? 'bg-emerald-500 dark:bg-emerald-400 hover:bg-emerald-600 dark:hover:bg-emerald-300' : 'bg-brand-400 dark:bg-brand-500 hover:bg-brand-500 dark:hover:bg-brand-400' }} transition-opacity hover:opacity-90"
-                                     style="height: {{ $barHeight }}px;">
-                                    <span class="absolute -top-5 left-1/2 -translate-x-1/2 text-[11px] font-semibold text-ink-700 dark:text-ink-200">{{ $item['value'] }}</span>
-                                </div>
-                            </div>
-                        @endforeach
-                    </div>
-                    <div class="mt-2 flex justify-around gap-2 border-t border-ink-100 pt-2 dark:border-ink-800">
-                        @foreach($perTahun as $item)
-                            <span class="flex-1 text-center text-[11px] font-medium {{ (string) $item['label'] === (string) $tahun ? 'text-emerald-600 dark:text-emerald-400' : 'text-ink-500 dark:text-ink-400' }}">
-                                {{ $item['label'] }}
-                            </span>
-                        @endforeach
+                        <h3 class="text-lg font-bold text-ink-900 dark:text-white">Rekapitulasi Jenis Bantuan</h3>
+                        <p class="text-xs text-ink-500 dark:text-ink-400">Perincian data per kategori bantuan tahun {{ $tahun ?: 'semua' }}</p>
                     </div>
                 </div>
-            @else
-                <p class="mt-5 text-sm text-ink-500">Belum ada data.</p>
-            @endif
-        </x-ui.card>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-sm">
+                        <thead class="bg-ink-50/50 text-[10px] font-bold uppercase tracking-widest text-ink-500 dark:bg-ink-800/30 dark:text-ink-400">
+                            <tr>
+                                <th class="px-6 py-4">Kategori Bantuan</th>
+                                <th class="px-3 py-4 text-center">Siswa</th>
+                                <th class="px-3 py-4 text-right">Dana (Rp)</th>
+                                <th class="px-3 py-4 text-center">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-ink-50 dark:divide-ink-800">
+                            @forelse ($perProgram as $row)
+                                <tr class="group transition-colors hover:bg-brand-50/30 dark:hover:bg-brand-900/10">
+                                    <td class="px-6 py-4">
+                                        <div class="flex flex-col">
+                                            <span class="font-bold text-ink-800 dark:text-ink-100">{{ $row->label }}</span>
+                                            <span class="text-[10px] text-ink-400">{{ $row->kode }}</span>
+                                        </div>
+                                    </td>
+                                    <td class="px-3 py-4 text-center">
+                                        <div class="inline-flex items-center justify-center rounded-full bg-brand-50 px-2.5 py-0.5 text-xs font-bold text-brand-700 dark:bg-brand-900/30 dark:text-brand-300">{{ $row->jml }}</div>
+                                    </td>
+                                    <td class="px-3 py-4 text-right font-mono text-xs font-semibold text-ink-700 dark:text-ink-300">
+                                        {{ number_format((float) $row->total_dana, 0, ',', '.') }}
+                                    </td>
+                                    <td class="px-3 py-4 text-center">
+                                        <flux:tooltip content="Detail Bantuan {{ $row->kode }}">
+                                            <button class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-ink-400 hover:bg-ink-100 hover:text-brand-600 dark:hover:bg-ink-800">
+                                                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                                            </button>
+                                        </flux:tooltip>
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr><td colspan="4" class="px-6 py-12 text-center text-ink-400">Tidak ada data.</td></tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
 
+        <div class="lg:col-span-4">
+            <div class="space-y-6">
+                {{-- Donut Chart Bantuan --}}
+                <div class="rounded-siskedo-xl border border-ink-100 bg-white p-6 shadow-sm dark:border-ink-800 dark:bg-ink-900">
+                    <h3 class="text-sm font-bold text-ink-900 dark:text-white">Proporsi Bantuan: Tahun {{ $tahun ?: 'Semua' }}</h3>
+                    <div class="mt-6 h-64 relative">
+                        <canvas id="bantuanChart"></canvas>
+                    </div>
+                </div>
+
+                <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+                <script>
+                    document.addEventListener('livewire:initialized', function() {
+                        var ctx = document.getElementById('bantuanChart').getContext('2d');
+                        var programLabels = @json(collect($programChart)->pluck('label'));
+                        var programValues = @json(collect($programChart)->pluck('value'));
+                        
+                        var chart = new Chart(ctx, {
+                            type: 'doughnut',
+                            data: {
+                                labels: programLabels,
+                                datasets: [{
+                                    data: programValues,
+                                    backgroundColor: ['#10b981', '#f59e0b', '#0ea5e9', '#f43f5e', '#6366f1', '#14b8a6'],
+                                    borderWidth: 2,
+                                    borderColor: '#ffffff'
+                                }]
+                            },
+                            options: {
+                                responsive: true,
+                                maintainAspectRatio: false,
+                                plugins: {
+                                    legend: {
+                                        position: 'bottom',
+                                        labels: {
+                                            boxWidth: 12,
+                                            font: { size: 11 }
+                                        }
+                                    }
+                                }
+                            }
+                        });
+
+                        Livewire.on('donutDataUpdated', function(data) {
+                            chart.data.labels = data.map(function(i) { return i.label; });
+                            chart.data.datasets[0].data = data.map(function(i) { return i.value; });
+                            chart.update();
+                        });
+                    });
+                </script>
+            </div>
+        </div>
     </div>
-
 </div>
