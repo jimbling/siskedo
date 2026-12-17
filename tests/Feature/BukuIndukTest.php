@@ -46,6 +46,20 @@ class BukuIndukTest extends TestCase
             ->assertDontSee('Budi Angkatan 2026');
     }
 
+    public function test_tabel_menampilkan_thumbnail_foto_dan_fallback_inisial(): void
+    {
+        $berfoto = $this->buatSiswa([
+            'nama_lengkap' => 'Budi Bergambar',
+            'foto_path' => 'siswa/foto/dummy.jpg',
+        ]);
+        $this->buatSiswa(['nama_lengkap' => 'Sari Tanpa Foto']);
+
+        Livewire::test(BukuIndukIndex::class)
+            ->assertSee(route('siswa.foto', $berfoto), false)
+            ->assertSee('BU')
+            ->assertSee('SA');
+    }
+
     public function test_show_component_renders(): void
     {
         $siswa = Siswa::first();

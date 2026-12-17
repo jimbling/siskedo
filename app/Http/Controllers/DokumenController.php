@@ -21,14 +21,21 @@ class DokumenController extends Controller
         abort_unless($request->user()?->can('siswa.view'), 403);
         abort_if(empty($siswa->foto_path), 404);
 
-        // R2 path
+        // R2 path. Jangan biarkan kegagalan kredensial/jaringan R2 menjadi 500;
+        // fallback ke disk lokal atau 404 agar UI bisa menampilkan inisial.
         if (str_starts_with($siswa->foto_path, 'siswa/foto/')) {
-            $disk = Storage::disk('r2');
-            if (! $disk->exists($siswa->foto_path)) {
-                abort(404);
+            try {
+                $disk = Storage::disk('r2');
+                if ($disk->exists($siswa->foto_path)) {
+                    return redirect()->away($this->signedUrl($siswa->foto_path, null, 10));
+                }
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('Foto siswa gagal diakses dari R2', [
+                    'siswa' => $siswa->uuid,
+                    'path' => $siswa->foto_path,
+                    'error' => $e->getMessage(),
+                ]);
             }
-
-            return redirect()->away($this->signedUrl($siswa->foto_path, null, 10));
         }
 
         // Legacy local

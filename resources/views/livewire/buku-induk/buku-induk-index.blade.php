@@ -62,12 +62,13 @@
 
         {{-- Tabel --}}
         <div class="overflow-x-auto">
-            <table class="w-full min-w-[960px] text-left text-sm">
+            <table class="w-full min-w-[1000px] text-left text-sm">
                 <thead>
                     <tr class="border-b border-ink-200 text-xs uppercase tracking-wide text-ink-500 dark:border-ink-700 dark:text-ink-400">
                         <th class="w-10 py-2 pr-3">
                             <input type="checkbox" wire:model.live="selectAll" class="rounded border-ink-300 cursor-pointer" title="Pilih semua di halaman ini">
                         </th>
+                        <th class="w-12 py-2 pr-3"><span class="sr-only">Foto</span></th>
                         <th class="py-2 pr-3">Nama</th>
                         <th class="py-2 pr-3">NISN / NIPD</th>
                         <th class="py-2 pr-3">Tahun Masuk</th>
@@ -88,6 +89,20 @@
                                        wire:model.live="selected"
                                        value="{{ $siswa->uuid }}"
                                        class="rounded border-ink-300 cursor-pointer">
+                            </td>
+                            <td class="py-2 pr-3">
+                                <div class="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-siskedo-md bg-ink-100 text-xs font-bold text-ink-500 ring-1 ring-inset ring-ink-200 dark:bg-ink-800 dark:text-ink-300 dark:ring-ink-700">
+                                    @if ($siswa->foto_path)
+                                        <img src="{{ route('siswa.foto', $siswa) }}"
+                                             alt="Foto {{ $siswa->nama_lengkap }}"
+                                             loading="lazy" decoding="async"
+                                             class="h-full w-full object-cover"
+                                             onerror="this.classList.add('hidden'); this.nextElementSibling?.classList.remove('hidden')">
+                                        <span class="hidden">{{ strtoupper(\Illuminate\Support\Str::substr($siswa->nama_lengkap, 0, 2)) }}</span>
+                                    @else
+                                        <span>{{ strtoupper(\Illuminate\Support\Str::substr($siswa->nama_lengkap, 0, 2)) }}</span>
+                                    @endif
+                                </div>
                             </td>
                             <td class="py-2 pr-3">
                                 <div class="flex items-center gap-2">
@@ -165,7 +180,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="py-10 text-center text-sm text-ink-500">
+                            <td colspan="8" class="py-10 text-center text-sm text-ink-500">
                                 Belum ada data siswa.
                                 <a href="{{ route('siswa.create') }}" wire:navigate class="font-medium text-brand-600 hover:underline">Tambah siswa pertama</a>.
                             </td>
