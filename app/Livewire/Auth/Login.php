@@ -30,8 +30,6 @@ class Login extends Component
 
     public string $password = '';
 
-    public bool $remember = false;
-
     // --- 2FA Challenge ---
     public bool $showTwoFactor = false;
 
@@ -132,10 +130,7 @@ class Login extends Component
         if ($this->userRequiresTwoFactor($user)) {
             RateLimiter::clear($key);
             session()->forget('login_last_email');
-            session([
-                'two_factor.pending_user_id' => $user->id,
-                'two_factor.remember' => $this->remember,
-            ]);
+            session(['two_factor.pending_user_id' => $user->id]);
 
             $this->pendingUserId = $user->id;
             $this->showTwoFactor = true;
@@ -148,7 +143,7 @@ class Login extends Component
 
         // --- Berhasil masuk ---
         RateLimiter::clear($key);
-        $this->completeLogin($user, $this->remember);
+        $this->completeLogin($user);
     }
 
     /**
@@ -172,11 +167,11 @@ class Login extends Component
     /**
      * Finalisasi login (setelah password benar, atau setelah 2FA valid).
      */
-    protected function completeLogin(User $user, bool $remember = false): void
+    protected function completeLogin(User $user): void
     {
-        Auth::login($user, $remember);
+        Auth::login($user);
         session()->regenerate();
-        session()->forget(['two_factor.pending_user_id', 'two_factor.remember', 'login_last_email']);
+        session()->forget(['two_factor.pending_user_id', 'login_last_email']);
 
         $user->forceFill(['last_login_at' => now()])->save();
 
@@ -248,8 +243,7 @@ class Login extends Component
         RateLimiter::clear($rateKey);
         $user->forceFill(['two_factor_confirmed_at' => now()])->save();
 
-        $remember = (bool) session('two_factor.remember', false);
-        $this->completeLogin($user, $remember);
+        $this->completeLogin($user);
     }
 
     /**
@@ -257,7 +251,7 @@ class Login extends Component
      */
     public function cancelTwoFactor(): void
     {
-        session()->forget(['two_factor.pending_user_id', 'two_factor.remember']);
+        session()->forget('two_factor.pending_user_id');
 
         $this->showTwoFactor = false;
         $this->pendingUserId = null;
