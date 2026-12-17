@@ -149,7 +149,7 @@
                             <td class="py-2 pr-3 text-xs">
                                 @if($sudahGenerate)
                                     <span class="font-medium text-ink-700 dark:text-ink-200">
-                                        {{ $cetak->tanggal_cetak?->translatedFormat('d F Y') }}
+                                        {{ $cetak->tanggal_cetak?->locale('id')->translatedFormat('d F Y') }}
                                     </span>
                                 @else
                                     <span class="text-ink-400 italic">Belum ditentukan</span>
