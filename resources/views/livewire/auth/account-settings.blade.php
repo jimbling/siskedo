@@ -1,79 +1,88 @@
 <div class="space-y-6">
-    <x-ui.page-header title="Akun Saya" description="Atur profil, keamanan, dan informasi akses akun Anda">
-        <x-ui.badge color="brand" dot>My Account</x-ui.badge>
-    </x-ui.page-header>
+    <x-ui.page-header title="Akun Saya" description="Atur profil, keamanan, dan informasi akses akun Anda" />
 
-    <div class="grid gap-6 lg:grid-cols-3">
-        {{-- Ringkasan Profil --}}
-        <div class="lg:col-span-1 space-y-6">
-            <x-ui.card>
-                <div class="p-6 text-center">
-                    {{-- Avatar --}}
-                    <div class="mx-auto mb-4 flex h-24 w-24 items-center justify-center overflow-hidden rounded-full border-4 border-white shadow-siskedo-soft dark:border-ink-800">
-                        @if ($user->avatar_url)
-                            <img src="{{ $user->avatar_url }}" alt="Foto profil {{ $user->name }}"
-                                class="h-full w-full object-cover" />
-                        @else
-                            <span class="flex h-full w-full items-center justify-center rounded-full bg-brand-100 text-2xl font-bold text-brand-700 dark:bg-brand-900/40 dark:text-brand-300">
-                                {{ strtoupper(mb_substr((string) $user->name, 0, 2)) }}
-                            </span>
-                        @endif
-                    </div>
+    {{-- Ringkasan Identitas --}}
+    <x-ui.card>
+        <div class="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
+            <div class="flex items-center gap-4">
+                <div class="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full border-4 border-white shadow-siskedo-soft dark:border-ink-800">
+                    @if ($user->avatar_url)
+                        <img src="{{ $user->avatar_url }}" alt="Foto profil {{ $user->name }}" class="h-full w-full object-cover" />
+                    @else
+                        <span class="flex h-full w-full items-center justify-center rounded-full bg-brand-100 text-2xl font-bold text-brand-700 dark:bg-brand-900/40 dark:text-brand-300">
+                            {{ strtoupper(mb_substr((string) $user->name, 0, 2)) }}
+                        </span>
+                    @endif
+                </div>
 
-                    <h2 class="text-lg font-semibold text-ink-900 dark:text-white">{{ $user->name }}</h2>
-                    <p class="mt-0.5 text-sm text-ink-500 dark:text-ink-400">{{ $user->email }}</p>
-
+                <div class="min-w-0">
+                    <h2 class="truncate text-lg font-semibold text-ink-900 dark:text-white">{{ $user->name }}</h2>
+                    <p class="truncate text-sm text-ink-500 dark:text-ink-400">{{ $user->email }}</p>
                     @if ($roleNames->isNotEmpty())
-                        <div class="mt-3 flex flex-wrap items-center justify-center gap-1.5">
+                        <div class="mt-2 flex flex-wrap items-center gap-1.5">
                             @foreach ($roleNames as $role)
                                 <x-ui.badge color="green" dot>{{ $role }}</x-ui.badge>
                             @endforeach
                         </div>
                     @endif
-
-                    <dl class="mt-5 space-y-2 text-left text-sm">
-                        <div class="flex items-center justify-between">
-                            <dt class="text-ink-500 dark:text-ink-400">Terdaftar</dt>
-                            <dd class="font-medium text-ink-800 dark:text-ink-200">
-                                {{ $user->created_at ? $user->created_at->translatedFormat('d M Y') : '-' }}
-                            </dd>
-                        </div>
-                        <div class="flex items-center justify-between">
-                            <dt class="text-ink-500 dark:text-ink-400">Login Terakhir</dt>
-                            <dd class="font-medium text-ink-800 dark:text-ink-200">
-                                {{ $user->last_login_at ? $user->last_login_at->translatedFormat('d M Y, H:i') : 'Belum pernah' }}
-                            </dd>
-                        </div>
-                    </dl>
                 </div>
-            </x-ui.card>
+            </div>
 
-            <x-ui.card>
-                <div class="p-6">
-                    <h2 class="text-base font-semibold text-ink-900 dark:text-white mb-3">Hak Akses</h2>
-                    <p class="text-xs text-ink-500 dark:text-ink-400 mb-3">Anda memiliki izin berikut:</p>
-                    @if ($permissions->isEmpty())
-                        <x-ui.empty-state title="Tidak ada izin" description="Belum ada izin akses yang di-assign." />
-                    @else
-                        <div class="flex flex-wrap gap-1.5">
-                            @foreach ($permissions as $permission)
-                                <x-ui.badge color="blue">{{ $permission }}</x-ui.badge>
-                            @endforeach
-                        </div>
-                    @endif
-                    <p class="mt-4 text-xs text-ink-400 dark:text-ink-500">Hak akses lainnya hanya dapat dikelola oleh Super Admin melalui proses update.</p>
+            <dl class="grid shrink-0 grid-cols-2 gap-x-6 gap-y-1 text-sm md:text-right">
+                <div>
+                    <dt class="text-xs text-ink-500 dark:text-ink-400">Terdaftar</dt>
+                    <dd class="font-medium text-ink-800 dark:text-ink-200">
+                        {{ $user->created_at ? $user->created_at->translatedFormat('d M Y') : '-' }}
+                    </dd>
                 </div>
-            </x-ui.card>
+                <div>
+                    <dt class="text-xs text-ink-500 dark:text-ink-400">Login Terakhir</dt>
+                    <dd class="font-medium text-ink-800 dark:text-ink-200">
+                        {{ $user->last_login_at ? $user->last_login_at->translatedFormat('d M Y, H:i') : 'Belum pernah' }}
+                    </dd>
+                </div>
+            </dl>
         </div>
+    </x-ui.card>
 
-        {{-- Form Akun --}}
-        <div class="lg:col-span-2 space-y-6">
+    <div class="grid items-start gap-6 lg:grid-cols-[220px_minmax(0,1fr)]">
+        {{-- Navigasi Bagian --}}
+        <aside class="lg:sticky lg:top-6">
             <x-ui.card>
-                <div class="p-6">
-                    <h2 class="text-base font-semibold text-ink-900 dark:text-white mb-1">Informasi Pribadi</h2>
-                    <p class="text-sm text-ink-500 dark:text-ink-400 mb-5">Perbarui nama, kontak, dan data diri Anda.</p>
+                <p class="text-[11px] font-semibold tracking-wide text-ink-400 uppercase dark:text-ink-500">Navigasi</p>
+                <nav aria-label="Navigasi pengaturan akun" class="mt-3 flex flex-wrap gap-1 lg:flex-col">
+                    <a href="#informasi-pribadi"
+                        class="rounded-siskedo-md px-3 py-2 text-sm font-medium text-ink-600 transition-colors hover:bg-brand-50 hover:text-brand-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 dark:text-ink-300 dark:hover:bg-ink-800 dark:hover:text-brand-300">
+                        Informasi Pribadi
+                    </a>
+                    <a href="#keamanan"
+                        class="rounded-siskedo-md px-3 py-2 text-sm font-medium text-ink-600 transition-colors hover:bg-brand-50 hover:text-brand-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 dark:text-ink-300 dark:hover:bg-ink-800 dark:hover:text-brand-300">
+                        Keamanan Akun
+                    </a>
+                    <a href="#foto-profil"
+                        class="rounded-siskedo-md px-3 py-2 text-sm font-medium text-ink-600 transition-colors hover:bg-brand-50 hover:text-brand-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 dark:text-ink-300 dark:hover:bg-ink-800 dark:hover:text-brand-300">
+                        Foto Profil
+                    </a>
+                    <a href="#dua-faktor"
+                        class="rounded-siskedo-md px-3 py-2 text-sm font-medium text-ink-600 transition-colors hover:bg-brand-50 hover:text-brand-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 dark:text-ink-300 dark:hover:bg-ink-800 dark:hover:text-brand-300">
+                        Autentikasi 2FA
+                    </a>
+                    <a href="#hak-akses"
+                        class="rounded-siskedo-md px-3 py-2 text-sm font-medium text-ink-600 transition-colors hover:bg-brand-50 hover:text-brand-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 dark:text-ink-300 dark:hover:bg-ink-800 dark:hover:text-brand-300">
+                        Hak Akses
+                    </a>
+                </nav>
+            </x-ui.card>
+        </aside>
 
-                    <form wire:submit="updateProfile" class="grid gap-5 sm:grid-cols-2">
+        <div class="min-w-0 space-y-6">
+            {{-- Informasi Pribadi --}}
+            <section id="informasi-pribadi" class="scroll-mt-6">
+                <x-ui.card>
+                    <h2 class="text-base font-semibold text-ink-900 dark:text-white">Informasi Pribadi</h2>
+                    <p class="mt-1 text-sm text-ink-500 dark:text-ink-400">Perbarui nama, kontak, dan data diri Anda.</p>
+
+                    <form wire:submit="updateProfile" class="mt-5 grid gap-5 sm:grid-cols-2">
                         <div>
                             <label for="name" class="mb-1 block text-sm font-medium text-ink-700 dark:text-ink-200">Nama Lengkap</label>
                             <input id="name" type="text" wire:model="name" required
@@ -102,49 +111,93 @@
 
                         <div class="sm:col-span-2">
                             <button type="submit"
-                                class="w-full rounded-siskedo-md bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-ink-900">
+                                class="w-full rounded-siskedo-md bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-ink-900 sm:w-auto">
                                 Simpan Perubahan
                             </button>
                         </div>
                     </form>
-                </div>
-            </x-ui.card>
+                </x-ui.card>
+            </section>
 
-            <x-ui.card>
-                <div class="p-6">
-                    <h2 class="text-base font-semibold text-ink-900 dark:text-white mb-1">Keamanan Akun</h2>
-                    <p class="text-sm text-ink-500 dark:text-ink-400 mb-5">Ganti kata sandi Anda secara berkala.</p>
+            {{-- Keamanan Akun & Foto Profil --}}
+            <div class="grid items-stretch gap-6 md:grid-cols-2">
+                <section id="keamanan" class="scroll-mt-6">
+                    <x-ui.card class="h-full">
+                        <h2 class="text-base font-semibold text-ink-900 dark:text-white">Keamanan Akun</h2>
+                        <p class="mt-1 text-sm text-ink-500 dark:text-ink-400">Ganti kata sandi Anda secara berkala.</p>
 
-                    <form wire:submit="updatePassword" class="space-y-4 max-w-md">
-                        <div>
-                            <label for="currentPassword" class="mb-1 block text-sm font-medium text-ink-700 dark:text-ink-200">Kata Sandi Saat Ini</label>
-                            <input id="currentPassword" type="password" wire:model="currentPassword" required
-                                class="w-full rounded-siskedo-md border border-ink-200 bg-white px-3 py-2.5 text-sm text-ink-800 placeholder:text-ink-400 focus:border-brand-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 dark:border-ink-700 dark:bg-ink-900 dark:text-ink-100"
-                                placeholder="Masukkan kata sandi lama" autocomplete="current-password" />
+                        <form wire:submit="updatePassword" class="mt-5 space-y-4">
+                            <div>
+                                <label for="currentPassword" class="mb-1 block text-sm font-medium text-ink-700 dark:text-ink-200">Kata Sandi Saat Ini</label>
+                                <input id="currentPassword" type="password" wire:model="currentPassword" required
+                                    class="w-full rounded-siskedo-md border border-ink-200 bg-white px-3 py-2.5 text-sm text-ink-800 placeholder:text-ink-400 focus:border-brand-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 dark:border-ink-700 dark:bg-ink-900 dark:text-ink-100"
+                                    placeholder="Masukkan kata sandi lama" autocomplete="current-password" />
+                            </div>
+                            <div>
+                                <label for="newPassword" class="mb-1 block text-sm font-medium text-ink-700 dark:text-ink-200">Kata Sandi Baru</label>
+                                <input id="newPassword" type="password" wire:model="newPassword" required
+                                    class="w-full rounded-siskedo-md border border-ink-200 bg-white px-3 py-2.5 text-sm text-ink-800 placeholder:text-ink-400 focus:border-brand-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 dark:border-ink-700 dark:bg-ink-900 dark:text-ink-100"
+                                    placeholder="Minimal 8 karakter" autocomplete="new-password" />
+                            </div>
+                            <div>
+                                <label for="confirmPassword" class="mb-1 block text-sm font-medium text-ink-700 dark:text-ink-200">Konfirmasi Kata Sandi</label>
+                                <input id="confirmPassword" type="password" wire:model="confirmPassword" required
+                                    class="w-full rounded-siskedo-md border border-ink-200 bg-white px-3 py-2.5 text-sm text-ink-800 placeholder:text-ink-400 focus:border-brand-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 dark:border-ink-700 dark:bg-ink-900 dark:text-ink-100"
+                                    placeholder="Ulangi kata sandi baru" autocomplete="new-password" />
+                            </div>
+                            <button type="submit"
+                                class="w-full rounded-siskedo-md bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-ink-900 sm:w-auto">
+                                Ubah Kata Sandi
+                            </button>
+                        </form>
+                    </x-ui.card>
+                </section>
+
+                {{-- Foto Profil --}}
+                <section id="foto-profil" class="scroll-mt-6">
+                    <x-ui.card class="h-full">
+                        <h2 class="text-base font-semibold text-ink-900 dark:text-white">Foto Profil</h2>
+                        <p class="mt-1 text-sm text-ink-500 dark:text-ink-400">Gunakan foto perseorangan (JPG/PNG, maks. 2 MB).</p>
+
+                        <div class="mt-5 flex flex-col items-center gap-4 sm:flex-row sm:items-start">
+                            <div class="shrink-0">
+                                @if ($user->avatar_url)
+                                    <img src="{{ $user->avatar_url }}" alt="Foto profil"
+                                        class="h-28 w-28 rounded-full object-cover border-4 border-white shadow-siskedo-soft dark:border-ink-800" />
+                                @else
+                                    <div class="flex h-28 w-28 items-center justify-center rounded-full border-4 border-white bg-brand-100 text-3xl font-bold text-brand-700 shadow-siskedo-soft dark:border-ink-800 dark:bg-brand-900/40 dark:text-brand-300">
+                                        {{ strtoupper(substr((string) $user->name, 0, 2)) }}
+                                    </div>
+                                @endif
+                            </div>
+
+                            <form wire:submit="updateAvatar" class="flex w-full min-w-0 flex-1 flex-col gap-3">
+                                <div>
+                                    <label for="avatar" class="mb-1 block text-sm font-medium text-ink-700 dark:text-ink-200">Pilih Berkas</label>
+                                    <input id="avatar" type="file" wire:model="avatar" accept="image/jpeg,image/png,image/webp"
+                                        class="block w-full min-w-0 rounded-siskedo-md border border-ink-200 bg-white px-3 py-2.5 text-sm text-ink-800 file:mr-3 file:rounded-siskedo-sm file:border-0 file:bg-brand-600 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-white hover:file:bg-brand-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 dark:border-ink-700 dark:bg-ink-900 dark:text-ink-100" />
+                                </div>
+                                <div class="flex flex-wrap gap-2">
+                                    <button type="submit"
+                                        class="rounded-siskedo-md bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-ink-900">
+                                        Upload Foto
+                                    </button>
+                                    @if ($user->avatar_path)
+                                        <button type="button" wire:click="removeAvatar"
+                                            class="rounded-siskedo-md border border-ink-200 bg-white px-4 py-2.5 text-sm font-semibold text-ink-700 transition-colors hover:bg-ink-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 dark:border-ink-700 dark:bg-ink-900 dark:text-ink-300 dark:hover:bg-ink-800">
+                                            Hapus
+                                        </button>
+                                    @endif
+                                </div>
+                            </form>
                         </div>
-                        <div>
-                            <label for="newPassword" class="mb-1 block text-sm font-medium text-ink-700 dark:text-ink-200">Kata Sandi Baru</label>
-                            <input id="newPassword" type="password" wire:model="newPassword" required
-                                class="w-full rounded-siskedo-md border border-ink-200 bg-white px-3 py-2.5 text-sm text-ink-800 placeholder:text-ink-400 focus:border-brand-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 dark:border-ink-700 dark:bg-ink-900 dark:text-ink-100"
-                                placeholder="Minimal 8 karakter" autocomplete="new-password" />
-                        </div>
-                        <div>
-                            <label for="confirmPassword" class="mb-1 block text-sm font-medium text-ink-700 dark:text-ink-200">Konfirmasi Kata Sandi</label>
-                            <input id="confirmPassword" type="password" wire:model="confirmPassword" required
-                                class="w-full rounded-siskedo-md border border-ink-200 bg-white px-3 py-2.5 text-sm text-ink-800 placeholder:text-ink-400 focus:border-brand-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 dark:border-ink-700 dark:bg-ink-900 dark:text-ink-100"
-                                placeholder="Ulangi kata sandi baru" autocomplete="new-password" />
-                        </div>
-                        <button type="submit"
-                            class="rounded-siskedo-md bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-ink-900">
-                            Ubah Kata Sandi
-                        </button>
-                    </form>
-                </div>
-            </x-ui.card>
+                    </x-ui.card>
+                </section>
+            </div>
 
             {{-- Autentikasi Dua Faktor (2FA) --}}
-            <x-ui.card>
-                <div class="p-6">
+            <section id="dua-faktor" class="scroll-mt-6">
+                <x-ui.card>
                     <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                         <div>
                             <div class="flex items-center gap-2">
@@ -328,95 +381,97 @@
                             </div>
                         </div>
                     @endcan
-                </div>
-            </x-ui.card>
+                </x-ui.card>
+            </section>
 
-            <flux:modal name="disable-2fa" class="max-w-md">
-                <div class="space-y-4">
-                    <div>
-                        <flux:heading size="lg">Nonaktifkan 2FA?</flux:heading>
-                        <flux:text class="mt-1">Akun ini tidak akan lagi diminta kode Google Authenticator saat login. Masukkan kata sandi Anda untuk konfirmasi.</flux:text>
-                    </div>
-                    <div>
-                        <label for="passwordForDisable2fa" class="mb-1 block text-sm font-medium text-ink-700 dark:text-ink-200">Kata sandi</label>
-                        <input id="passwordForDisable2fa" type="password" wire:model="passwordForDisable2fa"
-                            class="w-full rounded-siskedo-md border border-ink-200 bg-white px-3 py-2.5 text-sm text-ink-800 focus:border-brand-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 dark:border-ink-700 dark:bg-ink-900 dark:text-ink-100"
-                            placeholder="Masukkan kata sandi" autocomplete="current-password" />
-                        @error('passwordForDisable2fa')
-                            <p class="mt-1 text-xs text-rose-600 dark:text-rose-400">{{ $message }}</p>
-                        @enderror
-                    </div>
-                    <div class="flex justify-end gap-2">
-                        <flux:modal.close>
-                            <button type="button" class="rounded-siskedo-md border border-ink-200 bg-white px-4 py-2.5 text-sm font-semibold text-ink-700 hover:bg-ink-50 dark:border-ink-700 dark:bg-ink-900 dark:text-ink-200">Batal</button>
-                        </flux:modal.close>
-                        <button type="button" wire:click="disableTwoFactor" wire:loading.attr="disabled" wire:target="disableTwoFactor"
-                            class="rounded-siskedo-md bg-rose-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-rose-700 disabled:opacity-70">
-                            <span wire:loading.remove wire:target="disableTwoFactor">Ya, Nonaktifkan</span>
-                            <span wire:loading wire:target="disableTwoFactor">Memproses...</span>
-                        </button>
-                    </div>
-                </div>
-            </flux:modal>
-
-            {{-- Avatar & Foto Profil --}}
-            <x-ui.card>
-                <div class="p-6">
-                    <h2 class="text-base font-semibold text-ink-900 dark:text-white mb-1">Foto Profil</h2>
-                    <p class="text-sm text-ink-500 dark:text-ink-400 mb-5">Gunakan foto perseorangan (JPG/PNG, maks. 2 MB).</p>
-
-                    <div class="flex flex-col items-center gap-4 sm:flex-row sm:items-start">
-                        <div class="relative">
-                            @if ($user->avatar_url)
-                                <img src="{{ $user->avatar_url }}" alt="Foto profil"
-                                    class="h-32 w-32 rounded-full object-cover border-4 border-white shadow-siskedo-soft dark:border-ink-800" />
-                            @else
-                                <div class="flex h-32 w-32 items-center justify-center rounded-full border-4 border-white bg-brand-100 text-3xl font-bold text-brand-700 shadow-siskedo-soft dark:border-ink-800 dark:bg-brand-900/40 dark:text-brand-300">
-                                    {{ strtoupper(substr((string) $user->name, 0, 2)) }}
-                                </div>
-                            @endif
+            {{-- Hak Akses --}}
+            <section id="hak-akses" class="scroll-mt-6">
+                <x-ui.card>
+                    <div class="flex flex-wrap items-start justify-between gap-3">
+                        <div>
+                            <h2 class="text-base font-semibold text-ink-900 dark:text-white">Hak Akses</h2>
+                            <p class="mt-1 text-xs text-ink-500 dark:text-ink-400">Kemampuan akun ini, dikelompokkan per bidang.</p>
                         </div>
+                        <x-ui.badge color="blue">{{ $permissions->count() }} izin aktif</x-ui.badge>
+                    </div>
 
-                        <div class="flex w-full flex-col gap-3 sm:w-auto">
-                            <form wire:submit="updateAvatar" class="flex flex-col gap-3">
+                    @if ($permissions->isEmpty())
+                        <p class="mt-4 rounded-siskedo-md border border-dashed border-ink-200 px-3 py-4 text-center text-xs text-ink-500 dark:border-ink-700 dark:text-ink-400">
+                            Belum ada izin akses yang diberikan ke akun ini.
+                        </p>
+                    @else
+                        <div class="mt-5 grid gap-x-8 gap-y-6 sm:grid-cols-2 xl:grid-cols-3">
+                            @foreach ($groupedPermissions as $group => $items)
                                 <div>
-                                    <label for="avatar" class="sr-only">Foto Profil</label>
-                                    <input id="avatar" type="file" wire:model="avatar" accept="image/jpeg,image/png,image/webp"
-                                        class="block w-full rounded-siskedo-md border border-ink-200 bg-white px-3 py-2.5 text-sm text-ink-800 file:mr-3 file:rounded-siskedo-sm file:border-0 file:bg-brand-600 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-white hover:file:bg-brand-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 dark:border-ink-700 dark:bg-ink-900 dark:text-ink-100" />
+                                    <h3 class="flex items-center gap-2 text-[11px] font-semibold tracking-wide text-ink-400 uppercase dark:text-ink-500">
+                                        {{ $group }}
+                                        <span class="rounded-full bg-ink-100 px-1.5 py-0.5 text-[10px] font-medium text-ink-500 dark:bg-ink-800 dark:text-ink-400">{{ count($items) }}</span>
+                                    </h3>
+                                    <ul class="mt-2 divide-y divide-ink-100 dark:divide-ink-800">
+                                        @foreach ($items as $item)
+                                            <li class="py-1.5 first:pt-0 last:pb-0">
+                                                <div class="flex items-baseline justify-between gap-2">
+                                                    <span class="text-sm font-medium text-ink-800 dark:text-ink-100">{{ $item['label'] }}</span>
+                                                    <span class="shrink-0 font-mono text-[10px] text-ink-400 dark:text-ink-500" title="{{ $item['name'] }}">{{ $item['name'] }}</span>
+                                                </div>
+                                                <p class="mt-0.5 text-xs text-ink-500 dark:text-ink-400">{{ $item['description'] }}</p>
+                                            </li>
+                                        @endforeach
+                                    </ul>
                                 </div>
-                                <div class="flex flex-wrap gap-2">
-                                    <button type="submit"
-                                        class="rounded-siskedo-md bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-ink-900">
-                                        Upload Foto
-                                    </button>
-                                    @if ($user->avatar_path)
-                                        <button type="button" wire:click="removeAvatar"
-                                            class="rounded-siskedo-md border border-ink-200 bg-white px-4 py-2.5 text-sm font-semibold text-ink-700 transition-colors hover:bg-ink-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 dark:border-ink-700 dark:bg-ink-900 dark:text-ink-300 dark:hover:bg-ink-800">
-                                            Hapus
-                                        </button>
-                                    @endif
-                                </div>
-                            </form>
+                            @endforeach
                         </div>
-                    </div>
+                    @endif
+
+                    <p class="mt-5 border-t border-ink-100 pt-3 text-xs text-ink-400 dark:border-ink-800 dark:text-ink-500">
+                        Perubahan hak akses dilakukan oleh Super Admin.
+                    </p>
+                </x-ui.card>
+            </section>
+
+            @if ($errors->any())
+                <div class="rounded-siskedo-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700 dark:border-rose-900 dark:bg-rose-950/20">
+                    <ul class="list-inside list-disc">
+                        @foreach ($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
                 </div>
-            </x-ui.card>
+            @endif
+
+            @if (session('status'))
+                <div class="rounded-siskedo-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/20">
+                    {{ session('status') }}
+                </div>
+            @endif
         </div>
     </div>
 
-    @if ($errors->any())
-        <div class="rounded-siskedo-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700 dark:border-rose-900 dark:bg-rose-950/20">
-            <ul class="list-disc list-inside">
-                @foreach ($errors->all() as $error)
-                    <li>{{ $error }}</li>
-                @endforeach
-            </ul>
+    <flux:modal name="disable-2fa" class="max-w-md">
+        <div class="space-y-4">
+            <div>
+                <flux:heading size="lg">Nonaktifkan 2FA?</flux:heading>
+                <flux:text class="mt-1">Akun ini tidak akan lagi diminta kode Google Authenticator saat login. Masukkan kata sandi Anda untuk konfirmasi.</flux:text>
+            </div>
+            <div>
+                <label for="passwordForDisable2fa" class="mb-1 block text-sm font-medium text-ink-700 dark:text-ink-200">Kata sandi</label>
+                <input id="passwordForDisable2fa" type="password" wire:model="passwordForDisable2fa"
+                    class="w-full rounded-siskedo-md border border-ink-200 bg-white px-3 py-2.5 text-sm text-ink-800 focus:border-brand-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 dark:border-ink-700 dark:bg-ink-900 dark:text-ink-100"
+                    placeholder="Masukkan kata sandi" autocomplete="current-password" />
+                @error('passwordForDisable2fa')
+                    <p class="mt-1 text-xs text-rose-600 dark:text-rose-400">{{ $message }}</p>
+                @enderror
+            </div>
+            <div class="flex justify-end gap-2">
+                <flux:modal.close>
+                    <button type="button" class="rounded-siskedo-md border border-ink-200 bg-white px-4 py-2.5 text-sm font-semibold text-ink-700 hover:bg-ink-50 dark:border-ink-700 dark:bg-ink-900 dark:text-ink-200">Batal</button>
+                </flux:modal.close>
+                <button type="button" wire:click="disableTwoFactor" wire:loading.attr="disabled" wire:target="disableTwoFactor"
+                    class="rounded-siskedo-md bg-rose-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-rose-700 disabled:opacity-70">
+                    <span wire:loading.remove wire:target="disableTwoFactor">Ya, Nonaktifkan</span>
+                    <span wire:loading wire:target="disableTwoFactor">Memproses...</span>
+                </button>
+            </div>
         </div>
-    @endif
-
-    @if (session('status'))
-        <div class="rounded-siskedo-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/20">
-            {{ session('status') }}
-        </div>
-    @endif
+    </flux:modal>
 </div>

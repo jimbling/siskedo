@@ -376,12 +376,117 @@ class AccountSettings extends Component
 
     public function render()
     {
+        $permissions = $this->user->getAllPermissions()->pluck('name');
+
         return view('livewire.auth.account-settings', [
             'twoFactorFeatureAvailable' => $this->isTwoFactorFeatureAvailable(),
             'remainingRecoveryCodes' => count($this->user->two_factor_recovery_codes),
             'roleNames' => $this->user->getRoleNames(),
-            'permissions' => $this->user->getAllPermissions()->pluck('name'),
+            'permissions' => $permissions,
+            'groupedPermissions' => $this->groupedPermissions($permissions),
         ])->layout('layouts.app', ['title' => 'Akun Saya']);
+    }
+
+    /**
+     * Kelompokkan izin user beserta label & penjelasan singkat berbahasa Indonesia.
+     *
+     * @param  iterable<int, string>  $permissions
+     * @return array<string, list<array{name: string, label: string, description: string}>>
+     */
+    private function groupedPermissions(iterable $permissions): array
+    {
+        $dimiliki = collect($permissions)->all();
+        $katalog = $this->permissionCatalog();
+        $grouped = [];
+
+        foreach ($katalog as $name => [$group, $label, $description]) {
+            if (in_array($name, $dimiliki, true)) {
+                $grouped[$group][] = [
+                    'name' => $name,
+                    'label' => $label,
+                    'description' => $description,
+                ];
+            }
+        }
+
+        foreach ($dimiliki as $name) {
+            if (! isset($katalog[$name])) {
+                $grouped['Lainnya'][] = [
+                    'name' => $name,
+                    'label' => $this->permissionLabelFallback($name),
+                    'description' => 'Izin akses '.$name,
+                ];
+            }
+        }
+
+        return $grouped;
+    }
+
+    /** @return array<string, array{0: string, 1: string, 2: string}> */
+    private function permissionCatalog(): array
+    {
+        return [
+            // Siswa
+            'siswa.view' => ['Siswa', 'Lihat data siswa', 'Daftar, detail & Buku Induk siswa'],
+            'siswa.create' => ['Siswa', 'Tambah siswa', 'Buat data siswa baru'],
+            'siswa.edit' => ['Siswa', 'Ubah data siswa', 'Koreksi dan perbarui profil siswa'],
+            'siswa.delete' => ['Siswa', 'Hapus data siswa', 'Hapus / nonaktifkan data siswa'],
+            'siswa.uploadFoto' => ['Siswa', 'Kelola foto siswa', 'Unggah atau ganti foto profil siswa'],
+            'siswa.view.niik' => ['Siswa', 'Lihat NIK & No. KK', 'Data kependudukan sensitif siswa'],
+            'siswa.view.nik' => ['Siswa', 'Lihat NIK & No. KK', 'Data kependudukan sensitif siswa'],
+
+            // Akademik
+            'mutasi_masuk.view' => ['Akademik', 'Lihat mutasi masuk', 'Daftar & detail siswa pindahan masuk'],
+            'mutasi_masuk.manage' => ['Akademik', 'Kelola mutasi masuk', 'Catat, cocokkan & batalkan mutasi masuk'],
+            'nonaktif.view' => ['Akademik', 'Lihat siswa non-aktif', 'Daftar lulusan & mutasi keluar'],
+            'nonaktif.manage' => ['Akademik', 'Proses siswa non-aktif', 'Luluskan / mutasikan keluar siswa'],
+            'nonaktif.batalkan' => ['Akademik', 'Batalkan non-aktif', 'Kembalikan status siswa non-aktif'],
+            'tahun_ajaran.manage' => ['Akademik', 'Kelola tahun ajaran', 'Tahun ajaran & semester aktif'],
+            'rombel.manage' => ['Akademik', 'Kelola rombel', 'Rombongan belajar per kelas/tahun'],
+
+            // Bantuan
+            'bantuan.view' => ['Bantuan', 'Lihat bantuan', 'Program, rekap & surat bantuan'],
+            'bantuan.verify' => ['Bantuan', 'Verifikasi bantuan', 'Setujui & kelola penerima bantuan'],
+            'program_bantuan.manage' => ['Bantuan', 'Kelola program bantuan', 'Referensi jenis program bantuan'],
+
+            // Dokumen & Kesehatan
+            'dokumen.view' => ['Dokumen & Kesehatan', 'Lihat arsip dokumen', 'Daftar & pratinjau dokumen siswa'],
+            'dokumen.upload' => ['Dokumen & Kesehatan', 'Unggah dokumen', 'Tambahkan dokumen siswa'],
+            'dokumen.verify' => ['Dokumen & Kesehatan', 'Verifikasi dokumen', 'Periksa kelengkapan dokumen siswa'],
+            'dokumen.download' => ['Dokumen & Kesehatan', 'Unduh dokumen', 'Unduh berkas arsip siswa'],
+            'dokumen.delete' => ['Dokumen & Kesehatan', 'Hapus dokumen', 'Hapus berkas arsip siswa'],
+            'kesehatan.manage' => ['Dokumen & Kesehatan', 'Kelola kesehatan siswa', 'Riwayat kesehatan & pengukuran siswa'],
+
+            // Referensi
+            'referensi.manage' => ['Referensi', 'Kelola referensi umum', 'Kelas, agama, pekerjaan, dan lainnya'],
+            'agama.manage' => ['Referensi', 'Kelola referensi agama', 'Pilihan agama'],
+            'pendidikan.manage' => ['Referensi', 'Kelola referensi pendidikan', 'Jenjang pendidikan orang tua'],
+            'pekerjaan.manage' => ['Referensi', 'Kelola referensi pekerjaan', 'Pilihan pekerjaan orang tua'],
+            'penghasilan.manage' => ['Referensi', 'Kelola referensi penghasilan', 'Rentang penghasilan orang tua'],
+            'kebutuhan_khusus.manage' => ['Referensi', 'Kelola kebutuhan khusus', 'Pilihan kebutuhan khusus'],
+            'tempat_tinggal.manage' => ['Referensi', 'Kelola tempat tinggal', 'Pilihan tempat tinggal siswa'],
+            'moda_transportasi.manage' => ['Referensi', 'Kelola moda transportasi', 'Pilihan moda transportasi siswa'],
+            'alasan_layak_pip.manage' => ['Referensi', 'Kelola alasan layak PIP', 'Pilihan alasan layak PIP'],
+            'custom-field.manage' => ['Referensi', 'Kelola field tambahan', 'Field kustom pada form siswa'],
+
+            // Sistem
+            'importer.run' => ['Sistem', 'Impor data', 'Impor siswa dari Excel / Dapodik'],
+            'exporter.run' => ['Sistem', 'Ekspor data', 'Ekspor data siswa'],
+            'audit.view' => ['Sistem', 'Lihat jejak audit', 'Riwayat perubahan data'],
+            'users.manage' => ['Sistem', 'Kelola pengguna', 'Akun, peran & hak akses pengguna'],
+            'settings.manage' => ['Sistem', 'Kelola pengaturan', 'Identitas sekolah & pengaturan sistem'],
+            'menu.manage' => ['Sistem', 'Kelola menu', 'Susunan menu navigasi'],
+            'backup.manage' => ['Sistem', 'Kelola backup', 'Buat & unduh cadangan data'],
+            'update.run' => ['Sistem', 'Pembaruan aplikasi', 'Jalankan updater sistem'],
+        ];
+    }
+
+    private function permissionLabelFallback(string $permission): string
+    {
+        $parts = explode('.', $permission);
+        $action = $parts[count($parts) - 1] ?? $permission;
+
+        return ucfirst(str_replace(['_', '-'], ' ', $action));
     }
 }
 
