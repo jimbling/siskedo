@@ -81,3 +81,5 @@
 - Uji manual UI di browser lokal (tema terang/gelap, responsif HP) dan pakai data dummy.
 - (Opsional) Rapikan `BantuanSuratService` agar tidak lagi hardcode Kapanewon/TTD.
 - Jejak Audit di halaman detail Mutasi Masuk kini berupa kartu berbahasa Indonesia dengan toggle "Dapat dimengerti" / "Informasi teknis" (JSON `old_values`/`new_values`), memakai trait `App\Models\Concerns\AuditLogMutasiMasuk` pada model `AuditLog`.
+- Buku Induk: tambah filter **tahun masuk/angkatan** (dropdown dari DB, jumlah siswa per tahun), kolom **Tahun Masuk**, dan ringkasan "N siswa masuk tahun X". Tahun diambil dari 4 digit pertama `tahun_masuk` (mis. `2026/2027` → 2026), fallback ke `tanggal_masuk`. Helper `Siswa::tahunAngkatan()`. Test `BukuIndukTest` diperluas; seluruh suite 37 passed, 2 skipped.
+- Catatan data lokal: 69 siswa, kolom `tahun_masuk` dan `tanggal_masuk` masih kosong; opsi filter akan terisi setelah pembenahan data siswa satu per satu.

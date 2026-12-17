@@ -44,11 +44,25 @@
                 <option value="pindah">Pindah</option>
                 <option value="keluar">Keluar</option>
             </select>
+
+            <select wire:model.live="tahunMasuk"
+                    class="rounded-siskedo-md border border-ink-200 bg-white px-3 py-2 text-sm dark:border-ink-700 dark:bg-ink-900">
+                <option value="">Semua tahun masuk</option>
+                @foreach ($tahunMasukOptions as $tahun => $jumlah)
+                    <option value="{{ $tahun }}">Angkatan {{ $tahun }} ({{ $jumlah }} siswa)</option>
+                @endforeach
+            </select>
+
+            @if ($tahunMasuk !== '')
+                <span class="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-2.5 py-1 text-xs font-medium text-brand-700 ring-1 ring-inset ring-brand-200 dark:bg-brand-900/30 dark:text-brand-300 dark:ring-brand-800">
+                    {{ $tahunMasukOptions[$tahunMasuk] ?? $siswas->total() }} siswa tercatat masuk tahun {{ $tahunMasuk }}
+                </span>
+            @endif
         </div>
 
         {{-- Tabel --}}
         <div class="overflow-x-auto">
-            <table class="w-full min-w-[860px] text-left text-sm">
+            <table class="w-full min-w-[960px] text-left text-sm">
                 <thead>
                     <tr class="border-b border-ink-200 text-xs uppercase tracking-wide text-ink-500 dark:border-ink-700 dark:text-ink-400">
                         <th class="w-10 py-2 pr-3">
@@ -56,6 +70,7 @@
                         </th>
                         <th class="py-2 pr-3">Nama</th>
                         <th class="py-2 pr-3">NISN / NIPD</th>
+                        <th class="py-2 pr-3">Tahun Masuk</th>
                         <th class="py-2 pr-3">Status</th>
                         <th class="py-2 pr-3">Tanggal Cetak</th>
                         <th class="py-2 text-right">Aksi</th>
@@ -90,6 +105,19 @@
                             <td class="py-2 pr-3 text-xs text-ink-600 dark:text-ink-300">
                                 <div>{{ $siswa->nisn ?: '—' }}</div>
                                 <div class="text-ink-400">NIPD: {{ $siswa->nipd ?: '—' }}</div>
+                            </td>
+                            <td class="py-2 pr-3 text-xs">
+                                @php
+                                    $angkatan = $siswa->tahunAngkatan();
+                                @endphp
+                                @if ($angkatan)
+                                    <span class="font-medium text-ink-700 dark:text-ink-200">{{ $angkatan }}</span>
+                                    @if ($siswa->tahun_masuk && $siswa->tahun_masuk !== $angkatan)
+                                        <div class="text-ink-400">{{ $siswa->tahun_masuk }}</div>
+                                    @endif
+                                @else
+                                    <span class="text-ink-400 italic">Belum diisi</span>
+                                @endif
                             </td>
                             <td class="py-2 pr-3">
                                 @php
@@ -137,7 +165,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="py-10 text-center text-sm text-ink-500">
+                            <td colspan="7" class="py-10 text-center text-sm text-ink-500">
                                 Belum ada data siswa.
                                 <a href="{{ route('siswa.create') }}" wire:navigate class="font-medium text-brand-600 hover:underline">Tambah siswa pertama</a>.
                             </td>

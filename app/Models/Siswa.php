@@ -238,6 +238,19 @@ class Siswa extends Model
     }
 
     /**
+     * Tahun angkatan siswa: 4 digit pertama `tahun_masuk`
+     * (mis. "2026/2027" => "2026"), atau tahun dari `tanggal_masuk`.
+     */
+    public function tahunAngkatan(): ?string
+    {
+        if (is_string($this->tahun_masuk) && preg_match('/^\s*(\d{4})/', $this->tahun_masuk, $cocok)) {
+            return $cocok[1];
+        }
+
+        return $this->tanggal_masuk?->format('Y');
+    }
+
+    /**
      * Tampilkan NIK termasker: **********1234
      */
     public function nikMasked(): string

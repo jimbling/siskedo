@@ -11,6 +11,7 @@ use App\Services\BukuIndukPdfService;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -21,6 +22,9 @@ class BukuIndukIndex extends Component
     public string $q = '';
 
     public string $status = 'aktif';
+
+    /** Tahun angkatan/masuk; kosong berarti semua tahun. */
+    public string $tahunMasuk = '';
 
     public ?int $perPage = 25;
 
@@ -41,6 +45,13 @@ class BukuIndukIndex extends Component
     }
 
     public function updatedStatus(): void
+    {
+        $this->resetPage();
+        $this->selected = [];
+        $this->selectAll = false;
+    }
+
+    public function updatedTahunMasuk(): void
     {
         $this->resetPage();
         $this->selected = [];
@@ -84,11 +95,52 @@ class BukuIndukIndex extends Component
             $query->where('status', $this->status);
         }
 
+        if ($this->tahunMasuk !== '') {
+            $tahun = $this->tahunMasuk;
+
+            $query->where(function ($q) use ($tahun) {
+                $q->where('tahun_masuk', 'like', $tahun.'%')
+                    ->orWhereYear('tanggal_masuk', (int) $tahun);
+            });
+        }
+
         if (! empty($this->q)) {
             $query->cari($this->q);
         }
 
         return $query;
+    }
+
+    /**
+     * Daftar tahun angkatan yang tersedia beserta jumlah siswa.
+     *
+     * Sumber utama `tahun_masuk` (4 digit pertama, mis. "2026/2027" => 2026),
+     * dilengkapi tahun dari `tanggal_masuk` bila kolom tahun kosong.
+     *
+     * @return array<string, int>
+     */
+    private function tahunMasukOptions(): array
+    {
+        $ekspresi = $this->ekspresiTahunAngkatan();
+
+        return Siswa::query()
+            ->selectRaw("{$ekspresi} as angkatan, count(*) as jumlah")
+            ->groupByRaw($ekspresi)
+            ->havingRaw("{$ekspresi} is not null and {$ekspresi} <> ''")
+            ->orderByDesc('angkatan')
+            ->pluck('jumlah', 'angkatan')
+            ->mapWithKeys(fn ($jumlah, $angkatan) => [(string) $angkatan => (int) $jumlah])
+            ->all();
+    }
+
+    /** Ekspresi SQL lintas database untuk tahun angkatan siswa. */
+    private function ekspresiTahunAngkatan(): string
+    {
+        return match (DB::connection()->getDriverName()) {
+            'sqlite' => "coalesce(nullif(substr(tahun_masuk, 1, 4), ''), strftime('%Y', tanggal_masuk))",
+            'pgsql' => "coalesce(nullif(substr(tahun_masuk, 1, 4), ''), to_char(tanggal_masuk, 'YYYY'))",
+            default => "coalesce(nullif(substring(tahun_masuk, 1, 4), ''), year(tanggal_masuk))",
+        };
     }
 
     public function mount(): void
@@ -201,6 +253,7 @@ class BukuIndukIndex extends Component
         return view('livewire.buku-induk.buku-induk-index', [
             'siswas' => $siswas,
             'cetakMap' => $cetakMap,
+            'tahunMasukOptions' => $this->tahunMasukOptions(),
         ])->layout('layouts.app');
     }
 }
