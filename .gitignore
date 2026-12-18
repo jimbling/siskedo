@@ -28,3 +28,6 @@ yarn-error.log
 /docs/*.xls
 /docs/induk.md
 /docs/import-errors-*.csv
+
+# Folder acuan lokal (tidak ikut Git)
+/acuan/
