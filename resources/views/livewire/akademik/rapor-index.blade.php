@@ -370,7 +370,7 @@
                 @if($pratinjau !== [])
                     <button type="button" wire:click="batalPratinjau" class="rounded-siskedo-md border border-ink-200 px-4 py-2 text-sm font-medium text-ink-600 hover:bg-ink-50 dark:border-ink-700 dark:text-ink-300">Batalkan Pratinjau</button>
                 @endif
-                <span class="text-xs text-ink-400">Berkas tidak disimpan di server. Maksimal {{ number_format(((int) config('rapor.max_import_kb', 10240)) / 1024, 0) }} MB.</span>
+                <span class="text-xs text-ink-400">Berkas Excel hanya diproses untuk pratinjau. Bila impor disimpan, berkas PDF diarsipkan otomatis di server. Maksimal {{ number_format(((int) config('rapor.max_import_kb', 10240)) / 1024, 0) }} MB.</span>
             </div>
             @if($importError)
                 <div class="mt-4 rounded-siskedo-md border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700 dark:border-rose-800/50 dark:bg-rose-900/10 dark:text-rose-300">{{ $importError }}</div>
