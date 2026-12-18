@@ -6,8 +6,10 @@ namespace App\Livewire\Akademik;
 
 use App\Models\Kelas;
 use App\Models\Rapor;
+use App\Models\RaporArsip;
 use App\Models\TahunAjaran;
 use App\Services\Rapor\RaporAnalyticsService;
+use App\Services\Rapor\RaporArsipService;
 use App\Services\Rapor\RaporImportService;
 use App\Services\Rapor\RaporThreshold;
 use Flux\Flux;
@@ -45,6 +47,9 @@ class RaporIndex extends Component
     public string $importSumber = '';
     public ?string $importError = null;
 
+    // Arsip PDF
+    public ?string $deleteTarget = null;
+
     public function mount(): void
     {
         abort_unless(auth()->user()?->can('rapor.view'), 403);
@@ -67,6 +72,53 @@ class RaporIndex extends Component
     public function setTab(string $tab): void
     {
         $this->tab = in_array($tab, ['rekap', 'analitik', 'impor', 'arsip-pdf'], true) ? $tab : 'rekap';
+    }
+
+    /** Daftar arsip PDF rapor untuk tab Arsip PDF. */
+    private function arsipQuery(): Builder
+    {
+        return RaporArsip::query()->with(['tahunAjaran', 'kelas']);
+    }
+
+    public function konfirmasiHapusArsip(string $uuid): void
+    {
+        abort_unless(auth()->user()?->can('rapor.manage'), 403);
+
+        $arsip = $this->arsipQuery()->where('uuid', $uuid)->first();
+        if (! $arsip) {
+            Flux::toast(text: 'Arsip tidak ditemukan.', variant: 'warning', position: 'bottom-end');
+            return;
+        }
+
+        $this->deleteTarget = $arsip->uuid;
+        $this->modal('hapus-arsip')->show();
+    }
+
+    public function tutupHapusArsip(): void
+    {
+        $this->deleteTarget = null;
+        $this->modal('hapus-arsip')->close();
+    }
+
+    public function hapusArsip(RaporArsipService $service): void
+    {
+        abort_unless(auth()->user()?->can('rapor.manage'), 403);
+
+        $arsip = $this->deleteTarget
+            ? RaporArsip::query()->where('uuid', $this->deleteTarget)->first()
+            : null;
+
+        $this->deleteTarget = null;
+        $this->modal('hapus-arsip')->close();
+
+        if (! $arsip) {
+            Flux::toast(text: 'Arsip tidak ditemukan atau sudah dihapus.', variant: 'warning', position: 'bottom-end');
+            return;
+        }
+
+        $service->hapus($arsip);
+
+        Flux::toast(text: 'Arsip PDF "'.$arsip->nama_file_asli.'" berhasil dihapus.', variant: 'success', position: 'bottom-end');
     }
 
     public function bukaImport(): void
@@ -322,6 +374,14 @@ class RaporIndex extends Component
 
         $tahunAjarans = $this->tahunAjarans();
         $kelasOptions = $this->kelasOptions();
+        $arsip = $this->arsipQuery()
+            ->orderByDesc('tahun_ajaran_id')
+            ->orderBy('kelas_id')
+            ->orderBy('nama_file_asli')
+            ->get();
+        $arsipTarget = $this->deleteTarget
+            ? $arsip->firstWhere('uuid', $this->deleteTarget)
+            : null;
 
         return view('livewire.akademik.rapor-index', [
             'records' => $records,
@@ -330,6 +390,8 @@ class RaporIndex extends Component
             'tahunAjarans' => $tahunAjarans,
             'kelasOptions' => $kelasOptions,
             'analytics' => $analytics,
+            'arsip' => $arsip,
+            'arsipTarget' => $arsipTarget,
             'jumlahSiap' => $this->jumlahSiapSimpan(),
             'jumlahMenimpa' => $this->jumlahAkanMenimpa(),
             'distribusi' => $analytics->distribusi($semuaRapor),

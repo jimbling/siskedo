@@ -253,11 +253,12 @@ Route::middleware(['web', 'EnsureInstalled', 'auth'])->group(function () {
             Route::get('/akademik/rapor/pengaturan', RaporPengaturan::class)->name('akademik.rapor.pengaturan');
         });
 
-        Route::get('/akademik/rapor/{rapor:uuid}', RaporShow::class)->name('akademik.rapor.show');
-
         Route::get('/akademik/rapor/arsip', RaporArsipIndex::class)->name('akademik.rapor.arsip');
         Route::get('/akademik/rapor/arsip/download/{arsip:uuid}', [RaporArsipDownloadController::class, 'unduhSatu'])->name('rapor.arsip.download');
         Route::post('/akademik/rapor/arsip/download-massal', [RaporArsipDownloadController::class, 'unduhMassal'])->name('rapor.arsip.download-massal');
+
+        // Wildcard {rapor:uuid} harus didaftarkan paling akhir agar tidak menelan /arsip.
+        Route::get('/akademik/rapor/{rapor:uuid}', RaporShow::class)->name('akademik.rapor.show');
     });
 
     // Rute Referensi (Admin Manajemen)

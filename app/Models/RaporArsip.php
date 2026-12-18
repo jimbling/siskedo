@@ -44,6 +44,11 @@ class RaporArsip extends Model
         return $this->belongsTo(Kelas::class, 'kelas_id');
     }
 
+    public function diunggahOleh(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'diunggah_oleh');
+    }
+
     /** Ukuran berkas dalam format MB (2 desimal) atau KB bila < 1 MB. */
     public function ukuranLabel(): string
     {

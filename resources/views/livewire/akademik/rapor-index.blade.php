@@ -376,9 +376,17 @@
                 <div class="mt-4 rounded-siskedo-md border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700 dark:border-rose-800/50 dark:bg-rose-900/10 dark:text-rose-300">{{ $importError }}</div>
             @endif
         </x-ui.card>
+    @endif
 
-        @if($tab === 'arsip-pdf')
+    @if($tab === 'arsip-pdf')
             <x-ui.card>
+                <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h3 class="text-base font-semibold text-ink-900 dark:text-white">Arsip PDF Rapor</h3>
+                        <p class="mt-0.5 text-xs text-ink-500 dark:text-ink-400">Berkas PDF hasil impor yang diarsipkan otomatis. {{ $arsip->count() }} berkas tersimpan.</p>
+                    </div>
+                    <a href="{{ route('akademik.rapor.arsip') }}" wire:navigate class="rounded-siskedo-md border border-ink-200 px-3 py-1.5 text-xs font-medium text-ink-600 hover:bg-ink-50 dark:border-ink-700 dark:text-ink-300 dark:hover:bg-ink-800">Buka Halaman Arsip (filter &amp; unduh massal)</a>
+                </div>
                 <div class="overflow-x-auto">
                     <table class="w-full text-left text-sm">
                         <thead>
@@ -398,17 +406,25 @@
                                 <tr class="border-b border-ink-100 align-top dark:border-ink-800">
                                     <td class="py-3 pr-3"><div class="font-medium text-ink-800 dark:text-ink-100">{{ $a->nama_file_asli }}</div></td>
                                     <td class="py-3 pr-3 text-ink-600 dark:text-ink-300"><div>{{ $a->tahun_ajaran?->tahun_ajaran ?? '-' }}</div></td>
-                                    <td class="py-3 pr-3 text-ink-600 dark:text-ink-300"><option value="Ganjil">Ganjil</option><option value="Genap">Genap</option></td>
+                                    <td class="py-3 pr-3 text-ink-600 dark:text-ink-300"><div>{{ $a->semester }}</div></td>
                                     <td class="py-3 pr-3 text-ink-600 dark:text-ink-300"><div>{{ $a->kelas?->labelLengkap() ?? '-' }}</div></td>
                                     <td class="py-3 pr-3 text-ink-600 dark:text-ink-300"><div>{{ $a->jumlah_siswa }} siswa</div></td>
                                     <td class="py-3 pr-3 text-ink-500"><div>{{ $a->ukuranLabel() }}</div></td>
-                                    <td class="py-3 pr-3"><a href="{{ route('rapor.arsip.download', $a) }}" wire:navigate class="text-xs font-medium text-brand-600 hover:underline">Unduh PDF</a><button type="button" wire:click="$set('deleteTarget', $a->uuid)" class="rounded-siskedo-md border border-rose-200 px-2.5 py-1.5 text-xs font-medium text-rose-600 hover:bg-rose-50 dark:border-rose-800/50 dark:text-rose-300">Hapus</button></div></td>
+                                    <td class="py-3 pr-3 text-ink-500"><div>{{ $a->created_at?->translatedFormat('d M Y H:i') ?? '-' }}</div></td>
+                                    <td class="py-3 pr-3">
+                                        <div class="flex flex-wrap items-center gap-2">
+                                            <a href="{{ route('rapor.arsip.download', $a) }}" wire:navigate class="text-xs font-medium text-brand-600 hover:underline">Unduh PDF</a>
+                                            @can('rapor.manage')
+                                                <button type="button" wire:click="konfirmasiHapusArsip('{{ $a->uuid }}')" class="rounded-siskedo-md border border-rose-200 px-2.5 py-1.5 text-xs font-medium text-rose-600 hover:bg-rose-50 dark:border-rose-800/50 dark:text-rose-300 dark:hover:bg-rose-900/20">Hapus</button>
+                                            @endcan
+                                        </div>
+                                    </td>
                                 </tr>
                             @empty
                                 <tr>
                                     <td colspan="8" class="py-8 text-center">
                                         <p class="text-sm font-medium text-ink-700 dark:text-ink-200">Belum ada arsip PDF rapor.</p>
-                                        <p class="mt-1 text-xs text-ink-400">Unggah rapor melalui tab Impor Leger / PDF di halaman Analisa Hasil Belajar.</p>
+                                        <p class="mt-1 text-xs text-ink-400">Unggah rapor PDF melalui tab Impor Leger / PDF di halaman Analisa Hasil Belajar.</p>
                                     </td>
                                 </tr>
                             @endforelse
@@ -416,9 +432,10 @@
                     </table>
                 </div>
             </x-ui.card>
-@endif
+        @endif
 
-@if($pratinjau !== [])
+    @if($tab === 'impor')
+        @if($pratinjau !== [])
             <x-ui.card>
                 <div class="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                     <div>
@@ -567,6 +584,28 @@
             <div class="flex justify-end gap-2">
                 <button type="button" wire:click="tutupKonfirmasiSimpan" class="rounded-siskedo-md border border-ink-200 px-3 py-2 text-xs font-medium text-ink-600 hover:bg-ink-50 dark:border-ink-700 dark:text-ink-300 dark:hover:bg-ink-800">Batal</button>
                 <button type="submit" wire:loading.attr="disabled" wire:target="simpanImport" class="rounded-siskedo-md bg-brand-600 px-4 py-2 text-xs font-semibold text-white hover:bg-brand-700 disabled:opacity-50">Ya, Simpan Rapor</button>
+            </div>
+        </form>
+    </flux:modal>
+
+    {{-- Modal konfirmasi hapus arsip PDF --}}
+    <flux:modal name="hapus-arsip" class="max-w-md">
+        <form wire:submit="hapusArsip" class="space-y-4 p-2">
+            <div>
+                <flux:heading size="lg">Hapus Arsip PDF Rapor?</flux:heading>
+                <flux:description>
+                    Berkas PDF akan dihapus permanen dari server dan metadata arsipnya dihapus. Data rapor siswa tidak ikut terhapus.
+                </flux:description>
+            </div>
+            @if($arsipTarget)
+                <div class="rounded-siskedo-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700 dark:border-rose-800/50 dark:bg-rose-900/10 dark:text-rose-300">
+                    <div class="font-semibold">{{ $arsipTarget->nama_file_asli }}</div>
+                    <div class="mt-0.5">{{ $arsipTarget->tahun_ajaran?->tahun_ajaran ?? '-' }} · {{ $arsipTarget->semester }} · {{ $arsipTarget->kelas?->labelLengkap() ?? 'Umum' }} · {{ $arsipTarget->jumlah_siswa }} siswa · {{ $arsipTarget->ukuranLabel() }}</div>
+                </div>
+            @endif
+            <div class="flex justify-end gap-2">
+                <button type="button" wire:click="tutupHapusArsip" class="rounded-siskedo-md border border-ink-200 px-3 py-2 text-xs font-medium text-ink-600 hover:bg-ink-50 dark:border-ink-700 dark:text-ink-300 dark:hover:bg-ink-800">Batal</button>
+                <button type="submit" wire:loading.attr="disabled" wire:target="hapusArsip" class="rounded-siskedo-md bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-700 disabled:opacity-50">Ya, Hapus Berkas</button>
             </div>
         </form>
     </flux:modal>

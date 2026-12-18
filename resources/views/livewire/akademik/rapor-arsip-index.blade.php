@@ -65,7 +65,7 @@
                         Ukuran: <span class="font-medium">{{ $a->ukuranLabel() }}</span>
                     </div>
                     <div class="mt-1 text-xs text-ink-400 dark:text-ink-400">
-                        Diunggah: {{ $a->diunggah_oleh?->name ?? 'Sistem' }} pada {{ $a->created_at?->translatedFormat('d M Y H:i') }}
+                        Diunggah: {{ $a->diunggahOleh?->name ?? 'Sistem' }} pada {{ $a->created_at?->translatedFormat('d M Y H:i') }}
                     </div>
                 </div>
                 <div class="flex items-center gap-2">

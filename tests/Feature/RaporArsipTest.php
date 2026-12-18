@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Livewire\Akademik\RaporArsipIndex;
+use App\Livewire\Akademik\RaporIndex;
 use App\Models\Kelas;
 use App\Models\Rapor;
 use App\Models\RaporArsip;
@@ -15,6 +17,7 @@ use App\Services\Rapor\RaporImportService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Livewire\Livewire;
 use Spatie\Permission\Models\Permission;
 use Tests\TestCase;
 
@@ -93,5 +96,27 @@ class RaporArsipTest extends TestCase
 
         $this->assertDatabaseMissing('rapor_arsip', ['id' => $arsip->id]);
         Storage::disk('local')->assertMissing('to-delete.pdf');
+    }
+
+    public function test_tab_arsip_pdf_dan_halaman_arsip_menampilkan_berkas_tersimpan(): void
+    {
+        $user = $this->buatUser(['rapor.view', 'rapor.manage']);
+        $arsip = RaporArsip::factory()->create(['nama_file_asli' => 'Rapor Kelas1.pdf']);
+
+        Livewire::actingAs($user)
+            ->test(RaporIndex::class)
+            ->call('setTab', 'arsip-pdf')
+            ->assertOk()
+            ->assertSee('Rapor Kelas1.pdf')
+            ->assertSee($arsip->ukuranLabel());
+
+        Livewire::actingAs($user)
+            ->test(RaporArsipIndex::class)
+            ->assertOk()
+            ->assertSee('Rapor Kelas1.pdf');
+
+        $this->actingAs($user)
+            ->get(route('akademik.rapor.arsip'))
+            ->assertOk();
     }
 }

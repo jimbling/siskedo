@@ -51,7 +51,7 @@ class RaporArsipIndex extends Component
         $kelasOptions = Kelas::query()->where('is_active', true)->orderBy('tingkat')->orderBy('nama')->get();
 
         $arsipQuery = RaporArsip::query()
-            ->with(['tahunAjaran', 'kelas', 'diunggah_oleh'])
+            ->with(['tahunAjaran', 'kelas', 'diunggahOleh'])
             ->when($this->tahunAjaranId, fn ($q) => $q->where('tahun_ajaran_id', $this->tahunAjaranId))
             ->when(! is_null($this->semester) && $this->semester !== '', fn ($q) => $q->where('semester', $this->semester))
             ->when($this->kelasId, fn ($q) => $q->where('kelas_id', $this->kelasId));
