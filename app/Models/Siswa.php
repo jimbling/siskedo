@@ -217,6 +217,14 @@ class Siswa extends Model
             ->latestOfMany('id');
     }
 
+    public function rapor(): HasMany
+    {
+        return $this->hasMany(Rapor::class, 'siswa_id')
+            ->with(['tahunAjaran', 'kelas', 'nilai.mataPelajaran', 'ekstrakurikuler'])
+            ->orderByDesc('tahun_ajaran_id')
+            ->orderByRaw("CASE WHEN semester = 'Genap' THEN 2 ELSE 1 END DESC");
+    }
+
     // --- Scopes ---
 
     public function scopeAktif($query)

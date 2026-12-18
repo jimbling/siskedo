@@ -19,6 +19,9 @@ use App\Livewire\Akademik\NonAktifIndex;
 use App\Livewire\Akademik\NonAktifKelulusan;
 use App\Livewire\Akademik\NonAktifMutasiKeluar;
 use App\Livewire\Akademik\NonAktifShow;
+use App\Livewire\Akademik\RaporIndex;
+use App\Livewire\Akademik\RaporPengaturan;
+use App\Livewire\Akademik\RaporShow;
 use App\Livewire\Akademik\RombelIndex;
 use App\Livewire\ArsipDokumen;
 use App\Livewire\Auth\AccountSettings;
@@ -238,6 +241,17 @@ Route::middleware(['web', 'EnsureInstalled', 'auth'])->group(function () {
         Route::get('/akademik/mutasi-masuk/{mutasiMasuk}/surat', [MutasiMasukSuratController::class, 'surat'])->name('akademik.mutasi-masuk.surat');
         Route::get('/akademik/mutasi-masuk/{mutasiMasuk}/surat-pindah', [MutasiMasukSuratController::class, 'suratPindah'])->name('akademik.mutasi-masuk.surat-pindah');
         Route::get('/akademik/mutasi-masuk/{mutasiMasuk}', MutasiMasukShow::class)->name('akademik.mutasi-masuk.show');
+    });
+
+    // Rute Akademik: Analisa Hasil Belajar (Rapor Peserta Didik)
+    Route::middleware('can:rapor.view')->group(function () {
+        Route::get('/akademik/rapor', RaporIndex::class)->name('akademik.rapor');
+
+        Route::middleware('can:rapor.manage')->group(function () {
+            Route::get('/akademik/rapor/pengaturan', RaporPengaturan::class)->name('akademik.rapor.pengaturan');
+        });
+
+        Route::get('/akademik/rapor/{rapor:uuid}', RaporShow::class)->name('akademik.rapor.show');
     });
 
     // Rute Referensi (Admin Manajemen)

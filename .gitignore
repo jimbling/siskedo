@@ -31,3 +31,8 @@ yarn-error.log
 
 # Folder acuan lokal (tidak ikut Git)
 /acuan/
+
+# Virtualenv parser rapor (lokal & server)
+/scripts/rapor/.venv/
+__pycache__/
+*.pyc

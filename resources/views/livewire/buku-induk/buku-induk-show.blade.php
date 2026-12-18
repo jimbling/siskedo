@@ -460,6 +460,90 @@
         @endif
     </x-ui.card>
 
+    @can('rapor.view')
+        {{-- Riwayat Rapor --}}
+        <x-ui.card>
+            <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                <div>
+                    <h3 class="text-base font-semibold text-ink-900 dark:text-white">Riwayat Rapor (Analisa Hasil Belajar)</h3>
+                    <p class="mt-1 text-sm text-ink-500 dark:text-ink-400">Perkembangan nilai rapor siswa lintas semester dan kelas. Nilai mapel di bawah ambang {{ rtrim(rtrim(number_format($ambangRapor, 2, ',', '.'), '0'), ',') }} ditandai perlu perhatian.</p>
+                </div>
+                <a href="{{ route('akademik.rapor') }}" wire:navigate class="inline-flex shrink-0 items-center gap-2 rounded-siskedo-md border border-ink-200 bg-white px-3 py-2 text-xs font-medium text-ink-700 hover:bg-ink-50 dark:border-ink-700 dark:bg-ink-800 dark:text-ink-200">
+                    Buka Analisa Hasil Belajar
+                </a>
+            </div>
+
+            @if($rapors->isNotEmpty())
+                <div class="mt-5 space-y-4">
+                    @foreach($rapors as $rapor)
+                        @php
+                            $rata = $rapor->rataRata();
+                            $perhatianList = $raporAnalytics->mapelPerluPerhatian($rapor, $ambangRapor);
+                        @endphp
+                        <div class="rounded-siskedo-md border border-ink-100 p-4 dark:border-ink-800">
+                            <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                                <div>
+                                    <div class="text-sm font-semibold text-ink-800 dark:text-ink-100">
+                                        {{ $rapor->tahunAjaran?->tahun_ajaran ?? '-' }} · Semester {{ $rapor->semester }}
+                                        <span class="font-normal text-ink-500">— {{ $rapor->kelas?->labelLengkap() ?? 'Kelas -' }} (Tingkat {{ $rapor->tingkat }}, Fase {{ $rapor->fase ?: '-' }})</span>
+                                    </div>
+                                    <div class="mt-1 text-xs text-ink-500 dark:text-ink-400">
+                                        Rata-rata <strong>{{ $rata !== null ? number_format($rata, 2, ',', '.') : '-' }}</strong>
+                                        · Sakit {{ $rapor->sakit }} · Izin {{ $rapor->izin }} · Alpa {{ $rapor->alpa }}
+                                        · {{ $rapor->sumberLabel() }}
+                                    </div>
+                                </div>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    @if($perhatianList->isNotEmpty())
+                                        <x-ui.badge color="amber">{{ $perhatianList->count() }} mapel perlu perhatian</x-ui.badge>
+                                    @else
+                                        <x-ui.badge color="green">Semua mapel baik</x-ui.badge>
+                                    @endif
+                                    <a href="{{ route('akademik.rapor.show', $rapor) }}" wire:navigate class="text-xs font-medium text-brand-600 hover:underline">Detail</a>
+                                </div>
+                            </div>
+
+                            <div class="mt-3 overflow-x-auto">
+                                <table class="w-full min-w-[520px] text-left text-sm">
+                                    <thead>
+                                        <tr class="border-b border-ink-100 text-xs uppercase tracking-wide text-ink-400 dark:border-ink-800">
+                                            <th class="py-1.5 pr-3">Mata Pelajaran</th>
+                                            <th class="w-24 py-1.5 pr-3">Nilai</th>
+                                            <th class="py-1.5 pr-3">Capaian Kompetensi</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach($rapor->nilai as $nilai)
+                                            @php $diBawah = $nilai->nilai !== null && (float) $nilai->nilai < $ambangRapor; @endphp
+                                            <tr class="border-b border-ink-50 last:border-0 dark:border-ink-800/60">
+                                                <td class="py-1.5 pr-3 text-ink-700 dark:text-ink-200">{{ $nilai->mataPelajaran?->nama ?? '-' }}</td>
+                                                <td class="py-1.5 pr-3">
+                                                    <span class="font-semibold {{ $diBawah ? 'text-rose-600 dark:text-rose-400' : 'text-ink-700 dark:text-ink-200' }}">{{ $nilai->nilai !== null ? number_format((float) $nilai->nilai, 2, ',', '.') : '-' }}</span>
+                                                </td>
+                                                <td class="py-1.5 pr-3 text-xs text-ink-500 dark:text-ink-400">{{ $nilai->capaian_kompetensi ?: '-' }}</td>
+                                            </tr>
+                                        @endforeach
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            @if($rapor->catatan_wali_kelas)
+                                <div class="mt-3 rounded-siskedo-md bg-ink-50 p-3 text-xs text-ink-600 dark:bg-ink-800/50 dark:text-ink-300">
+                                    <span class="font-semibold">Catatan Wali Kelas:</span> {{ $rapor->catatan_wali_kelas }}
+                                </div>
+                            @endif
+                        </div>
+                    @endforeach
+                </div>
+            @else
+                <div class="mt-5 rounded-siskedo-md bg-ink-50 p-8 text-center dark:bg-ink-800/50">
+                    <p class="text-sm font-medium text-ink-700 dark:text-ink-200">Belum ada riwayat rapor untuk siswa ini.</p>
+                    <p class="mt-1 text-xs text-ink-500 dark:text-ink-400">Impor leger Excel atau PDF rapor melalui menu Analisa Hasil Belajar agar nilai lintas semester tampil di sini.</p>
+                </div>
+            @endif
+        </x-ui.card>
+    @endcan
+
     {{-- Dokumen Arsip --}}
     <x-ui.card>
         <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">

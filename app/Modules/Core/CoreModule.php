@@ -175,6 +175,14 @@ class CoreModule implements Module
                         'permission' => 'mutasi_masuk.view',
                         'sort' => 50,
                     ],
+                    [
+                        'key' => 'akademik.rapor',
+                        'label' => 'Analisa Hasil Belajar',
+                        'icon' => 'chart-bar',
+                        'route' => 'akademik.rapor',
+                        'permission' => 'rapor.view',
+                        'sort' => 55,
+                    ],
                 ],
             ],
 
@@ -407,6 +415,11 @@ class CoreModule implements Module
             // Mutasi Masuk (pencatatan terpisah + rekonsiliasi NISN)
             'mutasi_masuk.view',
             'mutasi_masuk.manage',
+
+            // Analisa Hasil Belajar (Rapor Peserta Didik)
+            'rapor.view',
+            'rapor.import',
+            'rapor.manage',
         ];
     }
 }

@@ -87,3 +87,24 @@
 - Pengaturan Akun: hilangkan badge "My Account" di header; kartu Hak Akses ditata ulang per kelompok (Siswa, Akademik, Bantuan, Dokumen & Kesehatan, Referensi, Sistem) dengan label Indonesia + penjelasan singkat dan kode izin kecil. Tata letak halaman: kartu identitas horizontal full-width di atas, lalu grid 2 kolom dengan sidebar navigasi (anchor ke tiap bagian, sticky di desktop) + kolom konten: Informasi Pribadi, lalu Keamanan Akun & Foto Profil sejajar, lalu 2FA, lalu Hak Akses dengan kelompok disusun 2–3 kolom. Padding ganda kartu dihapus. Test `AccountSettingsTest` baru (2 passed).
 - Keamanan sesi: hapus opsi "Ingat saya" (remember-me) di form login dan alur login/2FA; `SESSION_LIFETIME=30` menit dan `SESSION_ENCRYPT=true` di `.env`/`.env.example`. Test `LoginSessionSecurityTest` baru (termasuk uji login berhasil masuk dashboard tanpa remember). Catatan produksi: jika diakses lewat HTTP (mis. IP:port), set `SESSION_SECURE_COOKIE=false`; wajib `true` saat sudah HTTPS. Rotasi `remember_token` + truncate `sessions` untuk memutus cookie lama.
 - Tambah folder lokal `/acuan/` di `.gitignore` agar tidak ikut ter-commit.
+
+## Analisa Hasil Belajar (Rapor Peserta Didik) — Fase 1 & Analitik Dasar
+### Selesai
+- Tabel `mata_pelajaran` (kode, nama, alias, urutan, aktif) + seeder 7 mapel default dengan alias kode leger (`PAIDBP`, `PPDK`, `BI`, `MU`, `PJODK`, `SB`, `MLBD`); `GKS` kosong diabaikan saat impor.
+- Tabel `rapor` (UUID route key, unique siswa+tahun_ajaran+semester), `rapor_nilai`, `rapor_ekstrakurikuler` + model, factory, relasi Siswa/Kelas/TahunAjaran.
+- Permission `rapor.view`, `rapor.import`, `rapor.manage` (awal hanya Super Admin) + menu Akademik → Analisa Hasil Belajar (`chart-bar`), via migrasi `2026_12_31_000003`–`000007` (sudah dijalankan di DB lokal).
+- Impor Excel leger (PhpSpreadsheet) & PDF rapor (Python pdfplumber via Symfony Process, auto-deteksi venv/py/python3) dengan pratinjau, koreksi NISN manual + cocokkan ulang, konfirmasi nama berbeda, peringatan timpa, dan modal konfirmasi `<flux:modal>` sebelum simpan transaksional + audit log (`rapor.import`, `rapor.import.timpa`).
+- Halaman `/akademik/rapor`: tab Rekap (filter tahun ajaran/semester/kelas/cari/hanya perlu perhatian, ringkasan), tab Analitik & Grafik (distribusi rata-rata, tren per semester, rata-rata per mapel, ringkasan kelas, daftar siswa perlu perhatian), tab Impor Leger/PDF.
+- Halaman detail rapor (`/akademik/rapor/{uuid}`): riwayat tren siswa, nilai mapel + capaian, kehadiran, catatan wali kelas, kokurikuler, ekstrakurikuler, pengesahan; edit dengan konfirmasi modal & audit `rapor.update`.
+- Halaman pengaturan (`/akademik/rapor/pengaturan`): ambang perlu perhatian di `settings` (`rapor.ambang_perhatian`, default 75) dan CRUD referensi mapel + alias.
+- Buku Induk siswa: bagian **Riwayat Rapor** (hanya pemilik `rapor.view`) lintas semester + penanda mapel di bawah ambang.
+- Test `tests/Feature/RaporTest.php` (12 test, 93 assertion) lulus; parser PDF diuji lokal terhadap sampel `acuan/Rapor Kelas1.pdf` (9 siswa, 7 nilai/siswa) tanpa menyimpan data asli.
+- Perbaikan bug parser PDF: bila bagian **Kokurikuler/Ekstrakurikuler** tercetak di bawah tabel nilai pada halaman yang sama (contoh: rapor Kelas 2), area tabel nilai dipotong di judul bagian tersebut agar teks kokurikuler tidak ikut menjadi nama mapel terakhir (`Bahasa Jawa` terbaca utuh, alias `MLBD` cocok). Ditambah regression test `scripts/rapor/test_parse_rapor.py` (2 test lulus).
+- Catatan versi: parser PDF butuh Python + `pdfplumber` (`scripts/rapor/requirements.txt`); pada server gunakan venv `/opt/buku-induk/scripts/rapor/.venv` atau `python3` sistem.
+### Keputusan
+- Pencocokan utama NISN; nama dinormalisasi hanya untuk verifikasi. NISN tidak ditemukan tidak disimpan otomatis; konflik nama harus dikonfirmasi manual; rapor lama pada kombinasi siswa+tahun+semester ditimpa dengan peringatan.
+- Ambang perlu perhatian global di tabel settings (bukan hardcode), relasi mapel memakai `mata_pelajaran_id`.
+### Sisa / Rencana Berikutnya
+- Uji manual UI di browser lokal (tema terang/gelap, responsif HP) dengan data dummy.
+- Impor ulang PDF rapor Kelas 2 (yang sebelumnya sempat terkena bug parser) setelah parser diperbaiki.
+- Opsional Fase 2 lanjutan: ekspor PDF/Excel rekap & rapor, grafik lebih lanjut (radar mapel/kehadiran, heatmap kelas), penugasan permission ke role selain Super Admin.

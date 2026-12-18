@@ -10,6 +10,8 @@ use App\Models\Siswa;
 use App\Models\SchoolIdentity;
 use App\Models\TahunAjaran;
 use App\Services\AuditLogger;
+use App\Services\Rapor\RaporAnalyticsService;
+use App\Services\Rapor\RaporThreshold;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
@@ -99,6 +101,12 @@ class BukuIndukShow extends Component
 
         $dokumenWajibTerisi = (int) $aktaTerisi + (int) $kkTerisi;
 
+        $rapors = collect();
+        $ambangRapor = RaporThreshold::ambang();
+        if (auth()->user()?->can('rapor.view')) {
+            $rapors = $siswa->rapor()->with(['tahunAjaran', 'kelas', 'nilai.mataPelajaran'])->get();
+        }
+
         return view('livewire.buku-induk.buku-induk-show', [
             'siswa' => $siswa,
             'agama' => $agama,
@@ -109,6 +117,9 @@ class BukuIndukShow extends Component
             'kesehatanKronologis' => $kesehatanKronologis,
             'kesehatanTerakhir' => $kesehatanTerakhir,
             'kesehatanStats' => $kesehatanStats,
+            'rapors' => $rapors,
+            'ambangRapor' => $ambangRapor,
+            'raporAnalytics' => app(RaporAnalyticsService::class),
             'aktaTerisi' => $aktaTerisi,
             'kkTerisi' => $kkTerisi,
             'dokumens' => $dokumens,

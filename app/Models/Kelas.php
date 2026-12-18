@@ -35,6 +35,11 @@ class Kelas extends Model
         return $this->hasMany(SiswaRombel::class, 'kelas_id');
     }
 
+    public function rapor(): HasMany
+    {
+        return $this->hasMany(Rapor::class, 'kelas_id');
+    }
+
     public function labelLengkap(): string
     {
         return trim($this->nama . ($this->kode ? ' ' . $this->kode : ''));

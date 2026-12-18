@@ -46,4 +46,9 @@ class TahunAjaran extends Model
     {
         return $this->hasMany(SiswaRombel::class, 'tahun_ajaran_id');
     }
+
+    public function rapor(): HasMany
+    {
+        return $this->hasMany(Rapor::class, 'tahun_ajaran_id');
+    }
 }

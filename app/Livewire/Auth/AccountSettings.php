@@ -443,6 +443,9 @@ class AccountSettings extends Component
             'nonaktif.batalkan' => ['Akademik', 'Batalkan non-aktif', 'Kembalikan status siswa non-aktif'],
             'tahun_ajaran.manage' => ['Akademik', 'Kelola tahun ajaran', 'Tahun ajaran & semester aktif'],
             'rombel.manage' => ['Akademik', 'Kelola rombel', 'Rombongan belajar per kelas/tahun'],
+            'rapor.view' => ['Akademik', 'Lihat analisa hasil belajar', 'Rekap, detail & riwayat rapor siswa'],
+            'rapor.import' => ['Akademik', 'Impor rapor', 'Impor leger Excel & PDF rapor dengan pratinjau'],
+            'rapor.manage' => ['Akademik', 'Kelola analisa rapor', 'Edit manual, mapel & ambang perlu perhatian'],
 
             // Bantuan
             'bantuan.view' => ['Bantuan', 'Lihat bantuan', 'Program, rekap & surat bantuan'],
