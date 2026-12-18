@@ -66,7 +66,7 @@ class RaporIndex extends Component
 
     public function setTab(string $tab): void
     {
-        $this->tab = in_array($tab, ['rekap', 'analitik', 'impor'], true) ? $tab : 'rekap';
+        $this->tab = in_array($tab, ['rekap', 'analitik', 'impor', 'arsip-pdf'], true) ? $tab : 'rekap';
     }
 
     public function bukaImport(): void
@@ -116,17 +116,16 @@ class RaporIndex extends Component
 
             $hasil = $service->siapkanPratinjau($parsed, (int) $this->importTahunAjaranId, $this->importSemester);
             $this->pratinjau = $hasil['baris'];
-            $this->importMeta = $hasil['meta'];
             $this->importPeringatan = $hasil['peringatan'];
             $this->importSumber = $hasil['sumber'];
+            $this->importMeta = $hasil['meta'] + [
+                'file_path' => $tmpPath,
+                'original_filename' => $this->importFile->getClientOriginalName(),
+            ];
             $this->importFile = null;
         } catch (\Throwable $e) {
             $this->importError = $e->getMessage();
-        } finally {
-            @unlink($tmpPath);
-            if (is_string($tmpBase) && is_file($tmpBase)) {
-                @unlink($tmpBase);
-            }
+            @unlink($tmpPath); // Cleanup immediately on error
         }
     }
 
@@ -146,6 +145,7 @@ class RaporIndex extends Component
 
     public function batalPratinjau(): void
     {
+        $this->cleanupImportTempFile();
         $this->pratinjau = [];
         $this->importMeta = [];
         $this->importPeringatan = [];
@@ -164,6 +164,14 @@ class RaporIndex extends Component
         }
 
         $this->modal('konfirmasi-impor')->show();
+    }
+
+    /** Hapus file temp import yang tersimpan di importMeta['file_path'] */
+    private function cleanupImportTempFile(): void
+    {
+        if (! empty($this->importMeta['file_path']) && is_file($this->importMeta['file_path'])) {
+            @unlink($this->importMeta['file_path']);
+        }
     }
 
     public function tutupKonfirmasiSimpan(): void
@@ -194,6 +202,9 @@ class RaporIndex extends Component
                 $this->importSemester,
                 (int) $this->importKelasId,
                 $this->importSumber,
+                $this->importMeta['file_path'] ?? null,
+                $this->importMeta['original_filename'] ?? null,
+                (int) auth()->id(),
             );
         } catch (\Throwable $e) {
             $this->tutupKonfirmasiSimpan();
@@ -202,6 +213,7 @@ class RaporIndex extends Component
         }
 
         $this->tutupKonfirmasiSimpan();
+        $this->cleanupImportTempFile();
         $this->pratinjau = [];
         $this->importMeta = [];
         $this->importPeringatan = [];

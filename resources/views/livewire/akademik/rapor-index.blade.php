@@ -22,6 +22,7 @@
         @can('rapor.import')
             <button type="button" wire:click="setTab('impor')" class="rounded-siskedo-md px-4 py-2 text-sm font-medium {{ $tab === 'impor' ? 'bg-brand-600 text-white' : 'border border-ink-200 bg-white text-ink-700 hover:bg-ink-50 dark:border-ink-700 dark:bg-ink-900 dark:text-ink-200' }}">Impor Leger / PDF</button>
         @endcan
+        <button type="button" wire:click="setTab('arsip-pdf')" class="rounded-siskedo-md px-4 py-2 text-sm font-medium {{ $tab === 'arsip-pdf' ? 'bg-brand-600 text-white' : 'border border-ink-200 bg-white text-ink-700 hover:bg-ink-50 dark:border-ink-700 dark:bg-ink-900 dark:text-ink-200' }}">Arsip PDF</button>
     </div>
 
     @if($tab === 'rekap')
@@ -376,7 +377,48 @@
             @endif
         </x-ui.card>
 
-        @if($pratinjau !== [])
+        @if($tab === 'arsip-pdf')
+            <x-ui.card>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-sm">
+                        <thead>
+                            <tr class="border-b border-ink-200 text-xs uppercase tracking-wide text-ink-500 dark:border-ink-700 dark:text-ink-400">
+                                <th class="py-2 pr-3">Nama File Asli</th>
+                                <th class="py-2 pr-3">Tahun Ajaran</th>
+                                <th class="py-2 pr-3">Semester</th>
+                                <th class="py-2 pr-3">Kelas</th>
+                                <th class="py-2 pr-3">Siswa</th>
+                                <th class="py-2 pr-3">Ukuran</th>
+                                <th class="py-2 pr-3">Diunggah</th>
+                                <th class="py-2 pr-3">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @forelse($arsip as $a)
+                                <tr class="border-b border-ink-100 align-top dark:border-ink-800">
+                                    <td class="py-3 pr-3"><div class="font-medium text-ink-800 dark:text-ink-100">{{ $a->nama_file_asli }}</div></td>
+                                    <td class="py-3 pr-3 text-ink-600 dark:text-ink-300"><div>{{ $a->tahun_ajaran?->tahun_ajaran ?? '-' }}</div></td>
+                                    <td class="py-3 pr-3 text-ink-600 dark:text-ink-300"><option value="Ganjil">Ganjil</option><option value="Genap">Genap</option></td>
+                                    <td class="py-3 pr-3 text-ink-600 dark:text-ink-300"><div>{{ $a->kelas?->labelLengkap() ?? '-' }}</div></td>
+                                    <td class="py-3 pr-3 text-ink-600 dark:text-ink-300"><div>{{ $a->jumlah_siswa }} siswa</div></td>
+                                    <td class="py-3 pr-3 text-ink-500"><div>{{ $a->ukuranLabel() }}</div></td>
+                                    <td class="py-3 pr-3"><a href="{{ route('rapor.arsip.download', $a) }}" wire:navigate class="text-xs font-medium text-brand-600 hover:underline">Unduh PDF</a><button type="button" wire:click="$set('deleteTarget', $a->uuid)" class="rounded-siskedo-md border border-rose-200 px-2.5 py-1.5 text-xs font-medium text-rose-600 hover:bg-rose-50 dark:border-rose-800/50 dark:text-rose-300">Hapus</button></div></td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="8" class="py-8 text-center">
+                                        <p class="text-sm font-medium text-ink-700 dark:text-ink-200">Belum ada arsip PDF rapor.</p>
+                                        <p class="mt-1 text-xs text-ink-400">Unggah rapor melalui tab Impor Leger / PDF di halaman Analisa Hasil Belajar.</p>
+                                    </td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </x-ui.card>
+@endif
+
+@if($pratinjau !== [])
             <x-ui.card>
                 <div class="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                     <div>

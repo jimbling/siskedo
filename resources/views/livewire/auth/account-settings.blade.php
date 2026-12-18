@@ -82,7 +82,7 @@
                     <h2 class="text-base font-semibold text-ink-900 dark:text-white">Informasi Pribadi</h2>
                     <p class="mt-1 text-sm text-ink-500 dark:text-ink-400">Perbarui nama, kontak, dan data diri Anda.</p>
 
-                    <form wire:submit="updateProfile" class="mt-5 grid gap-5 sm:grid-cols-2">
+                    <form wire:submit="saveProfile" class="mt-5 grid gap-5 sm:grid-cols-2">
                         <div>
                             <label for="name" class="mb-1 block text-sm font-medium text-ink-700 dark:text-ink-200">Nama Lengkap</label>
                             <input id="name" type="text" wire:model="name" required

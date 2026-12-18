@@ -6,9 +6,11 @@ namespace App\Services\Rapor;
 
 use App\Models\Kelas;
 use App\Models\Rapor;
+use App\Models\RaporArsip;
 use App\Models\Siswa;
 use App\Models\TahunAjaran;
 use App\Services\AuditLogger;
+use App\Services\Rapor\RaporArsipService;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use RuntimeException;
@@ -277,7 +279,7 @@ class RaporImportService
      * @param  list<array<string, mixed>>  $baris
      * @return array{baru: int, ditimpa: int, dilewati: int}
      */
-    public function simpan(array $baris, int $tahunAjaranId, string $semester, int $kelasId, string $sumber): array
+    public function simpan(array $baris, int $tahunAjaranId, string $semester, int $kelasId, string $sumber, ?string $filePath = null, ?string $namaFileAsli = null, ?int $userId = null): array
     {
         if (! in_array($semester, Rapor::SEMESTERS, true)) {
             throw new InvalidArgumentException('Semester tidak valid.');
@@ -428,6 +430,18 @@ class RaporImportService
                 $seen[$siswaId] = true;
             }
         });
+
+        if ($sumber === Rapor::SUMBER_PDF && $filePath && file_exists($filePath) && ($baru > 0 || $ditimpa > 0)) {
+            app(RaporArsipService::class)->simpanBerkas(
+                $tahunAjaranId,
+                $semester,
+                $kelasId,
+                $namaFileAsli ?? basename($filePath),
+                $filePath,
+                $baru + $ditimpa,
+                $userId ?? (int) auth()->id(),
+            );
+        }
 
         return ['baru' => $baru, 'ditimpa' => $ditimpa, 'dilewati' => $dilewati];
     }

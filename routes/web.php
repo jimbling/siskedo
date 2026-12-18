@@ -8,6 +8,7 @@ use App\Http\Controllers\DokumenController;
 use App\Http\Controllers\Install\InstallerController;
 use App\Http\Controllers\KesehatanController;
 use App\Http\Controllers\MutasiMasukSuratController;
+use App\Http\Controllers\RaporArsipDownloadController;
 use App\Http\Controllers\RekapBantuanController;
 use App\Http\Controllers\SchoolIdentityController;
 use App\Http\Controllers\UserAvatarController;
@@ -22,6 +23,7 @@ use App\Livewire\Akademik\NonAktifShow;
 use App\Livewire\Akademik\RaporIndex;
 use App\Livewire\Akademik\RaporPengaturan;
 use App\Livewire\Akademik\RaporShow;
+use App\Livewire\Akademik\RaporArsipIndex;
 use App\Livewire\Akademik\RombelIndex;
 use App\Livewire\ArsipDokumen;
 use App\Livewire\Auth\AccountSettings;
@@ -252,6 +254,10 @@ Route::middleware(['web', 'EnsureInstalled', 'auth'])->group(function () {
         });
 
         Route::get('/akademik/rapor/{rapor:uuid}', RaporShow::class)->name('akademik.rapor.show');
+
+        Route::get('/akademik/rapor/arsip', RaporArsipIndex::class)->name('akademik.rapor.arsip');
+        Route::get('/akademik/rapor/arsip/download/{arsip:uuid}', [RaporArsipDownloadController::class, 'unduhSatu'])->name('rapor.arsip.download');
+        Route::post('/akademik/rapor/arsip/download-massal', [RaporArsipDownloadController::class, 'unduhMassal'])->name('rapor.arsip.download-massal');
     });
 
     // Rute Referensi (Admin Manajemen)

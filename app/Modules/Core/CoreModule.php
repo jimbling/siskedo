@@ -99,6 +99,22 @@ class CoreModule implements Module
                         'route' => 'bantuan.program',
                     ],
                     [
+                        'key' => 'bantuan.rekap',
+                        'label' => 'Rekap Bantuan',
+                        'icon' => 'chart-bar',
+                        'permission' => 'bantuan.view',
+                        'sort' => 15,
+                        'route' => 'bantuan.rekap',
+                    ],
+                    [
+                        'key' => 'bantuan.lainnya',
+                        'label' => 'Bantuan Lainnya',
+                        'icon' => 'plus-circle',
+                        'permission' => 'bantuan.view',
+                        'sort' => 25,
+                        'route' => 'bantuan.lainnya',
+                    ],
+                    [
                         'key' => 'bantuan.verifikasi',
                         'label' => 'Verifikasi',
                         'icon' => 'check',
