@@ -1,6 +1,5 @@
 <div class="space-y-6">
     <x-ui.page-header title="Navigasi" description="Atur label, urutan, visibilitas, dan struktur menu sidebar. Menu default dari kode dapat disinkronkan tanpa menimpa perubahan admin.">
-        <x-ui.badge color="brand">menu.manage</x-ui.badge>
     </x-ui.page-header>
 
     @if (session('status'))
