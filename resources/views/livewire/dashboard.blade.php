@@ -9,9 +9,9 @@
         :now-time="$nowTime"
     />
 
-    <div class="grid grid-cols-1 gap-6 xl:grid-cols-12">
-        {{-- ===================== KOLOM KIRI ===================== --}}
-        <div class="space-y-6 xl:col-span-8">
+    <div class="grid grid-cols-1 gap-6 xl:grid-cols-10">
+        {{-- ===================== KOLOM KIRI (60%) ===================== --}}
+        <div class="space-y-6 xl:col-span-6">
             {{-- 2. Quote Card --}}
             <x-dashboard.quote-card
                 :quote="$quote"
@@ -26,16 +26,14 @@
                     :pill="$tahunAjaranAktif"
                 />
 
-                <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
-                    <x-dashboard.stat-card label="Total Siswa" :value="$totalSiswa" unit="Siswa" icon="users" color="emerald" />
-                    <x-dashboard.stat-card label="Siswa Aktif" :value="$siswaAktif" unit="Siswa" icon="check" color="blue" />
+                <div class="grid grid-cols-2 gap-5 lg:grid-cols-3">
+                    <x-dashboard.stat-card label="Siswa Aktif" :value="$siswaAktif" unit="Siswa" icon="check" color="emerald" :sub="'dari '.$totalSiswa.' total siswa'" />
                     <x-dashboard.stat-card label="Laki-laki" :value="$siswaLaki" unit="Siswa" icon="user" color="indigo" />
                     <x-dashboard.stat-card label="Perempuan" :value="$siswaPerempuan" unit="Siswa" icon="user" color="rose" />
 
                     <x-dashboard.stat-card label="Siswa Lulus" :value="$siswaLulus" unit="Siswa" icon="academic" color="sky" />
                     <x-dashboard.stat-card label="Pindah / Keluar" :value="$siswaPindah + $siswaKeluar" unit="Siswa" icon="users" color="orange" />
-                    <x-dashboard.stat-card label="Penerima KIP" :value="$siswaKip" unit="Siswa" icon="gift" color="amber" />
-                    <x-dashboard.stat-card label="Layak PIP" :value="$siswaLayakPip" unit="Siswa" icon="gift" color="violet" />
+                    <x-dashboard.stat-card label="Siswa Bantuan" :value="$siswaBantuan" unit="Siswa" icon="gift" color="amber" :sub="'KIP '.$siswaKip.' • PIP '.$siswaLayakPip" />
                 </div>
             </section>
 
@@ -47,7 +45,7 @@
                     pill="Pemantauan BMI"
                 />
 
-                <div class="grid grid-cols-2 gap-4 lg:grid-cols-5">
+                <div class="grid grid-cols-2 gap-5 lg:grid-cols-3">
                     <x-dashboard.stat-card label="Rombel Aktif" :value="$totalKelas" unit="Kelas" icon="building" color="blue" />
                     <x-dashboard.stat-card label="Dokumen Arsip" :value="$totalDokumen" unit="Berkas" icon="doc" color="orange" />
                     <x-dashboard.stat-card label="Data Bantuan" :value="$totalBantuanRecords" unit="Data" icon="gift" color="amber" />
@@ -67,7 +65,7 @@
 
                     @if ($raporTotal > 0)
                         {{-- Kartu ringkasan --}}
-                        <div class="grid grid-cols-2 gap-4 lg:grid-cols-5">
+                        <div class="grid grid-cols-2 gap-5 lg:grid-cols-3">
                             <x-dashboard.stat-card label="Cakupan Rapor" :value="$raporCakupanSudah.' / '.$raporCakupanTotal" unit="Siswa" icon="check" color="emerald" />
                             <x-dashboard.stat-card label="Total Rapor" :value="$raporTotal" unit="Rapor" icon="academic" color="blue" />
                             <x-dashboard.stat-card label="Rata-rata Nilai" :value="$raporRataRata !== null ? number_format($raporRataRata, 1, ',', '.') : '-'" unit="Skala 100" icon="academic" color="sky" />
@@ -335,45 +333,92 @@
             </section>
         </div>
 
-        {{-- ===================== KOLOM KANAN: LOG AKTIVITAS ===================== --}}
-        <div class="xl:col-span-4">
-            <div class="rounded-3xl border border-ink-200/80 bg-white shadow-sm dark:border-ink-800 dark:bg-ink-900 xl:sticky xl:top-6">
-                <div class="flex items-center justify-between gap-3 border-b border-ink-100 px-5 py-4 dark:border-ink-800">
-                    <div class="flex items-center gap-3">
-                        <span class="relative flex h-2.5 w-2.5">
-                            <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-400 opacity-75"></span>
-                            <span class="relative inline-flex h-2.5 w-2.5 rounded-full bg-red-500"></span>
-                        </span>
-                        <h3 class="text-xs font-bold uppercase tracking-[0.16em] text-ink-800 dark:text-ink-100">Log Aktivitas Live</h3>
-                    </div>
-                    <button type="button" wire:click="refreshData" wire:loading.attr="disabled" class="inline-flex h-9 w-9 items-center justify-center rounded-full border border-ink-200 text-ink-500 transition hover:bg-ink-50 hover:text-ink-800 dark:border-ink-700 dark:text-ink-400 dark:hover:bg-ink-800 dark:hover:text-white" title="Muat ulang">
-                        <svg wire:loading.class="animate-spin" wire:target="refreshData" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992V4.356M2.985 19.644v-4.992h4.992m-4.77 0a7.5 7.5 0 0012.822 2.293 7.5 7.5 0 001.545-2.293M21.015 4.356A7.5 7.5 0 008.193 2.063 7.5 7.5 0 006.648 4.356m14.367 4.992H16.023"/></svg>
-                    </button>
-                </div>
-
-                <div class="max-h-[70vh] space-y-3 overflow-y-auto p-4" wire:loading.class="opacity-60" wire:target="refreshData">
-                    @forelse($aktivitas as $item)
-                        <x-dashboard.activity-log-item
-                            :icon="$item['icon']"
-                            :name="$item['name']"
-                            :time="$item['time']"
-                            :role="$item['role']"
-                            :action="$item['action']"
-                            :action-color="$item['action_color']"
-                            :location="$item['location']"
-                        />
-                    @empty
-                        <div class="rounded-2xl border border-dashed border-ink-200 px-4 py-10 text-center dark:border-ink-700">
-                            <p class="text-sm font-medium text-ink-600 dark:text-ink-300">Belum ada aktivitas</p>
-                            <p class="mt-1 text-xs text-ink-400">Aktivitas siswa, dokumen, bantuan, dan backup akan tampil di sini.</p>
+        {{-- ===================== KOLOM KANAN (40%): LOG AKTIVITAS + RIWAYAT BACKUP ===================== --}}
+        <div class="space-y-6 xl:col-span-4">
+            <div class="space-y-6 xl:sticky xl:top-6">
+                {{-- Log Aktivitas Live --}}
+                <div class="rounded-3xl border border-ink-200/80 bg-white shadow-sm dark:border-ink-800 dark:bg-ink-900">
+                    <div class="flex items-center justify-between gap-3 border-b border-ink-100 px-5 py-4 dark:border-ink-800">
+                        <div class="flex items-center gap-3">
+                            <span class="relative flex h-2.5 w-2.5">
+                                <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-400 opacity-75"></span>
+                                <span class="relative inline-flex h-2.5 w-2.5 rounded-full bg-red-500"></span>
+                            </span>
+                            <h3 class="text-xs font-bold uppercase tracking-[0.16em] text-ink-800 dark:text-ink-100">Log Aktivitas Live</h3>
                         </div>
-                    @endforelse
+                        <button type="button" wire:click="refreshData" wire:loading.attr="disabled" class="inline-flex h-9 w-9 items-center justify-center rounded-full border border-ink-200 text-ink-500 transition hover:bg-ink-50 hover:text-ink-800 dark:border-ink-700 dark:text-ink-400 dark:hover:bg-ink-800 dark:hover:text-white" title="Muat ulang">
+                            <svg wire:loading.class="animate-spin" wire:target="refreshData" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992V4.356M2.985 19.644v-4.992h4.992m-4.77 0a7.5 7.5 0 0012.822 2.293 7.5 7.5 0 001.545-2.293M21.015 4.356A7.5 7.5 0 008.193 2.063 7.5 7.5 0 006.648 4.356m14.367 4.992H16.023"/></svg>
+                        </button>
+                    </div>
+
+                    <div class="max-h-[52vh] space-y-3 overflow-y-auto p-4" wire:loading.class="opacity-60" wire:target="refreshData">
+                        @forelse($aktivitas as $item)
+                            <x-dashboard.activity-log-item
+                                :icon="$item['icon']"
+                                :name="$item['name']"
+                                :time="$item['time']"
+                                :role="$item['role']"
+                                :action="$item['action']"
+                                :action-color="$item['action_color']"
+                                :location="$item['location']"
+                            />
+                        @empty
+                            <div class="rounded-2xl border border-dashed border-ink-200 px-4 py-10 text-center dark:border-ink-700">
+                                <p class="text-sm font-medium text-ink-600 dark:text-ink-300">Belum ada aktivitas</p>
+                                <p class="mt-1 text-xs text-ink-400">Aktivitas siswa, dokumen, bantuan, dan backup akan tampil di sini.</p>
+                            </div>
+                        @endforelse
+                    </div>
+
+                    <div class="border-t border-ink-100 px-5 py-3 dark:border-ink-800">
+                        <div class="flex items-center gap-2 text-[11px] text-ink-500 dark:text-ink-400">
+                            <span class="inline-block h-2 w-2 rounded-full bg-emerald-500"></span>
+                            <span>Sensor aktif • Update terakhir: {{ $nowTime ?: now('Asia/Jakarta')->format('H.i.s') . ' WIB' }}</span>
+                        </div>
+                    </div>
                 </div>
 
-                <div class="border-t border-ink-100 px-5 py-3 dark:border-ink-800">
-                    <div class="flex items-center gap-2 text-[11px] text-ink-500 dark:text-ink-400">
-                        <span class="inline-block h-2 w-2 rounded-full bg-emerald-500"></span>
-                        <span>Sensor aktif • Update terakhir: {{ $nowTime ?: now('Asia/Jakarta')->format('H.i.s') . ' WIB' }}</span>
+                {{-- Riwayat Backup --}}
+                @php
+                    $statusBackupClasses = [
+                        'green' => 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300',
+                        'red' => 'bg-rose-100 text-rose-700 dark:bg-rose-900/30 dark:text-rose-300',
+                        'amber' => 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300',
+                        'zinc' => 'bg-ink-100 text-ink-600 dark:bg-ink-800 dark:text-ink-300',
+                    ];
+                @endphp
+                <div class="rounded-3xl border border-ink-200/80 bg-white p-5 shadow-sm dark:border-ink-800 dark:bg-ink-900">
+                    <div class="flex items-center justify-between gap-3">
+                        <div class="flex items-center gap-3">
+                            <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sky-100 text-sky-600 dark:bg-sky-900/30 dark:text-sky-300">
+                                <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M20.25 6.375c0 2.278-3.694 4.125-8.25 4.125S3.75 8.653 3.75 6.375m16.5 0c0-2.278-3.694-4.125-8.25-4.125S3.75 4.097 3.75 6.375m16.5 0v11.25c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125V6.375m16.5 5.625c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125"/></svg>
+                            </span>
+                            <div>
+                                <h3 class="text-sm font-bold text-ink-900 dark:text-white">Riwayat Backup</h3>
+                                <p class="text-xs text-ink-500 dark:text-ink-400">Retensi {{ $retentionDays }} hari</p>
+                            </div>
+                        </div>
+                        @can('backup.manage')
+                            <a href="{{ route('settings.backup') }}" wire:navigate
+                                class="shrink-0 rounded-full border border-ink-200 px-3 py-1.5 text-xs font-semibold text-ink-600 transition hover:bg-ink-50 hover:text-ink-900 dark:border-ink-700 dark:text-ink-300 dark:hover:bg-ink-800 dark:hover:text-white">
+                                Kelola
+                            </a>
+                        @endcan
+                    </div>
+
+                    <div class="mt-4 space-y-2">
+                        @forelse($riwayatBackup as $b)
+                            <div class="flex items-center gap-3 rounded-2xl border border-ink-100 px-4 py-2.5 dark:border-ink-800">
+                                <span class="shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold {{ $statusBackupClasses[$b['color']] ?? $statusBackupClasses['zinc'] }}">{{ $b['status'] }}</span>
+                                <div class="min-w-0 flex-1">
+                                    <p class="truncate text-sm font-semibold text-ink-900 dark:text-white">{{ $b['label'] }}</p>
+                                    <p class="truncate text-xs text-ink-500 dark:text-ink-400">{{ $b['filename'] ?: 'Database' }}</p>
+                                </div>
+                                <span class="shrink-0 text-xs text-ink-400">{{ $b['time'] }}</span>
+                            </div>
+                        @empty
+                            <p class="rounded-2xl border border-dashed border-ink-200 px-4 py-6 text-center text-sm text-ink-400 dark:border-ink-700">Belum ada riwayat backup.</p>
+                        @endforelse
                     </div>
                 </div>
             </div>

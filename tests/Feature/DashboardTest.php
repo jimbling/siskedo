@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Livewire\Dashboard;
+use App\Models\BackupLog;
 use App\Models\MataPelajaran;
 use App\Models\Rapor;
 use App\Models\RaporArsip;
@@ -118,5 +119,41 @@ class DashboardTest extends TestCase
 
         $component->assertDontSee('Rapor Peserta Didik')
             ->assertSet('raporTotal', 1);
+    }
+
+    public function test_dashboard_menampilkan_kartu_siswa_gabungan_dan_riwayat_backup(): void
+    {
+        $user = $this->buatUser(['rapor.view', 'backup.manage']);
+
+        // 4 siswa: 3 di antaranya penerima KIP / layak PIP (1 siswa keduanya)
+        Siswa::factory()->create(['status' => 'aktif', 'penerima_kip' => true, 'layak_pip' => true]);
+        Siswa::factory()->create(['status' => 'aktif', 'penerima_kip' => true, 'layak_pip' => false]);
+        Siswa::factory()->create(['status' => 'aktif', 'penerima_kip' => false, 'layak_pip' => true]);
+        Siswa::factory()->create(['status' => 'aktif', 'penerima_kip' => false, 'layak_pip' => false]);
+
+        BackupLog::create([
+            'type' => 'backup',
+            'status' => 'success',
+            'driver' => 'local',
+            'started_at' => now()->subHour(),
+            'filename' => 'siskedo-backup.zip',
+        ]);
+
+        $component = Livewire::actingAs($user)->test(Dashboard::class);
+
+        // Kartu gabungan: Total+Siswa Aktif menyatu, KIP+PIP menyatu jadi "Siswa Bantuan"
+        $component->assertSee('Siswa Aktif')
+            ->assertSee('Siswa Bantuan')
+            ->assertDontSee('Total Siswa')
+            ->assertDontSee('Penerima KIP')
+            ->assertDontSee('Layak PIP')
+            ->assertSet('siswaBantuan', 3)
+            ->assertSet('siswaKip', 2)
+            ->assertSet('siswaLayakPip', 2);
+
+        // Kartu Riwayat Backup di kolom kanan
+        $component->assertSee('Riwayat Backup')
+            ->assertSee('siskedo-backup.zip')
+            ->assertSee('Sukses');
     }
 }

@@ -4,6 +4,7 @@
     'unit' => '',
     'icon' => 'users',
     'color' => 'emerald',
+    'sub' => '',
 ])
 
 @php
@@ -60,4 +61,7 @@
             <span class="mb-0.5 text-[11px] font-semibold uppercase tracking-[0.14em] {{ $t['unit'] }}">{{ $unit }}</span>
         @endif
     </div>
+    @if($sub)
+        <p class="mt-2 text-xs text-ink-500 dark:text-ink-400">{{ $sub }}</p>
+    @endif
 </div>

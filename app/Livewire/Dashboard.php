@@ -44,6 +44,7 @@ class Dashboard extends Component
     public int $siswaKeluar = 0;
     public int $siswaKip = 0;
     public int $siswaLayakPip = 0;
+    public int $siswaBantuan = 0;
 
     // Akademik & perhatian kesehatan
     public int $totalKelas = 0;
@@ -75,6 +76,9 @@ class Dashboard extends Component
 
     // Aktivitas
     public array $aktivitas = [];
+
+    // Riwayat backup singkat (kartu kanan)
+    public array $riwayatBackup = [];
 
     // Backward-compat properties (dipakai view lama / komponen lama jika masih ada)
     public bool $isInstalled = false;
@@ -132,6 +136,10 @@ class Dashboard extends Component
         $this->siswaKeluar = Siswa::where('status', 'keluar')->count();
         $this->siswaKip = Siswa::where('penerima_kip', true)->count();
         $this->siswaLayakPip = Siswa::where('layak_pip', true)->count();
+        // Gabungan penerima KIP / layak PIP (satu kartu "Bantuan") — hindari hitung ganda siswa
+        $this->siswaBantuan = Siswa::where(function ($q) {
+            $q->where('penerima_kip', true)->orWhere('layak_pip', true);
+        })->count();
 
         // Akademik
         $this->totalKelas = Kelas::where('is_active', true)->count();
@@ -172,6 +180,7 @@ class Dashboard extends Component
         $this->retentionDays = (int) Settings::get('backup.retention_days', 30);
 
         $this->buildAktivitas();
+        $this->buildRiwayatBackup();
     }
 
     private function setDailyQuote(Carbon $now): void
@@ -409,6 +418,27 @@ class Dashboard extends Component
                 unset($i['time_raw']);
                 return $i;
             })
+            ->all();
+    }
+
+    /**
+     * Riwayat backup singkat untuk kartu di kolom kanan dashboard.
+     *
+     * @return void
+     */
+    private function buildRiwayatBackup(): void
+    {
+        $this->riwayatBackup = BackupLog::query()
+            ->latest('started_at')
+            ->limit(4)
+            ->get()
+            ->map(fn (BackupLog $log) => [
+                'label' => $log->typeLabel(),
+                'status' => $log->statusLabel(),
+                'color' => $log->statusColor(),
+                'time' => $log->started_at?->diffForHumans() ?? '-',
+                'filename' => $log->filename,
+            ])
             ->all();
     }
 
