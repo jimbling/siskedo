@@ -11,18 +11,41 @@
 
     {{-- Ringkasan --}}
     <div class="grid grid-cols-2 gap-4 md:grid-cols-3">
-        <div class="rounded-siskedo-md bg-ink-50 p-4 dark:bg-ink-800/60">
-            <div class="text-xs text-ink-500 dark:text-ink-400">Total Kelas</div>
-            <div class="mt-1 text-xl font-semibold text-ink-900 dark:text-white">{{ $kelasList->count() }}</div>
-        </div>
-        <div class="rounded-siskedo-md bg-ink-50 p-4 dark:bg-ink-800/60">
-            <div class="text-xs text-ink-500 dark:text-ink-400">Aktif</div>
-            <div class="mt-1 text-xl font-semibold text-brand-600 dark:text-brand-400">{{ $kelasList->where('is_active', true)->count() }}</div>
-        </div>
-        <div class="rounded-siskedo-md bg-ink-50 p-4 dark:bg-ink-800/60">
-            <div class="text-xs text-ink-500 dark:text-ink-400">Nonaktif</div>
-            <div class="mt-1 text-xl font-semibold text-ink-900 dark:text-white">{{ $kelasList->where('is_active', false)->count() }}</div>
-        </div>
+        <flux:card size="sm" class="flex items-center gap-3">
+            <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-siskedo-md bg-brand-50 text-brand-600 dark:bg-brand-900/30 dark:text-brand-300">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 0 0-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 0 1 5.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 0 1 9.288 0M15 7a3 3 0 1 1-6 0 3 3 0 0 1 6 0z" />
+                </svg>
+            </span>
+            <div class="min-w-0">
+                <div class="text-xs font-medium text-ink-500 dark:text-ink-400">Total Kelas</div>
+                <div class="mt-0.5 text-xl font-semibold text-ink-900 dark:text-white">{{ $kelasList->count() }}</div>
+            </div>
+        </flux:card>
+
+        <flux:card size="sm" class="flex items-center gap-3">
+            <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-siskedo-md bg-emerald-50 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-300">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z" />
+                </svg>
+            </span>
+            <div class="min-w-0">
+                <div class="text-xs font-medium text-ink-500 dark:text-ink-400">Aktif</div>
+                <div class="mt-0.5 text-xl font-semibold text-emerald-600 dark:text-emerald-400">{{ $kelasList->where('is_active', true)->count() }}</div>
+            </div>
+        </flux:card>
+
+        <flux:card size="sm" class="flex items-center gap-3">
+            <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-siskedo-md bg-ink-100 text-ink-500 dark:bg-ink-800 dark:text-ink-300">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="m9.75 9.75 4.5 4.5m0-4.5-4.5 4.5M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z" />
+                </svg>
+            </span>
+            <div class="min-w-0">
+                <div class="text-xs font-medium text-ink-500 dark:text-ink-400">Nonaktif</div>
+                <div class="mt-0.5 text-xl font-semibold text-ink-900 dark:text-white">{{ $kelasList->where('is_active', false)->count() }}</div>
+            </div>
+        </flux:card>
     </div>
 
     {{-- Form --}}
