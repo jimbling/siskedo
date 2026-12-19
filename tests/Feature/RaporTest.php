@@ -132,7 +132,7 @@ class RaporTest extends TestCase
 
     public function test_mapel_default_dan_permission_rapor_tersedia(): void
     {
-        $this->assertGreaterThanOrEqual(7, MataPelajaran::query()->count());
+        $this->assertGreaterThanOrEqual(9, MataPelajaran::query()->count());
         foreach (['rapor.view', 'rapor.import', 'rapor.manage'] as $perm) {
             $this->assertDatabaseHas('permissions', ['name' => $perm, 'guard_name' => 'web']);
         }
@@ -141,6 +141,50 @@ class RaporTest extends TestCase
         $this->assertNotNull($bi);
         $this->assertSame('Bahasa Indonesia', $bi->nama);
         $this->assertContains('BI', $bi->aliasList());
+
+        $this->assertDatabaseHas('mata_pelajaran', ['kode' => 'IPAS', 'nama' => 'Ilmu Pengetahuan Alam dan Sosial (IPAS)']);
+        $this->assertDatabaseHas('mata_pelajaran', ['kode' => 'BING', 'nama' => 'Bahasa Inggris']);
+    }
+
+    public function test_pratinjau_pdf_mengenali_mapel_ipas_dan_bahasa_inggris(): void
+    {
+        $ta = $this->buatTahunAjaran();
+        $this->buatSiswa('7000000001', 'Siswa PDF Dummy');
+
+        $service = new RaporImportService();
+        $parsed = [
+            'meta' => ['sumber' => 'pdf'],
+            'siswa' => [[
+                'nama' => 'SISWA PDF DUMMY',
+                'nisn' => '7000000001',
+                'nis' => '1001',
+                'kelas' => 'Kelas 3',
+                'tingkat' => 3,
+                'fase' => 'B',
+                'semester' => 'Ganjil',
+                'tahun_ajaran' => '2026/2027',
+                'nilai' => [
+                    ['nama_mapel' => 'Pendidikan Agama dan Budi Pekerti', 'nilai' => 85, 'capaian_kompetensi' => 'Baik'],
+                    ['nama_mapel' => 'Ilmu Pengetahuan Alam dan Sosial (IPAS)', 'nilai' => 80, 'capaian_kompetensi' => 'Baik'],
+                    ['nama_mapel' => 'Bahasa Inggris', 'nilai' => 84, 'capaian_kompetensi' => 'Baik'],
+                ],
+                'ekstrakurikuler' => [['nama' => 'Karate', 'keterangan' => 'Baik']],
+                'sakit' => 0,
+                'izin' => 0,
+                'alpa' => 0,
+            ]],
+        ];
+
+        $pratinjau = $service->siapkanPratinjau($parsed, $ta->id, 'Ganjil');
+        $row = $pratinjau['baris'][0];
+
+        $this->assertTrue($row['ditemukan']);
+        $this->assertFalse($row['nama_beda']);
+        $this->assertFalse($row['lewati']);
+        $this->assertSame([], $row['mapel_tak_dikenal']);
+        $this->assertCount(3, $row['nilai']);
+        $this->assertSame(['PAIDBP', 'IPAS', 'BING'], array_column($row['nilai'], 'kode'));
+        $this->assertSame('Karate', $row['ekstrakurikuler'][0]['nama']);
     }
 
     public function test_threshold_default_dan_batas_perlu_perhatian(): void

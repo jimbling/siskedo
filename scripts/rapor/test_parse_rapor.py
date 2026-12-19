@@ -21,7 +21,59 @@ def word(text, x0, top, size=9.0, width=None):
     }
 
 
+class FakePage:
+    def __init__(self, tables):
+        self.tables = tables
+        self.width = 595.28
+        self.height = 841.89
+
+    def extract_tables(self):
+        return self.tables
+
+
 class ParseNilaiPageTest(unittest.TestCase):
+    def test_tabel_nilai_layout_berbeda_dibaca_dari_sel_tabel(self):
+        tables = [[
+            ["Daftar Nilai"],
+            ["No", "Mata Pelajaran", "Nilai Akhir", "Capaian Kompetensi"],
+            ["Mata Pelajaran Wajib", "", "", ""],
+            ["1", "Pendidikan Agama dan\nBudi Pekerti", "85", "Mencapai Kompetensi\ndengan baik."],
+            ["2", "Matematika", "84", "Baik."],
+            ["Mata Pelajaran Pilihan", "", "", ""],
+            ["1", "Bahasa Inggris", "88", "Sangat baik."],
+        ]]
+        rows = parse_rapor.parse_nilai_page(FakePage(tables), [])
+
+        self.assertEqual(3, len(rows))
+        self.assertEqual("Pendidikan Agama dan Budi Pekerti", rows[0]["nama_mapel"])
+        self.assertEqual(85, rows[0]["nilai"])
+        self.assertEqual("Mencapai Kompetensi dengan baik.", rows[0]["capaian"])
+        self.assertEqual("Bahasa Inggris", rows[2]["nama_mapel"])
+        self.assertEqual(88, rows[2]["nilai"])
+
+    def test_tabel_ekstrakurikuler_dan_catatan_dibaca_dari_sel_tabel(self):
+        tables = [
+            [
+                ["No", "Ekstrakurikuler", "Keterangan"],
+                ["1", "Karate", "Siswa mampu\nmelakukan gerakan dasar."],
+                ["2", "TBTQ", "Sangat bersemangat."],
+            ],
+            [
+                ["Catatan Wali Kelas"],
+                ["Tingkatkan belajarnya dan\nbiasakan percaya diri."],
+            ],
+        ]
+        data = parse_rapor.parse_detail_page(FakePage(tables), [], "")
+
+        self.assertEqual(
+            [
+                {"nama": "Karate", "keterangan": "Siswa mampu melakukan gerakan dasar."},
+                {"nama": "TBTQ", "keterangan": "Sangat bersemangat."},
+            ],
+            data["ekstrakurikuler"],
+        )
+        self.assertEqual("Tingkatkan belajarnya dan biasakan percaya diri.", data["catatan_wali_kelas"])
+
     def test_judul_kokurikuler_di_bawah_tabel_tidak_mencemari_nama_mapel(self):
         words = [
             word("No", 59.5, 182.5, 10),

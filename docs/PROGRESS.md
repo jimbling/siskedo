@@ -123,3 +123,17 @@
 - Riwayat backup memakai properti `riwayatBackup` baru dari `BackupLog` (4 teratas), bukan hanya status terakhir, agar kartu kanan terasa informatif.
 ### Sisa / Rencana Berikutnya
 - Uji visual di browser (tema terang/gelap, mobile/tablet) setelah `git pull` di homelab — tidak ada migrasi untuk perubahan ini.
+
+## Perbaikan Impor PDF Rapor — Layout Tabel Dinamis
+### Selesai
+- Parser `scripts/rapor/parse_rapor.py` kini membaca tabel **nilai**, **ekstrakurikuler**, dan **catatan wali kelas** dari sel tabel PDF (pdfplumber `extract_tables()`), bukan koordinat x yang di-hardcode untuk Kelas 1. Layout Kelas 3 (kolom nama/nilai lebih ke kiri, nama mapel 2–3 baris, ekskul 3 baris, catatan wali kelas bergeser) kini terbaca utuh; hasil `extract_tables()` di-cache per halaman.
+- Fallback parser berbasis kata tetap dipertahankan untuk PDF tanpa garis tabel.
+- Tambah 2 mapel default Kurikulum Merdeka: **IPAS** (`Ilmu Pengetahuan Alam dan Sosial (IPAS)`) dan **Bahasa Inggris** melalui migrasi `2026_12_31_000010_add_ipas_bahasa_inggris_to_mata_pelajaran.php` + `MataPelajaranSeeder`, lengkap dengan alias.
+- Peringatan mapel tidak dikenali kini memberi arahan ke **Pengaturan Analisa Hasil Belajar**, dengan tautan langsung di pratinjau bagi pemilik izin `rapor.manage`.
+- Verifikasi: test parser Python 4 lulus; `RaporTest` 13 test / 102 assertion lulus; uji lokal `acuan/Rapor Kelas1.pdf` (9/9 siswa siap, 63 nilai) dan `acuan/Rapor Kelas3.pdf` (13/13 siswa siap, 117 nilai, 0 mapel tak dikenal, 35 ekskul) tanpa menyimpan data asli ke repo.
+### Keputusan
+- Kolom tabel dibaca dari struktur sel PDF agar tahan terhadap perbedaan margin/lebar kolom antar kelas/versi rapor; nama mapel dinormalkan (baris barulah digabung spasi).
+- Mapel baru ditambahkan lewat migrasi idempoten agar instalasi lama ikut mendapatkannya tanpa perlu seed ulang.
+### Sisa / Rencana Berikutnya
+- Jalankan `php artisan migrate` di server setelah `git pull` (hanya menambah 2 mapel default; tidak mengubah data rapor).
+- Uji manual unggah PDF Kelas 3 di browser dan periksa hasil pratinjau sebelum disimpan.

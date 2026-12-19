@@ -163,7 +163,7 @@ class RaporImportService
                 $peringatanBaris[] = 'Siswa yang sama muncul lebih dari sekali pada berkas ini.';
             }
             if ($takDikenal !== []) {
-                $peringatanBaris[] = 'Mapel tidak dikenali (dilewati): '.implode(', ', $takDikenal).'.';
+                $peringatanBaris[] = 'Mapel tidak dikenali (dilewati): '.implode(', ', $takDikenal).'. Tambahkan nama/alias mapel tersebut di Pengaturan Analisa Hasil Belajar agar ikut terimpor.';
             }
             if ($nilai === []) {
                 $peringatanBaris[] = 'Tidak ada nilai mapel yang valid.';
@@ -252,7 +252,7 @@ class RaporImportService
             $peringatan[] = 'Rapor siswa untuk tahun ajaran & semester ini sudah ada dan akan ditimpa.';
         }
         if (($baris['mapel_tak_dikenal'] ?? []) !== []) {
-            $peringatan[] = 'Mapel tidak dikenali (dilewati): '.implode(', ', (array) $baris['mapel_tak_dikenal']).'.';
+            $peringatan[] = 'Mapel tidak dikenali (dilewati): '.implode(', ', (array) $baris['mapel_tak_dikenal']).'. Tambahkan nama/alias mapel tersebut di Pengaturan Analisa Hasil Belajar agar ikut terimpor.';
         }
         if (empty($baris['nilai'])) {
             $peringatan[] = 'Tidak ada nilai mapel yang valid.';

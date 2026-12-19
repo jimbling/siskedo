@@ -145,7 +145,119 @@ def find_word_top(words: list[dict[str, Any]], predicate) -> float | None:
     return None
 
 
+def clean_cell(value: Any) -> str:
+    if value is None:
+        return ""
+    text = str(value).replace("\u00a0", " ")
+    text = re.sub(r"\s+", " ", text)
+
+    return text.strip()
+
+
+def find_table_by_header(page, matcher):
+    """Cari tabel pdfplumber yang baris headernya cocok dengan ``matcher``.
+
+    Koordinat kolom tabel rapor dapat berbeda antar kelas/versi PDF, sehingga
+    tabel dibaca lewat garis/rect sel PDF, bukan posisi x yang di-hardcode.
+    Kembalikan (table, index_baris_header) atau (None, None).
+    """
+    if page is None:
+        return None, None
+    try:
+        tables = getattr(page, "_rapor_tables_cache", None)
+        if tables is None:
+            tables = page.extract_tables()
+            setattr(page, "_rapor_tables_cache", tables)
+    except Exception:  # noqa: BLE001
+        return None, None
+
+    for table in tables:
+        if not table:
+            continue
+        for idx, row in enumerate(table):
+            cells = [clean_cell(c).lower() for c in (row or [])]
+            if matcher(cells):
+                return table, idx
+
+    return None, None
+
+
+def parse_nilai_number(value: Any) -> int | float | None:
+    text = clean_cell(value).replace(",", ".")
+    m = re.search(r"\d{1,3}(?:\.\d+)?", text)
+    if not m:
+        return None
+    try:
+        angka = float(m.group(0))
+    except ValueError:
+        return None
+    if angka.is_integer():
+        return int(angka)
+
+    return angka
+
+
+def parse_nilai_table(table: list[list[Any]], header_idx: int) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    for raw_row in table[header_idx + 1:]:
+        cells = [clean_cell(c) for c in (raw_row or [])]
+        if len(cells) < 4:
+            continue
+        nomor, nama_mapel, nilai_raw, capaian = cells[0], cells[1], cells[2], cells[3]
+        # Lewati baris judul bagian seperti "Mata Pelajaran Wajib/Pilihan".
+        if not re.fullmatch(r"\d{1,3}", nomor.strip()):
+            continue
+        if nama_mapel == "":
+            continue
+
+        rows.append({
+            "nama_mapel": nama_mapel,
+            "nilai": parse_nilai_number(nilai_raw),
+            "capaian": capaian or None,
+        })
+
+    return rows
+
+
+def parse_ekstrakurikuler_table(table: list[list[Any]], header_idx: int) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    for raw_row in table[header_idx + 1:]:
+        cells = [clean_cell(c) for c in (raw_row or [])]
+        if len(cells) < 3:
+            continue
+        nomor, nama, keterangan = cells[0], cells[1], cells[2]
+        if not re.fullmatch(r"\d{1,3}", nomor.strip()):
+            continue
+        if nama == "":
+            continue
+        rows.append({
+            "nama": nama,
+            "keterangan": keterangan or None,
+        })
+
+    return rows
+
+
 def parse_nilai_page(page, words: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    table, header_idx = find_table_by_header(
+        page,
+        lambda cells: (
+            len(cells) >= 4
+            and cells[0] == "no"
+            and "mata pelajaran" in cells[1]
+            and "nilai" in cells[2]
+            and "capaian" in cells[3]
+        ),
+    )
+    if table is not None and header_idx is not None:
+        rows = parse_nilai_table(table, header_idx)
+        if rows:
+            return rows
+
+    return parse_nilai_page_from_words(words)
+
+
+def parse_nilai_page_from_words(words: list[dict[str, Any]]) -> list[dict[str, Any]]:
     halaman_top = find_word_top(words, lambda w: w["text"].strip().lower() == "halaman")
     batas_bawah = (halaman_top - 12) if halaman_top else 760.0
     header_top = find_word_top(words, lambda w: w["text"].strip().lower() == "nilai")
@@ -235,7 +347,18 @@ def parse_detail_page(page, words: list[dict[str, Any]], text: str) -> dict[str,
 
     # --- Ekstrakurikuler ---
     ketidakhadiran_top = find_word_top(words, lambda w: w["text"].strip().lower() == "ketidakhadiran")
-    if ekstra_top is not None:
+    ekskul_table, ekskul_header = find_table_by_header(
+        page,
+        lambda cells: (
+            len(cells) >= 3
+            and cells[0] == "no"
+            and "ekstrakurikuler" in cells[1]
+            and "keterangan" in cells[2]
+        ),
+    )
+    if ekskul_table is not None and ekskul_header is not None:
+        data["ekstrakurikuler"] = parse_ekstrakurikuler_table(ekskul_table, ekskul_header)
+    elif ekstra_top is not None:
         end_y = (ketidakhadiran_top - 4) if ketidakhadiran_top else ekstra_top + 100
         nomor_ekskul = [
             w for w in words
@@ -265,7 +388,20 @@ def parse_detail_page(page, words: list[dict[str, Any]], text: str) -> dict[str,
 
     # --- Catatan Wali Kelas ---
     tanggapan_top = find_word_top(words, lambda w: w["text"].strip().lower() == "tanggapan")
-    if ketidakhadiran_top is not None:
+    catatan_table, catatan_header = find_table_by_header(
+        page,
+        lambda cells: len(cells) >= 1 and "catatan wali kelas" in cells[0],
+    )
+    if catatan_table is not None and catatan_header is not None:
+        parts: list[str] = []
+        for raw_row in catatan_table[catatan_header + 1:]:
+            teks = clean_text(" ".join(clean_cell(c) for c in (raw_row or []) if clean_cell(c)))
+            if teks:
+                parts.append(teks)
+        catatan = clean_text(" ".join(parts))
+        if catatan:
+            data["catatan_wali_kelas"] = catatan
+    elif ketidakhadiran_top is not None:
         catatan_end = (tanggapan_top - 4) if tanggapan_top else ketidakhadiran_top + 120
         catatan_words = [
             w for w in words

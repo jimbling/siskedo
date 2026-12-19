@@ -539,6 +539,11 @@
                                                 @endforeach
                                             </ul>
                                         @endif
+                                        @if(!empty($row['mapel_tak_dikenal']))
+                                            @can('rapor.manage')
+                                                <a href="{{ route('akademik.rapor.pengaturan') }}" target="_blank" class="mt-1 inline-block text-[11px] font-medium text-brand-600 hover:underline">Atur mapel di Pengaturan Analisa Hasil Belajar</a>
+                                            @endcan
+                                        @endif
                                     </td>
                                     <td class="py-3 pr-3">
                                         <div class="flex max-w-xs flex-wrap gap-1">
