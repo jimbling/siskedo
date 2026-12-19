@@ -136,7 +136,7 @@ Route::middleware(['web', 'EnsureInstalled', 'auth'])->group(function () {
         })->name('siswa.import.download-log');
     });
 
-    Route::get('/pengaturan/navigasi', Navigation::class)->name('settings_navigasi');
+    Route::get('/pengaturan/navigasi', Navigation::class)->name('settings.navigation');
 
     // Identitas Sekolah (hanya Super Admin / settings.manage)
     Route::middleware('can:settings.manage')->group(function () {
