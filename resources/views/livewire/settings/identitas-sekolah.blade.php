@@ -2,7 +2,6 @@
     {{-- Header --}}
     <x-ui.page-header title="Identitas Sekolah"
         description="Pengaturan data persuratan dan tampilan resmi sekolah untuk kebutuhan legalitas dokumen.">
-        <x-ui.badge color="brand">settings.manage</x-ui.badge>
     </x-ui.page-header>
 
     {{-- Form identitas --}}
