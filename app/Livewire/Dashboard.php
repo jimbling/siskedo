@@ -8,12 +8,16 @@ use App\Models\BackupLog;
 use App\Models\DokumenSiswa;
 use App\Models\Kelas;
 use App\Models\PengukuranPeriodik;
+use App\Models\Rapor;
+use App\Models\RaporArsip;
 use App\Models\SchoolIdentity;
 use App\Models\Siswa;
 use App\Models\SiswaProgramBantuan;
 use App\Models\Settings;
 use App\Models\TahunAjaran;
 use App\Services\Health\KesehatanAnalyticsService;
+use App\Services\Rapor\RaporAnalyticsService;
+use App\Services\Rapor\RaporThreshold;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Livewire\Component;
@@ -47,6 +51,22 @@ class Dashboard extends Component
     public int $totalBantuanRecords = 0;
     public int $bmiKurus = 0;
     public int $bmiGemuk = 0;
+
+    // Rapor peserta didik (TA aktif, fallback TA terakhir berdata)
+    public string $raporTaLabel = '';
+    public int $raporTotal = 0;
+    public int $raporArsipTotal = 0;
+    public int $raporCakupanSudah = 0;
+    public int $raporCakupanTotal = 0;
+    public ?float $raporRataRata = null;
+    public int $raporPerluPerhatian = 0;
+    public ?string $mapelTerendahNama = null;
+    public ?float $mapelTerendahRata = null;
+    public array $trenRapor = [];
+    public array $distribusiRapor = [];
+    public array $ringkasanKelasRapor = [];
+    public array $mapelPerluPerhatianRapor = [];
+    public array $siswaPerluPerhatianRapor = [];
 
     // Dokumen kelengkapan
     public int $dokumenLengkap = 0;
@@ -120,6 +140,9 @@ class Dashboard extends Component
 
         // Perhatian kesehatan (BMI indikator sederhana, pengukuran terakhir per siswa)
         $this->hitungPerhatianKesehatan();
+
+        // Rapor peserta didik
+        $this->hitungRapor();
 
         // Kelengkapan dokumen
         $wajib = DokumenSiswa::JENIS_WAJIB;
@@ -214,6 +237,74 @@ class Dashboard extends Component
         $this->bmiGemuk = $gemuk;
     }
 
+    private function hitungRapor(): void
+    {
+        $ta = TahunAjaran::where('aktif', true)->first()
+            ?? TahunAjaran::orderBy('id', 'desc')->first();
+
+        $rapor = $ta
+            ? Rapor::with(['nilai.mataPelajaran', 'kelas', 'siswa', 'tahunAjaran'])
+                ->where('tahun_ajaran_id', $ta->id)
+                ->get()
+            : collect();
+
+        $this->raporTaLabel = $ta?->tahun_ajaran ?: '-';
+        $this->raporTotal = $rapor->count();
+        $this->raporArsipTotal = RaporArsip::count();
+        $this->raporCakupanSudah = $rapor->pluck('siswa_id')->unique()->count();
+        $this->raporCakupanTotal = Siswa::aktif()->count();
+
+        $analytics = new RaporAnalyticsService();
+        $ambang = RaporThreshold::ambang();
+
+        $ringkasan = $analytics->ringkasan($rapor, $ambang);
+        $this->raporRataRata = $ringkasan['rata_rata'];
+        $this->raporPerluPerhatian = $ringkasan['perlu_perhatian'];
+        $this->mapelTerendahNama = $ringkasan['mapel_terendah']['nama'];
+        $this->mapelTerendahRata = $ringkasan['mapel_terendah']['rata_rata'];
+
+        $this->trenRapor = $analytics->trenSemester($rapor)
+            ->map(fn (array $row) => [
+                'label' => $row['label'],
+                'rata_rata' => $row['rata_rata'],
+            ])
+            ->values()
+            ->all();
+
+        $this->distribusiRapor = $analytics->distribusi($rapor);
+
+        $this->ringkasanKelasRapor = $analytics->ringkasanKelas($rapor, $ambang)
+            ->map(fn (array $row) => [
+                'label' => $row['label'],
+                'jumlah' => $row['jumlah'],
+                'rata_rata' => $row['rata_rata'],
+                'perlu_perhatian' => $row['perlu_perhatian'],
+            ])
+            ->values()
+            ->all();
+
+        $this->mapelPerluPerhatianRapor = $analytics->rataRataPerMapel($rapor, $ambang)
+            ->take(5)
+            ->map(fn (array $row) => [
+                'nama' => $row['nama'],
+                'rata_rata' => $row['rata_rata'],
+                'di_bawah_ambang' => $row['di_bawah_ambang'],
+            ])
+            ->values()
+            ->all();
+
+        $this->siswaPerluPerhatianRapor = $analytics->siswaPerluPerhatian($rapor, $ambang, 5)
+            ->map(fn (Rapor $r) => [
+                'uuid' => $r->uuid,
+                'nama' => $r->siswa?->nama_lengkap ?? 'Siswa',
+                'kelas' => $r->kelas?->labelLengkap() ?? 'Tingkat '.$r->tingkat,
+                'jumlah_mapel_rendah' => $analytics->mapelPerluPerhatian($r, $ambang)->count(),
+                'nilai_min' => $analytics->nilaiMin($r),
+            ])
+            ->values()
+            ->all();
+    }
+
     private function buildAktivitas(): void
     {
         $items = collect();
@@ -259,6 +350,40 @@ class Dashboard extends Component
                 'action' => 'Pembaruan',
                 'action_color' => 'amber',
                 'location' => $b->programBantuan?->label ?? 'Program Bantuan',
+            ]);
+        }
+
+        $latestRapor = Rapor::with(['siswa:id,nama_lengkap', 'tahunAjaran:id,tahun_ajaran'])
+            ->latest('updated_at')->limit(2)->get();
+        foreach ($latestRapor as $r) {
+            $items->push([
+                'icon' => 'rapor',
+                'name' => $r->siswa?->nama_lengkap ?? 'Siswa',
+                'time' => $r->updated_at?->diffForHumans() ?? '-',
+                'time_raw' => $r->updated_at,
+                'role' => 'Rapor',
+                'action' => match ($r->sumber) {
+                    Rapor::SUMBER_EXCEL => 'Impor Excel',
+                    Rapor::SUMBER_PDF => 'Impor PDF',
+                    default => 'Input Manual',
+                },
+                'action_color' => 'emerald',
+                'location' => ($r->tahunAjaran?->tahun_ajaran ?? '-') . ' · ' . $r->semester,
+            ]);
+        }
+
+        $latestArsip = RaporArsip::with(['tahunAjaran:id,tahun_ajaran', 'kelas:id,label'])
+            ->latest('created_at')->limit(1)->get();
+        foreach ($latestArsip as $a) {
+            $items->push([
+                'icon' => 'rapor',
+                'name' => $a->nama_file_asli ?: 'Arsip Rapor',
+                'time' => $a->created_at?->diffForHumans() ?? '-',
+                'time_raw' => $a->created_at,
+                'role' => 'Arsip Rapor',
+                'action' => 'Unggah PDF',
+                'action_color' => 'blue',
+                'location' => ($a->tahunAjaran?->tahun_ajaran ?? '-') . ' · ' . ($a->kelas?->labelLengkap() ?? 'Umum'),
             ]);
         }
 
