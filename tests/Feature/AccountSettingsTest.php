@@ -49,6 +49,20 @@ class AccountSettingsTest extends TestCase
             ->assertSee('Belum ada izin akses');
     }
 
+    public function test_mulai_pengaturan_2fa_menghasilkan_qr_code(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user);
+
+        Livewire::test(AccountSettings::class)
+            ->call('beginTwoFactorSetup')
+            ->assertOk()
+            ->assertSet('showTwoFactorSetup', true)
+            ->assertSee('Scan QR Code')
+            ->assertSee('data:image/svg+xml', false);
+    }
+
     public function test_ubah_kata_sandi_dengan_sandi_lama_salah_menampilkan_galat_dan_toast(): void
     {
         $sandiLama = 'Lama-'.Str::random(12);
