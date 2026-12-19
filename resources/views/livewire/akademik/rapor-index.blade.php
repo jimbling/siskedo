@@ -405,7 +405,7 @@
                             @forelse($arsip as $a)
                                 <tr class="border-b border-ink-100 align-top dark:border-ink-800">
                                     <td class="py-3 pr-3"><div class="font-medium text-ink-800 dark:text-ink-100">{{ $a->nama_file_asli }}</div></td>
-                                    <td class="py-3 pr-3 text-ink-600 dark:text-ink-300"><div>{{ $a->tahun_ajaran?->tahun_ajaran ?? '-' }}</div></td>
+                                    <td class="py-3 pr-3 text-ink-600 dark:text-ink-300"><div>{{ $a->tahunAjaran?->tahun_ajaran ?? '-' }}</div></td>
                                     <td class="py-3 pr-3 text-ink-600 dark:text-ink-300"><div>{{ $a->semester }}</div></td>
                                     <td class="py-3 pr-3 text-ink-600 dark:text-ink-300"><div>{{ $a->kelas?->labelLengkap() ?? '-' }}</div></td>
                                     <td class="py-3 pr-3 text-ink-600 dark:text-ink-300"><div>{{ $a->jumlah_siswa }} siswa</div></td>
@@ -600,7 +600,7 @@
             @if($arsipTarget)
                 <div class="rounded-siskedo-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700 dark:border-rose-800/50 dark:bg-rose-900/10 dark:text-rose-300">
                     <div class="font-semibold">{{ $arsipTarget->nama_file_asli }}</div>
-                    <div class="mt-0.5">{{ $arsipTarget->tahun_ajaran?->tahun_ajaran ?? '-' }} · {{ $arsipTarget->semester }} · {{ $arsipTarget->kelas?->labelLengkap() ?? 'Umum' }} · {{ $arsipTarget->jumlah_siswa }} siswa · {{ $arsipTarget->ukuranLabel() }}</div>
+                    <div class="mt-0.5">{{ $arsipTarget->tahunAjaran?->tahun_ajaran ?? '-' }} · {{ $arsipTarget->semester }} · {{ $arsipTarget->kelas?->labelLengkap() ?? 'Umum' }} · {{ $arsipTarget->jumlah_siswa }} siswa · {{ $arsipTarget->ukuranLabel() }}</div>
                 </div>
             @endif
             <div class="flex justify-end gap-2">

@@ -108,6 +108,7 @@ class RaporArsipTest extends TestCase
             ->call('setTab', 'arsip-pdf')
             ->assertOk()
             ->assertSee('Rapor Kelas1.pdf')
+            ->assertSee($arsip->tahunAjaran->tahun_ajaran)
             ->assertSee($arsip->ukuranLabel());
 
         Livewire::actingAs($user)
