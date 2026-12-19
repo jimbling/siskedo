@@ -108,3 +108,16 @@
 - Uji manual UI di browser lokal (tema terang/gelap, responsif HP) dengan data dummy.
 - Impor ulang PDF rapor Kelas 2 (yang sebelumnya sempat terkena bug parser) setelah parser diperbaiki.
 - Opsional Fase 2 lanjutan: ekspor PDF/Excel rekap & rapor, grafik lebih lanjut (radar mapel/kehadiran, heatmap kelas), penugasan permission ke role selain Super Admin.
+
+## Dashboard — Penataan Ulang Layout & Keseimbangan Kartu
+### Selesai
+- Grid utama diubah dari 12 kolom (8/4) menjadi 10 kolom: kiri 60% (`xl:col-span-6`), kanan 40% (`xl:col-span-4`) supaya kolom kanan tidak kosong.
+- Kartu statistik Data Peserta Didik 8 → 6: "Total Siswa" + "Siswa Aktif" digabung jadi satu kartu (sub: "dari X total siswa"); "Penerima KIP" + "Layak PIP" digabung jadi kartu "Siswa Bantuan" (hitung distinct via `orWhere`, sub: "KIP X • PIP Y"). Semua grid statistik sekarang `lg:grid-cols-3` dengan `gap-5` agar kartu lebih lega.
+- Komponen `x-dashboard.stat-card` mendapat props opsional `sub` untuk catatan kecil di bawah angka.
+- Kolom kanan kini dua kartu: **Log Aktivitas Live** (scroll `max-h-[52vh]`) + **Riwayat Backup** (4 backup terakhir: badge status, nama file, retensi dari `settings`, tombol "Kelola" ke `settings.backup` bila punya izin `backup.manage`); keduanya dalam wrapper `xl:sticky`.
+- Test `DashboardTest` ditambah kasus kartu gabungan + riwayat backup (4 test, 29 assertion lulus; suite lengkap 66 passed, 2 skip lama).
+### Keputusan
+- Penggabungan kartu tanpa menghapus properti lama (`totalSiswa`, `siswaKip`, `siswaLayakPip` tetap ada) agar test & komponen lain tidak berubah; hanya presentasi view yang disatukan.
+- Riwayat backup memakai properti `riwayatBackup` baru dari `BackupLog` (4 teratas), bukan hanya status terakhir, agar kartu kanan terasa informatif.
+### Sisa / Rencana Berikutnya
+- Uji visual di browser (tema terang/gelap, mobile/tablet) setelah `git pull` di homelab — tidak ada migrasi untuk perubahan ini.
