@@ -116,6 +116,7 @@
 - Komponen `x-dashboard.stat-card` mendapat props opsional `sub` untuk catatan kecil di bawah angka.
 - Kolom kanan kini dua kartu: **Log Aktivitas Live** (scroll `max-h-[52vh]`) + **Riwayat Backup** (4 backup terakhir: badge status, nama file, retensi dari `settings`, tombol "Kelola" ke `settings.backup` bila punya izin `backup.manage`); keduanya dalam wrapper `xl:sticky`.
 - Test `DashboardTest` ditambah kasus kartu gabungan + riwayat backup (4 test, 29 assertion lulus; suite lengkap 66 passed, 2 skip lama).
+- Kartu **Analitik Nilai Rapor** (dua grafik ditumpuk vertikal, tinggi `h-36`/`h-44`) dan **Rata-rata Nilai per Kelas** dipindah ke kolom kanan di bawah Riwayat Backup agar kolom kanan terisi sampai bawah; wrapper `sticky` dilepas karena kolom kanan kini lebih tinggi dari viewport. Script grafik tetap di section kiri (`$el` mencakup seluruh root komponen).
 ### Keputusan
 - Penggabungan kartu tanpa menghapus properti lama (`totalSiswa`, `siswaKip`, `siswaLayakPip` tetap ada) agar test & komponen lain tidak berubah; hanya presentasi view yang disatukan.
 - Riwayat backup memakai properti `riwayatBackup` baru dari `BackupLog` (4 teratas), bukan hanya status terakhir, agar kartu kanan terasa informatif.

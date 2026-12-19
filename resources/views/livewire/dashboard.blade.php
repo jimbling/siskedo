@@ -73,85 +73,6 @@
                             <x-dashboard.stat-card label="Arsip PDF" :value="$raporArsipTotal" unit="Berkas" icon="doc" color="orange" />
                         </div>
 
-                        {{-- Analitik: grafik tren & distribusi + mapel terendah --}}
-                        <div class="rounded-3xl border border-ink-200/80 bg-white p-5 shadow-sm dark:border-ink-800 dark:bg-ink-900">
-                            <div>
-                                <h3 class="text-lg font-bold text-ink-900 dark:text-white">Analitik Nilai Rapor</h3>
-                                <p class="mt-1 text-sm text-ink-500 dark:text-ink-400">Tren rata-rata per semester dan distribusi rapor {{ $raporTaLabel !== '-' ? 'T.A. '.$raporTaLabel : 'tahun ajaran aktif' }}.</p>
-                            </div>
-
-                            <div class="mt-4 grid gap-4 lg:grid-cols-2">
-                                <div class="rounded-2xl border border-ink-100 p-4 dark:border-ink-800">
-                                    <h4 class="text-xs font-bold uppercase tracking-[0.14em] text-ink-500 dark:text-ink-400">Tren Rata-rata per Semester</h4>
-                                    <div class="relative mt-3 h-40">
-                                        <canvas id="dashboardRaporTren"></canvas>
-                                    </div>
-                                </div>
-                                <div class="rounded-2xl border border-ink-100 p-4 dark:border-ink-800">
-                                    <h4 class="text-xs font-bold uppercase tracking-[0.14em] text-ink-500 dark:text-ink-400">Distribusi Nilai Rapor</h4>
-                                    <div class="relative mt-3 h-40">
-                                        <canvas id="dashboardRaporDistribusi"></canvas>
-                                    </div>
-                                </div>
-                            </div>
-
-                            @if ($mapelTerendahNama)
-                                <div class="mt-4 flex items-center gap-3 rounded-2xl bg-brand-50 px-4 py-3 dark:bg-brand-900/20">
-                                    <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-500 text-white">
-                                        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75ZM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625ZM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125Z"/></svg>
-                                    </span>
-                                    <div class="min-w-0">
-                                        <p class="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-500 dark:text-ink-400">Mapel Perlu Perhatian Terendah</p>
-                                        <p class="truncate text-sm font-semibold text-ink-900 dark:text-white">
-                                            {{ $mapelTerendahNama }} — rata-rata {{ number_format($mapelTerendahRata ?? 0, 1, ',', '.') }}
-                                        </p>
-                                    </div>
-                                </div>
-                            @endif
-
-                            {{-- Data JSON yang di-morph Livewire tiap render --}}
-                            <script id="dashboard-rapor-chart-data" type="application/json">{!! json_encode([
-                                'tren' => [
-                                    'labels' => array_column($trenRapor, 'label'),
-                                    'values' => array_map(fn ($v) => (float) $v, array_column($trenRapor, 'rata_rata')),
-                                ],
-                                'distribusi' => [
-                                    'labels' => array_column($distribusiRapor, 'label'),
-                                    'values' => array_map(fn ($v) => (int) $v, array_column($distribusiRapor, 'jumlah')),
-                                ],
-                            ]) !!}</script>
-                        </div>
-
-                        {{-- Rata-rata per kelas --}}
-                        @if ($ringkasanKelasRapor)
-                            <div class="rounded-3xl border border-ink-200/80 bg-white p-5 shadow-sm dark:border-ink-800 dark:bg-ink-900">
-                                <div class="flex flex-wrap items-center justify-between gap-3">
-                                    <div>
-                                        <h3 class="text-lg font-bold text-ink-900 dark:text-white">Rata-rata Nilai per Kelas</h3>
-                                        <p class="mt-1 text-sm text-ink-500 dark:text-ink-400">Jumlah rapor, rata-rata nilai, dan siswa yang perlu perhatian per kelas.</p>
-                                    </div>
-                                </div>
-
-                                <div class="mt-4 max-h-56 space-y-2 overflow-y-auto pr-1">
-                                    @foreach ($ringkasanKelasRapor as $k)
-                                        <div class="flex items-center gap-3 rounded-2xl border border-ink-100 px-4 py-2.5 dark:border-ink-800">
-                                            <div class="min-w-0 flex-1">
-                                                <p class="truncate text-sm font-semibold text-ink-900 dark:text-white">{{ $k['label'] }}</p>
-                                                <p class="text-xs text-ink-500 dark:text-ink-400">{{ $k['jumlah'] }} rapor</p>
-                                            </div>
-                                            <div class="text-right">
-                                                <p class="text-sm font-bold text-ink-900 dark:text-white">{{ $k['rata_rata'] !== null ? number_format($k['rata_rata'], 1, ',', '.') : '-' }}</p>
-                                                <p class="text-[10px] uppercase tracking-wider text-ink-400">Rata-rata</p>
-                                            </div>
-                                            @if ($k['perlu_perhatian'] > 0)
-                                                <span class="shrink-0 rounded-full bg-amber-100 px-2.5 py-1 text-[10px] font-bold text-amber-700 dark:bg-amber-900/30 dark:text-amber-300">{{ $k['perlu_perhatian'] }} perlu perhatian</span>
-                                            @endif
-                                        </div>
-                                    @endforeach
-                                </div>
-                            </div>
-                        @endif
-
                         {{-- Siswa & mapel perlu perhatian --}}
                         <div class="grid gap-4 lg:grid-cols-2">
                             <div class="rounded-3xl border border-ink-200/80 bg-white p-5 shadow-sm dark:border-ink-800 dark:bg-ink-900">
@@ -335,7 +256,7 @@
 
         {{-- ===================== KOLOM KANAN (40%): LOG AKTIVITAS + RIWAYAT BACKUP ===================== --}}
         <div class="space-y-6 xl:col-span-4">
-            <div class="space-y-6 xl:sticky xl:top-6">
+            <div class="space-y-6">
                 {{-- Log Aktivitas Live --}}
                 <div class="rounded-3xl border border-ink-200/80 bg-white shadow-sm dark:border-ink-800 dark:bg-ink-900">
                     <div class="flex items-center justify-between gap-3 border-b border-ink-100 px-5 py-4 dark:border-ink-800">
@@ -421,6 +342,89 @@
                         @endforelse
                     </div>
                 </div>
+
+                @can('rapor.view')
+                    @if ($raporTotal > 0)
+                        {{-- Analitik Nilai Rapor --}}
+                        <div class="rounded-3xl border border-ink-200/80 bg-white p-5 shadow-sm dark:border-ink-800 dark:bg-ink-900">
+                            <div>
+                                <h3 class="text-lg font-bold text-ink-900 dark:text-white">Analitik Nilai Rapor</h3>
+                                <p class="mt-1 text-sm text-ink-500 dark:text-ink-400">Tren rata-rata per semester dan distribusi rapor {{ $raporTaLabel !== '-' ? 'T.A. '.$raporTaLabel : 'tahun ajaran aktif' }}.</p>
+                            </div>
+
+                            <div class="mt-4 grid gap-4">
+                                <div class="rounded-2xl border border-ink-100 p-4 dark:border-ink-800">
+                                    <h4 class="text-xs font-bold uppercase tracking-[0.14em] text-ink-500 dark:text-ink-400">Tren Rata-rata per Semester</h4>
+                                    <div class="relative mt-3 h-36">
+                                        <canvas id="dashboardRaporTren"></canvas>
+                                    </div>
+                                </div>
+                                <div class="rounded-2xl border border-ink-100 p-4 dark:border-ink-800">
+                                    <h4 class="text-xs font-bold uppercase tracking-[0.14em] text-ink-500 dark:text-ink-400">Distribusi Nilai Rapor</h4>
+                                    <div class="relative mt-3 h-44">
+                                        <canvas id="dashboardRaporDistribusi"></canvas>
+                                    </div>
+                                </div>
+                            </div>
+
+                            @if ($mapelTerendahNama)
+                                <div class="mt-4 flex items-center gap-3 rounded-2xl bg-brand-50 px-4 py-3 dark:bg-brand-900/20">
+                                    <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-500 text-white">
+                                        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75ZM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625ZM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125Z"/></svg>
+                                    </span>
+                                    <div class="min-w-0">
+                                        <p class="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-500 dark:text-ink-400">Mapel Perlu Perhatian Terendah</p>
+                                        <p class="truncate text-sm font-semibold text-ink-900 dark:text-white">
+                                            {{ $mapelTerendahNama }} — rata-rata {{ number_format($mapelTerendahRata ?? 0, 1, ',', '.') }}
+                                        </p>
+                                    </div>
+                                </div>
+                            @endif
+
+                            {{-- Data JSON yang di-morph Livewire tiap render --}}
+                            <script id="dashboard-rapor-chart-data" type="application/json">{!! json_encode([
+                                'tren' => [
+                                    'labels' => array_column($trenRapor, 'label'),
+                                    'values' => array_map(fn ($v) => (float) $v, array_column($trenRapor, 'rata_rata')),
+                                ],
+                                'distribusi' => [
+                                    'labels' => array_column($distribusiRapor, 'label'),
+                                    'values' => array_map(fn ($v) => (int) $v, array_column($distribusiRapor, 'jumlah')),
+                                ],
+                            ]) !!}</script>
+                        </div>
+
+                        {{-- Rata-rata per kelas --}}
+                        @if ($ringkasanKelasRapor)
+                            <div class="rounded-3xl border border-ink-200/80 bg-white p-5 shadow-sm dark:border-ink-800 dark:bg-ink-900">
+                                <div class="flex flex-wrap items-center justify-between gap-3">
+                                    <div>
+                                        <h3 class="text-lg font-bold text-ink-900 dark:text-white">Rata-rata Nilai per Kelas</h3>
+                                        <p class="mt-1 text-sm text-ink-500 dark:text-ink-400">Jumlah rapor, rata-rata nilai, dan siswa yang perlu perhatian per kelas.</p>
+                                    </div>
+                                </div>
+
+                                <div class="mt-4 max-h-56 space-y-2 overflow-y-auto pr-1">
+                                    @foreach ($ringkasanKelasRapor as $k)
+                                        <div class="flex items-center gap-3 rounded-2xl border border-ink-100 px-4 py-2.5 dark:border-ink-800">
+                                            <div class="min-w-0 flex-1">
+                                                <p class="truncate text-sm font-semibold text-ink-900 dark:text-white">{{ $k['label'] }}</p>
+                                                <p class="text-xs text-ink-500 dark:text-ink-400">{{ $k['jumlah'] }} rapor</p>
+                                            </div>
+                                            <div class="text-right">
+                                                <p class="text-sm font-bold text-ink-900 dark:text-white">{{ $k['rata_rata'] !== null ? number_format($k['rata_rata'], 1, ',', '.') : '-' }}</p>
+                                                <p class="text-[10px] uppercase tracking-wider text-ink-400">Rata-rata</p>
+                                            </div>
+                                            @if ($k['perlu_perhatian'] > 0)
+                                                <span class="shrink-0 rounded-full bg-amber-100 px-2.5 py-1 text-[10px] font-bold text-amber-700 dark:bg-amber-900/30 dark:text-amber-300">{{ $k['perlu_perhatian'] }} perlu perhatian</span>
+                                            @endif
+                                        </div>
+                                    @endforeach
+                                </div>
+                            </div>
+                        @endif
+                    @endif
+                @endcan
             </div>
         </div>
     </div>
