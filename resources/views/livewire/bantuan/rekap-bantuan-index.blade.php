@@ -138,11 +138,11 @@
                 {{-- Donut Chart Bantuan --}}
                 <div class="rounded-siskedo-xl border border-ink-100 bg-white p-6 shadow-sm dark:border-ink-800 dark:bg-ink-900">
                     <h3 class="text-sm font-bold text-ink-900 dark:text-white">Proporsi Bantuan: Tahun {{ $tahun ?: 'Semua' }}</h3>
-                    <div class="mt-4 relative flex h-52 items-center justify-center">
+                    <div class="mt-4 relative flex h-52 items-center justify-center" wire:ignore>
                         <canvas id="bantuanChart"></canvas>
                     </div>
                     {{-- Legend HTML: pill chips dinamis, wrap otomatis, tidak terpotong --}}
-                    <ul id="donut-legend" class="mt-4 flex flex-wrap gap-2"></ul>
+                    <ul id="donut-legend" class="mt-4 flex flex-wrap gap-2" wire:ignore></ul>
                     {{-- Data JSON yang di-morph Livewire tiap render --}}
                     <script id="donut-data" type="application/json">{!! json_encode($programChart) !!}</script>
                 </div>
@@ -162,6 +162,10 @@
                         // Hapus chart lama sebelum membuat ulang
                         const existing = Chart.getChart(canvas);
                         if (existing) existing.destroy();
+                        canvas.removeAttribute('width');
+                        canvas.removeAttribute('height');
+                        canvas.style.removeProperty('width');
+                        canvas.style.removeProperty('height');
 
                         if (!data.length || total === 0) {
                             legendEl.innerHTML = '<li class="text-xs text-ink-400">Belum ada data untuk tahun ini.</li>';
@@ -221,8 +225,18 @@
                     renderDonutChart();
                     window.addEventListener('load', () => renderDonutChart(), { once: true });
 
-                    // Render ulang setiap kali filter tahun berubah
-                    $wire.$watch('tahun', () => setTimeout(renderDonutChart, 120));
+                    // Render ulang setelah Livewire selesai morph DOM (dijadwalkan sekali per frame)
+                    let rafId = null;
+                    const jadwalkanRender = () => {
+                        if (rafId) cancelAnimationFrame(rafId);
+                        rafId = requestAnimationFrame(() => {
+                            rafId = null;
+                            if ($el.isConnected) renderDonutChart();
+                        });
+                    };
+
+                    $wire.$watch('tahun', jadwalkanRender);
+                    $wire.$hook('morph.updated', jadwalkanRender);
                 </script>
                 @endscript
             </div>

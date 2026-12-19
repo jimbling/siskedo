@@ -133,7 +133,7 @@
                         <p class="text-xs text-ink-500 dark:text-ink-400">Jumlah alumni berdasarkan tahun lulus.</p>
                     </div>
                 </div>
-                <div class="relative mt-4 h-60">
+                <div class="relative mt-4 h-60" wire:ignore>
                     <canvas id="nonaktifLulusanChart"></canvas>
                 </div>
             </div>
@@ -142,10 +142,10 @@
                     <h3 class="text-base font-bold text-ink-900 dark:text-white">Sebaran Alasan Mutasi Keluar</h3>
                     <p class="text-xs text-ink-500 dark:text-ink-400">Tahun {{ $tahun ?: 'semua' }}</p>
                 </div>
-                <div class="relative mt-4 flex h-48 items-center justify-center">
+                <div class="relative mt-4 flex h-48 items-center justify-center" wire:ignore>
                     <canvas id="nonaktifAlasanChart"></canvas>
                 </div>
-                <ul id="nonaktif-alasan-legend" class="mt-4 flex flex-wrap gap-2"></ul>
+                <ul id="nonaktif-alasan-legend" class="mt-4 flex flex-wrap gap-2" wire:ignore></ul>
             </div>
         </div>
 
@@ -164,6 +164,10 @@
                 if (barCanvas) {
                     var existingBar = Chart.getChart(barCanvas);
                     if (existingBar) existingBar.destroy();
+                    barCanvas.removeAttribute('width');
+                    barCanvas.removeAttribute('height');
+                    barCanvas.style.removeProperty('width');
+                    barCanvas.style.removeProperty('height');
 
                     if (!lulusan.labels.length) {
                         var barWrap = barCanvas.parentElement;
@@ -210,6 +214,10 @@
                 if (alasanCanvas && legendEl) {
                     var existingDonut = Chart.getChart(alasanCanvas);
                     if (existingDonut) existingDonut.destroy();
+                    alasanCanvas.removeAttribute('width');
+                    alasanCanvas.removeAttribute('height');
+                    alasanCanvas.style.removeProperty('width');
+                    alasanCanvas.style.removeProperty('height');
 
                     var filtered = [];
                     for (var i = 0; i < (alasan.labels || []).length; i++) {
@@ -279,8 +287,18 @@
             renderNonAktifCharts();
             window.addEventListener('load', () => renderNonAktifCharts(), { once: true });
 
-            // Render ulang setiap kali filter tahun berubah
-            $wire.$watch('tahun', () => setTimeout(renderNonAktifCharts, 120));
+            // Render ulang setelah Livewire selesai morph DOM (dijadwalkan sekali per frame)
+            let rafIdNonAktif = null;
+            const jadwalkanNonAktif = () => {
+                if (rafIdNonAktif) cancelAnimationFrame(rafIdNonAktif);
+                rafIdNonAktif = requestAnimationFrame(() => {
+                    rafIdNonAktif = null;
+                    if ($el.isConnected) renderNonAktifCharts();
+                });
+            };
+
+            $wire.$watch('tahun', jadwalkanNonAktif);
+            $wire.$hook('morph.updated', jadwalkanNonAktif);
         </script>
         @endscript
 
