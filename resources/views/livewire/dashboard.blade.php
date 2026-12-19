@@ -11,7 +11,7 @@
 
     <div class="grid grid-cols-1 gap-6 xl:grid-cols-10">
         {{-- ===================== KOLOM KIRI (60%) ===================== --}}
-        <div class="space-y-6 xl:col-span-6">
+        <div class="min-w-0 space-y-6 xl:col-span-6">
             {{-- 2. Quote Card --}}
             <x-dashboard.quote-card
                 :quote="$quote"
@@ -255,7 +255,7 @@
         </div>
 
         {{-- ===================== KOLOM KANAN (40%): LOG AKTIVITAS + RIWAYAT BACKUP ===================== --}}
-        <div class="space-y-6 xl:col-span-4">
+        <div class="min-w-0 space-y-6 xl:col-span-4">
             <div class="space-y-6">
                 {{-- Log Aktivitas Live --}}
                 <div class="rounded-3xl border border-ink-200/80 bg-white shadow-sm dark:border-ink-800 dark:bg-ink-900">
@@ -352,17 +352,17 @@
                                 <p class="mt-1 text-sm text-ink-500 dark:text-ink-400">Tren rata-rata per semester dan distribusi rapor {{ $raporTaLabel !== '-' ? 'T.A. '.$raporTaLabel : 'tahun ajaran aktif' }}.</p>
                             </div>
 
-                            <div class="mt-4 grid gap-4">
-                                <div class="rounded-2xl border border-ink-100 p-4 dark:border-ink-800">
+                            <div class="mt-4 grid grid-cols-1 gap-4">
+                                <div class="min-w-0 overflow-hidden rounded-2xl border border-ink-100 p-4 dark:border-ink-800">
                                     <h4 class="text-xs font-bold uppercase tracking-[0.14em] text-ink-500 dark:text-ink-400">Tren Rata-rata per Semester</h4>
-                                    <div class="relative mt-3 h-36">
-                                        <canvas id="dashboardRaporTren"></canvas>
+                                    <div class="relative mt-3 h-36 w-full min-w-0">
+                                        <canvas id="dashboardRaporTren" class="block max-w-full"></canvas>
                                     </div>
                                 </div>
-                                <div class="rounded-2xl border border-ink-100 p-4 dark:border-ink-800">
+                                <div class="min-w-0 overflow-hidden rounded-2xl border border-ink-100 p-4 dark:border-ink-800">
                                     <h4 class="text-xs font-bold uppercase tracking-[0.14em] text-ink-500 dark:text-ink-400">Distribusi Nilai Rapor</h4>
-                                    <div class="relative mt-3 h-44">
-                                        <canvas id="dashboardRaporDistribusi"></canvas>
+                                    <div class="relative mt-3 h-44 w-full min-w-0">
+                                        <canvas id="dashboardRaporDistribusi" class="block max-w-full"></canvas>
                                     </div>
                                 </div>
                             </div>
