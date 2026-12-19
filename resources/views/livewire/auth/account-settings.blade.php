@@ -86,33 +86,40 @@
                         <div>
                             <label for="name" class="mb-1 block text-sm font-medium text-ink-700 dark:text-ink-200">Nama Lengkap</label>
                             <input id="name" type="text" wire:model="name" required
-                                class="w-full rounded-siskedo-md border border-ink-200 bg-white px-3 py-2.5 text-sm text-ink-800 focus:border-brand-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 dark:border-ink-700 dark:bg-ink-900 dark:text-ink-100" />
+                                class="w-full rounded-siskedo-md border border-ink-200 bg-white px-3 py-2.5 text-sm text-ink-800 focus:border-brand-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 dark:border-ink-700 dark:bg-ink-900 dark:text-ink-100 @error('name') border-rose-400 dark:border-rose-500 @enderror" />
+                            @error('name') <p class="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">{{ $message }}</p> @enderror
                         </div>
                         <div>
                             <label for="email" class="mb-1 block text-sm font-medium text-ink-700 dark:text-ink-200">Alamat Email</label>
                             <input id="email" type="email" wire:model="email" required
-                                class="w-full rounded-siskedo-md border border-ink-200 bg-white px-3 py-2.5 text-sm text-ink-800 focus:border-brand-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 dark:border-ink-700 dark:bg-ink-900 dark:text-ink-100" />
+                                class="w-full rounded-siskedo-md border border-ink-200 bg-white px-3 py-2.5 text-sm text-ink-800 focus:border-brand-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 dark:border-ink-700 dark:bg-ink-900 dark:text-ink-100 @error('email') border-rose-400 dark:border-rose-500 @enderror" />
+                            @error('email') <p class="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">{{ $message }}</p> @enderror
                         </div>
                         <div>
                             <label for="nomor_telepon" class="mb-1 block text-sm font-medium text-ink-700 dark:text-ink-200">Nomor Telepon</label>
                             <input id="nomor_telepon" type="tel" wire:model="nomor_telepon" placeholder="08xx xxxx xxxx"
-                                class="w-full rounded-siskedo-md border border-ink-200 bg-white px-3 py-2.5 text-sm text-ink-800 focus:border-brand-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 dark:border-ink-700 dark:bg-ink-900 dark:text-ink-100" />
+                                class="w-full rounded-siskedo-md border border-ink-200 bg-white px-3 py-2.5 text-sm text-ink-800 focus:border-brand-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 dark:border-ink-700 dark:bg-ink-900 dark:text-ink-100 @error('nomor_telepon') border-rose-400 dark:border-rose-500 @enderror" />
+                            @error('nomor_telepon') <p class="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">{{ $message }}</p> @enderror
                         </div>
                         <div>
                             <label for="jabatan" class="mb-1 block text-sm font-medium text-ink-700 dark:text-ink-200">Jabatan</label>
                             <input id="jabatan" type="text" wire:model="jabatan" placeholder="Contoh: Guru Matematika"
-                                class="w-full rounded-siskedo-md border border-ink-200 bg-white px-3 py-2.5 text-sm text-ink-800 focus:border-brand-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 dark:border-ink-700 dark:bg-ink-900 dark:text-ink-100" />
+                                class="w-full rounded-siskedo-md border border-ink-200 bg-white px-3 py-2.5 text-sm text-ink-800 focus:border-brand-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 dark:border-ink-700 dark:bg-ink-900 dark:text-ink-100 @error('jabatan') border-rose-400 dark:border-rose-500 @enderror" />
+                            @error('jabatan') <p class="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">{{ $message }}</p> @enderror
                         </div>
                         <div class="sm:col-span-2">
                             <label for="alamat" class="mb-1 block text-sm font-medium text-ink-700 dark:text-ink-200">Alamat</label>
                             <textarea id="alamat" wire:model="alamat" rows="3" maxlength="500"
-                                class="w-full rounded-siskedo-md border border-ink-200 bg-white px-3 py-2.5 text-sm text-ink-800 focus:border-brand-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 dark:border-ink-700 dark:bg-ink-900 dark:text-ink-100"></textarea>
+                                class="w-full rounded-siskedo-md border border-ink-200 bg-white px-3 py-2.5 text-sm text-ink-800 focus:border-brand-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 dark:border-ink-700 dark:bg-ink-900 dark:text-ink-100 @error('alamat') border-rose-400 dark:border-rose-500 @enderror"></textarea>
+                            @error('alamat') <p class="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">{{ $message }}</p> @enderror
                         </div>
 
                         <div class="sm:col-span-2">
-                            <button type="submit"
-                                class="w-full rounded-siskedo-md bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-ink-900 sm:w-auto">
-                                Simpan Perubahan
+                            <button type="submit" wire:loading.attr="disabled" wire:target="saveProfile"
+                                class="inline-flex w-full items-center justify-center gap-2 rounded-siskedo-md bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 dark:focus-visible:ring-offset-ink-900 sm:w-auto">
+                                <svg wire:loading wire:target="saveProfile" class="h-4 w-4 animate-spin" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" aria-hidden="true"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path></svg>
+                                <span wire:loading.remove wire:target="saveProfile">Simpan Perubahan</span>
+                                <span wire:loading wire:target="saveProfile">Menyimpan...</span>
                             </button>
                         </div>
                     </form>
@@ -130,24 +137,35 @@
                             <div>
                                 <label for="currentPassword" class="mb-1 block text-sm font-medium text-ink-700 dark:text-ink-200">Kata Sandi Saat Ini</label>
                                 <input id="currentPassword" type="password" wire:model="currentPassword" required
-                                    class="w-full rounded-siskedo-md border border-ink-200 bg-white px-3 py-2.5 text-sm text-ink-800 placeholder:text-ink-400 focus:border-brand-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 dark:border-ink-700 dark:bg-ink-900 dark:text-ink-100"
+                                    class="w-full rounded-siskedo-md border border-ink-200 bg-white px-3 py-2.5 text-sm text-ink-800 placeholder:text-ink-400 focus:border-brand-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 dark:border-ink-700 dark:bg-ink-900 dark:text-ink-100 @error('currentPassword') border-rose-400 dark:border-rose-500 @enderror"
                                     placeholder="Masukkan kata sandi lama" autocomplete="current-password" />
+                                @error('currentPassword')
+                                    <p class="mt-1 flex items-start gap-1 text-xs font-medium text-rose-600 dark:text-rose-400">{{ $message }}</p>
+                                @enderror
                             </div>
                             <div>
                                 <label for="newPassword" class="mb-1 block text-sm font-medium text-ink-700 dark:text-ink-200">Kata Sandi Baru</label>
                                 <input id="newPassword" type="password" wire:model="newPassword" required
-                                    class="w-full rounded-siskedo-md border border-ink-200 bg-white px-3 py-2.5 text-sm text-ink-800 placeholder:text-ink-400 focus:border-brand-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 dark:border-ink-700 dark:bg-ink-900 dark:text-ink-100"
+                                    class="w-full rounded-siskedo-md border border-ink-200 bg-white px-3 py-2.5 text-sm text-ink-800 placeholder:text-ink-400 focus:border-brand-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 dark:border-ink-700 dark:bg-ink-900 dark:text-ink-100 @error('newPassword') border-rose-400 dark:border-rose-500 @enderror"
                                     placeholder="Minimal 8 karakter" autocomplete="new-password" />
+                                @error('newPassword')
+                                    <p class="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">{{ $message }}</p>
+                                @enderror
                             </div>
                             <div>
                                 <label for="confirmPassword" class="mb-1 block text-sm font-medium text-ink-700 dark:text-ink-200">Konfirmasi Kata Sandi</label>
                                 <input id="confirmPassword" type="password" wire:model="confirmPassword" required
-                                    class="w-full rounded-siskedo-md border border-ink-200 bg-white px-3 py-2.5 text-sm text-ink-800 placeholder:text-ink-400 focus:border-brand-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 dark:border-ink-700 dark:bg-ink-900 dark:text-ink-100"
+                                    class="w-full rounded-siskedo-md border border-ink-200 bg-white px-3 py-2.5 text-sm text-ink-800 placeholder:text-ink-400 focus:border-brand-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 dark:border-ink-700 dark:bg-ink-900 dark:text-ink-100 @error('confirmPassword') border-rose-400 dark:border-rose-500 @enderror"
                                     placeholder="Ulangi kata sandi baru" autocomplete="new-password" />
+                                @error('confirmPassword')
+                                    <p class="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">{{ $message }}</p>
+                                @enderror
                             </div>
-                            <button type="submit"
-                                class="w-full rounded-siskedo-md bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-ink-900 sm:w-auto">
-                                Ubah Kata Sandi
+                            <button type="submit" wire:loading.attr="disabled" wire:target="updatePassword"
+                                class="inline-flex w-full items-center justify-center gap-2 rounded-siskedo-md bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 dark:focus-visible:ring-offset-ink-900 sm:w-auto">
+                                <svg wire:loading wire:target="updatePassword" class="h-4 w-4 animate-spin" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" aria-hidden="true"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path></svg>
+                                <span wire:loading.remove wire:target="updatePassword">Ubah Kata Sandi</span>
+                                <span wire:loading wire:target="updatePassword">Menyimpan...</span>
                             </button>
                         </form>
                     </x-ui.card>
@@ -175,17 +193,23 @@
                                 <div>
                                     <label for="avatar" class="mb-1 block text-sm font-medium text-ink-700 dark:text-ink-200">Pilih Berkas</label>
                                     <input id="avatar" type="file" wire:model="avatar" accept="image/jpeg,image/png,image/webp"
-                                        class="block w-full min-w-0 rounded-siskedo-md border border-ink-200 bg-white px-3 py-2.5 text-sm text-ink-800 file:mr-3 file:rounded-siskedo-sm file:border-0 file:bg-brand-600 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-white hover:file:bg-brand-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 dark:border-ink-700 dark:bg-ink-900 dark:text-ink-100" />
+                                        class="block w-full min-w-0 rounded-siskedo-md border border-ink-200 bg-white px-3 py-2.5 text-sm text-ink-800 file:mr-3 file:rounded-siskedo-sm file:border-0 file:bg-brand-600 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-white hover:file:bg-brand-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 dark:border-ink-700 dark:bg-ink-900 dark:text-ink-100 @error('avatar') border-rose-400 dark:border-rose-500 @enderror" />
+                                    @error('avatar')
+                                        <p class="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">{{ $message }}</p>
+                                    @enderror
                                 </div>
                                 <div class="flex flex-wrap gap-2">
-                                    <button type="submit"
-                                        class="rounded-siskedo-md bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-ink-900">
-                                        Upload Foto
+                                    <button type="submit" wire:loading.attr="disabled" wire:target="updateAvatar,avatar"
+                                        class="inline-flex items-center justify-center gap-2 rounded-siskedo-md bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 dark:focus-visible:ring-offset-ink-900">
+                                        <svg wire:loading wire:target="updateAvatar,avatar" class="h-4 w-4 animate-spin" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" aria-hidden="true"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path></svg>
+                                        <span wire:loading.remove wire:target="updateAvatar,avatar">Upload Foto</span>
+                                        <span wire:loading wire:target="updateAvatar,avatar">Mengunggah...</span>
                                     </button>
                                     @if ($user->avatar_path)
-                                        <button type="button" wire:click="removeAvatar"
-                                            class="rounded-siskedo-md border border-ink-200 bg-white px-4 py-2.5 text-sm font-semibold text-ink-700 transition-colors hover:bg-ink-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 dark:border-ink-700 dark:bg-ink-900 dark:text-ink-300 dark:hover:bg-ink-800">
-                                            Hapus
+                                        <button type="button" wire:click="removeAvatar" wire:loading.attr="disabled" wire:target="removeAvatar"
+                                            class="rounded-siskedo-md border border-ink-200 bg-white px-4 py-2.5 text-sm font-semibold text-ink-700 transition-colors hover:bg-ink-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 disabled:cursor-not-allowed disabled:opacity-60 dark:border-ink-700 dark:bg-ink-900 dark:text-ink-300 dark:hover:bg-ink-800">
+                                            <span wire:loading.remove wire:target="removeAvatar">Hapus</span>
+                                            <span wire:loading wire:target="removeAvatar">Menghapus...</span>
                                         </button>
                                     @endif
                                 </div>
@@ -428,22 +452,6 @@
                     </p>
                 </x-ui.card>
             </section>
-
-            @if ($errors->any())
-                <div class="rounded-siskedo-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700 dark:border-rose-900 dark:bg-rose-950/20">
-                    <ul class="list-inside list-disc">
-                        @foreach ($errors->all() as $error)
-                            <li>{{ $error }}</li>
-                        @endforeach
-                    </ul>
-                </div>
-            @endif
-
-            @if (session('status'))
-                <div class="rounded-siskedo-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/20">
-                    {{ session('status') }}
-                </div>
-            @endif
         </div>
     </div>
 

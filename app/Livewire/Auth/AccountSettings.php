@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 use PragmaRX\Google2FAQRCode\Google2FAQRCode;
@@ -123,13 +124,20 @@ class AccountSettings extends Component
 
     public function saveProfile(): void
     {
-        $validated = $this->validate();
+        try {
+            $validated = $this->validate();
+        } catch (ValidationException $e) {
+            $this->toastGalatValidasi($e, 'Profil gagal disimpan');
+
+            return;
+        }
 
         $this->user->update($validated);
 
         AuditLogger::record('account.profile_updated', $this->user, [], $validated);
 
         Flux::toast(
+            heading: 'Profil tersimpan',
             text: 'Profil berhasil diperbarui.',
             variant: 'success',
         );
@@ -137,26 +145,50 @@ class AccountSettings extends Component
 
     public function updateAvatar(): void
     {
-        $this->validate([
-            'avatar' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
-        ]);
+        try {
+            $this->validate([
+                'avatar' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            ], [
+                'avatar.required' => 'Pilih berkas foto terlebih dahulu.',
+                'avatar.image' => 'Berkas harus berupa gambar.',
+                'avatar.mimes' => 'Format foto harus JPG, JPEG, PNG, atau WEBP.',
+                'avatar.max' => 'Ukuran foto maksimal 2 MB.',
+            ]);
+        } catch (ValidationException $e) {
+            $this->toastGalatValidasi($e, 'Foto profil gagal diunggah');
 
-        $oldPath = $this->user->avatar_path;
-        $path = $this->avatar->store('avatars', 'local');
-
-        $this->user->update(['avatar_path' => $path]);
-
-        // Hapus file lama setelah update sukses
-        if ($oldPath && Storage::disk('local')->exists($oldPath)) {
-            Storage::disk('local')->delete($oldPath);
+            return;
         }
 
-        $this->avatar = null;
-        $this->user->refresh();
+        try {
+            $oldPath = $this->user->avatar_path;
+            $path = $this->avatar->store('avatars', 'local');
 
-        AuditLogger::record('account.avatar_updated', $this->user, ['old_path' => $oldPath], ['new_path' => $path]);
+            $this->user->update(['avatar_path' => $path]);
+
+            // Hapus file lama setelah update sukses
+            if ($oldPath && Storage::disk('local')->exists($oldPath)) {
+                Storage::disk('local')->delete($oldPath);
+            }
+
+            $this->avatar = null;
+            $this->user->refresh();
+
+            AuditLogger::record('account.avatar_updated', $this->user, ['old_path' => $oldPath], ['new_path' => $path]);
+        } catch (\Throwable $e) {
+            report($e);
+
+            Flux::toast(
+                heading: 'Foto profil gagal diunggah',
+                text: 'Terjadi kesalahan saat menyimpan foto. Silakan coba lagi.',
+                variant: 'danger',
+            );
+
+            return;
+        }
 
         Flux::toast(
+            heading: 'Foto profil diperbarui',
             text: 'Foto profil berhasil diperbarui.',
             variant: 'success',
         );
@@ -187,27 +219,68 @@ class AccountSettings extends Component
 
     public function updatePassword(): void
     {
-        $this->validate([
-            'currentPassword' => ['required', 'current_password'],
-            'newPassword' => ['required', 'string', 'min:8', 'different:currentPassword'],
-            'confirmPassword' => ['required', 'same:newPassword'],
-        ], [
-            'currentPassword.current_password' => 'Kata sandi saat ini salah.',
-            'newPassword.different' => 'Kata sandi baru harus berbeda dari kata sandi saat ini.',
-            'confirmPassword.same' => 'Konfirmasi kata sandi tidak cocok.',
-        ]);
+        try {
+            $this->validate([
+                'currentPassword' => ['required', 'current_password'],
+                'newPassword' => ['required', 'string', 'min:8', 'different:currentPassword'],
+                'confirmPassword' => ['required', 'same:newPassword'],
+            ], [
+                'currentPassword.required' => 'Kata sandi saat ini wajib diisi.',
+                'currentPassword.current_password' => 'Kata sandi saat ini salah.',
+                'newPassword.required' => 'Kata sandi baru wajib diisi.',
+                'newPassword.min' => 'Kata sandi baru minimal 8 karakter.',
+                'newPassword.different' => 'Kata sandi baru harus berbeda dari kata sandi saat ini.',
+                'confirmPassword.required' => 'Konfirmasi kata sandi wajib diisi.',
+                'confirmPassword.same' => 'Konfirmasi kata sandi tidak cocok.',
+            ]);
+        } catch (ValidationException $e) {
+            $this->toastGalatValidasi($e, 'Kata sandi tidak diubah', 'Periksa kembali isian kata sandi Anda.');
 
-        $this->user->update([
-            'password' => Hash::make($this->newPassword),
-        ]);
+            return;
+        }
+
+        try {
+            $this->user->update([
+                'password' => Hash::make($this->newPassword),
+            ]);
+
+            AuditLogger::record('account.password_changed', $this->user);
+        } catch (\Throwable $e) {
+            report($e);
+
+            Flux::toast(
+                heading: 'Kata sandi tidak diubah',
+                text: 'Terjadi kesalahan saat menyimpan kata sandi. Silakan coba lagi beberapa saat.',
+                variant: 'danger',
+            );
+
+            return;
+        }
 
         $this->reset('currentPassword', 'newPassword', 'confirmPassword');
 
-        AuditLogger::record('account.password_changed', $this->user);
+        Flux::toast(
+            heading: 'Kata sandi diperbarui',
+            text: 'Kata sandi berhasil diubah. Gunakan kata sandi baru pada login berikutnya.',
+            variant: 'success',
+        );
+    }
+
+    /**
+     * Tampilkan galat validasi pertama sebagai toast Flux agar langsung terlihat pengguna.
+     */
+    private function toastGalatValidasi(ValidationException $e, string $judul, string $fallback = 'Periksa kembali isian formulir Anda.'): void
+    {
+        // Karena exception ditangkap sendiri, error bag harus diisi manual agar galat inline tetap tampil.
+        $this->setErrorBag($e->validator->errors());
+
+        $pesan = collect($e->errors())->flatten()->first();
 
         Flux::toast(
-            text: 'Kata sandi berhasil diubah.',
-            variant: 'success',
+            heading: $judul,
+            text: is_string($pesan) && $pesan !== '' ? $pesan : $fallback,
+            variant: 'danger',
+            position: 'top-end',
         );
     }
 
@@ -239,15 +312,22 @@ class AccountSettings extends Component
 
     public function confirmTwoFactor(): void
     {
-        $this->validate([
-            'twoFactorConfirmCode' => ['required', 'digits:6'],
-        ], [
-            'twoFactorConfirmCode.required' => 'Kode autentikasi wajib diisi.',
-            'twoFactorConfirmCode.digits' => 'Kode autentikasi harus 6 digit angka.',
-        ]);
+        try {
+            $this->validate([
+                'twoFactorConfirmCode' => ['required', 'digits:6'],
+            ], [
+                'twoFactorConfirmCode.required' => 'Kode autentikasi wajib diisi.',
+                'twoFactorConfirmCode.digits' => 'Kode autentikasi harus 6 digit angka.',
+            ]);
+        } catch (ValidationException $e) {
+            $this->toastGalatValidasi($e, 'Aktivasi 2FA gagal');
+
+            return;
+        }
 
         if (! $this->twoFactorSecret) {
             $this->addError('twoFactorConfirmCode', 'Sesi pengaturan 2FA tidak valid. Silakan mulai ulang.');
+            Flux::toast(heading: 'Aktivasi 2FA gagal', text: 'Sesi pengaturan 2FA tidak valid. Silakan mulai ulang.', variant: 'danger', position: 'top-end');
 
             return;
         }
@@ -257,6 +337,7 @@ class AccountSettings extends Component
 
         if (! $valid) {
             $this->addError('twoFactorConfirmCode', 'Kode tidak valid. Pastikan waktu di HP Anda sudah sesuai, lalu coba lagi.');
+            Flux::toast(heading: 'Kode autentikasi salah', text: 'Kode tidak valid. Pastikan waktu di HP Anda sudah sesuai, lalu coba lagi.', variant: 'danger', position: 'top-end');
 
             return;
         }
@@ -294,12 +375,18 @@ class AccountSettings extends Component
 
     public function disableTwoFactor(): void
     {
-        $this->validate([
-            'passwordForDisable2fa' => ['required', 'current_password'],
-        ], [
-            'passwordForDisable2fa.required' => 'Masukkan kata sandi Anda untuk menonaktifkan 2FA.',
-            'passwordForDisable2fa.current_password' => 'Kata sandi salah.',
-        ]);
+        try {
+            $this->validate([
+                'passwordForDisable2fa' => ['required', 'current_password'],
+            ], [
+                'passwordForDisable2fa.required' => 'Masukkan kata sandi Anda untuk menonaktifkan 2FA.',
+                'passwordForDisable2fa.current_password' => 'Kata sandi salah.',
+            ]);
+        } catch (ValidationException $e) {
+            $this->toastGalatValidasi($e, 'Gagal menonaktifkan 2FA');
+
+            return;
+        }
 
         $this->user->forceFill([
             'two_factor_secret' => null,

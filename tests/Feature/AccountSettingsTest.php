@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use App\Livewire\Auth\AccountSettings;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Livewire\Livewire;
 use Spatie\Permission\Models\Permission;
 use Tests\TestCase;
@@ -45,5 +47,44 @@ class AccountSettingsTest extends TestCase
         Livewire::test(AccountSettings::class)
             ->assertOk()
             ->assertSee('Belum ada izin akses');
+    }
+
+    public function test_ubah_kata_sandi_dengan_sandi_lama_salah_menampilkan_galat_dan_toast(): void
+    {
+        $sandiLama = 'Lama-'.Str::random(12);
+        $sandiBaru = 'Baru-'.Str::random(12);
+        $user = User::factory()->create(['password' => Hash::make($sandiLama)]);
+
+        $this->actingAs($user);
+
+        Livewire::test(AccountSettings::class)
+            ->set('currentPassword', 'sandi-yang-salah')
+            ->set('newPassword', $sandiBaru)
+            ->set('confirmPassword', $sandiBaru)
+            ->call('updatePassword')
+            ->assertHasErrors(['currentPassword'])
+            ->assertSee('Kata sandi saat ini salah.')
+            ->assertDispatched('toast-show');
+
+        $this->assertTrue(Hash::check($sandiLama, $user->fresh()->password));
+    }
+
+    public function test_ubah_kata_sandi_berhasil_menampilkan_toast(): void
+    {
+        $sandiLama = 'Lama-'.Str::random(12);
+        $sandiBaru = 'Baru-'.Str::random(12);
+        $user = User::factory()->create(['password' => Hash::make($sandiLama)]);
+
+        $this->actingAs($user);
+
+        Livewire::test(AccountSettings::class)
+            ->set('currentPassword', $sandiLama)
+            ->set('newPassword', $sandiBaru)
+            ->set('confirmPassword', $sandiBaru)
+            ->call('updatePassword')
+            ->assertHasNoErrors()
+            ->assertDispatched('toast-show');
+
+        $this->assertTrue(Hash::check($sandiBaru, $user->fresh()->password));
     }
 }
