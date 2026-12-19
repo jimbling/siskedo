@@ -193,7 +193,7 @@ class CoreModule implements Module
                     ],
                     [
                         'key' => 'akademik.rapor',
-                        'label' => 'Analisa Hasil Belajar',
+                        'label' => 'Rapor PD',
                         'icon' => 'chart-bar',
                         'route' => 'akademik.rapor',
                         'permission' => 'rapor.view',
