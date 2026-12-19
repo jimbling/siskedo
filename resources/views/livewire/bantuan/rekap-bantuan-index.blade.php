@@ -147,21 +147,20 @@
                     <script id="donut-data" type="application/json">{!! json_encode($programChart) !!}</script>
                 </div>
 
-                <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-
+                @script
                 <script>
-                    function renderDonutChart() {
-                        var dataEl = document.getElementById('donut-data');
-                        var canvas = document.getElementById('bantuanChart');
-                        var legendEl = document.getElementById('donut-legend');
-                        if (!dataEl || !canvas || !legendEl) return;
+                    const renderDonutChart = () => {
+                        const dataEl = $el.querySelector('#donut-data');
+                        const canvas = $el.querySelector('#bantuanChart');
+                        const legendEl = $el.querySelector('#donut-legend');
+                        if (!dataEl || !canvas || !legendEl || typeof Chart === 'undefined') return;
 
-                        var data = JSON.parse(dataEl.textContent || '[]');
-                        var COLORS = ['#10b981', '#f59e0b', '#0ea5e9', '#f43f5e', '#6366f1', '#14b8a6', '#f97316', '#8b5cf6', '#ec4899', '#06b6d4', '#84cc16', '#64748b'];
-                        var total = data.reduce(function(s, i) { return s + (parseInt(i.value, 10) || 0); }, 0);
+                        const data = JSON.parse(dataEl.textContent || '[]');
+                        const COLORS = ['#10b981', '#f59e0b', '#0ea5e9', '#f43f5e', '#6366f1', '#14b8a6', '#f97316', '#8b5cf6', '#ec4899', '#06b6d4', '#84cc16', '#64748b'];
+                        const total = data.reduce((s, i) => s + (parseInt(i.value, 10) || 0), 0);
 
-                        // Destroy existing chart if any
-                        var existing = Chart.getChart(canvas);
+                        // Hapus chart lama sebelum membuat ulang
+                        const existing = Chart.getChart(canvas);
                         if (existing) existing.destroy();
 
                         if (!data.length || total === 0) {
@@ -172,10 +171,10 @@
                         new Chart(canvas, {
                             type: 'doughnut',
                             data: {
-                                labels: data.map(function(i) { return i.label; }),
+                                labels: data.map((i) => i.label),
                                 datasets: [{
-                                    data: data.map(function(i) { return parseInt(i.value, 10) || 0; }),
-                                    backgroundColor: data.map(function(_, idx) { return COLORS[idx % COLORS.length]; }),
+                                    data: data.map((i) => parseInt(i.value, 10) || 0),
+                                    backgroundColor: data.map((_, idx) => COLORS[idx % COLORS.length]),
                                     borderWidth: 2,
                                     borderColor: '#ffffff',
                                     hoverOffset: 8
@@ -189,9 +188,9 @@
                                     legend: { display: false },
                                     tooltip: {
                                         callbacks: {
-                                            label: function(ctx) {
-                                                var v = ctx.parsed;
-                                                var pct = total > 0 ? Math.round((v / total) * 100) : 0;
+                                            label: (ctx) => {
+                                                const v = ctx.parsed;
+                                                const pct = total > 0 ? Math.round((v / total) * 100) : 0;
                                                 return ctx.label + ': ' + v + ' siswa (' + pct + '%)';
                                             }
                                         }
@@ -200,15 +199,15 @@
                             }
                         });
 
-                        // Build legend HTML: pill chips dinamis, tiap item menyesuaikan isi (tidak terpotong)
+                        // Legend HTML: pill chips dinamis, wrap otomatis, tidak terpotong
                         legendEl.innerHTML = '';
-                        data.forEach(function(item, idx) {
-                            var v = parseInt(item.value, 10) || 0;
-                            var pct = total > 0 ? Math.round((v / total) * 100) : 0;
-                            var color = COLORS[idx % COLORS.length];
-                            var label = String(item.label).replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                        data.forEach((item, idx) => {
+                            const v = parseInt(item.value, 10) || 0;
+                            const pct = total > 0 ? Math.round((v / total) * 100) : 0;
+                            const color = COLORS[idx % COLORS.length];
+                            const label = String(item.label).replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-                            var li = document.createElement('li');
+                            const li = document.createElement('li');
                             li.className = 'inline-flex items-center gap-1.5 rounded-full bg-ink-50 px-2.5 py-1.5 text-xs font-medium text-ink-600 dark:bg-ink-800 dark:text-ink-300';
                             li.innerHTML =
                                 '<span class="h-2 w-2 shrink-0 rounded-full" style="background:' + color + '"></span>' +
@@ -216,21 +215,16 @@
                                 '<span class="font-bold text-ink-900 dark:text-white ml-1">' + v + ' (' + pct + '%)</span>';
                             legendEl.appendChild(li);
                         });
-                    }
+                    };
 
-                    // Render saat pertama kali load
-                    document.addEventListener('DOMContentLoaded', renderDonutChart);
+                    // Render saat komponen siap (termasuk setelah navigasi wire:navigate)
+                    renderDonutChart();
+                    window.addEventListener('load', () => renderDonutChart(), { once: true });
 
-                    // Render ulang setiap kali Livewire selesai memperbarui DOM (pindah tahun, dll)
-                    document.addEventListener('livewire:initialized', function() {
-                        renderDonutChart();
-                        Livewire.hook('morph.updated', ({ el, component }) => {
-                            if (document.getElementById('bantuanChart')) {
-                                renderDonutChart();
-                            }
-                        });
-                    });
+                    // Render ulang setiap kali filter tahun berubah
+                    $wire.$watch('tahun', () => setTimeout(renderDonutChart, 120));
                 </script>
+                @endscript
             </div>
         </div>
     </div>

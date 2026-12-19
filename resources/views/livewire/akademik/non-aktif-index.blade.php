@@ -150,17 +150,17 @@
         </div>
 
         <script id="nonaktif-chart-data" type="application/json">{!! json_encode(['lulusan' => $lulusanChart, 'alasan' => $sebaranChart]) !!}</script>
-        <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+        @script
         <script>
-            function renderNonAktifCharts() {
-                var dataEl = document.getElementById('nonaktif-chart-data');
+            const renderNonAktifCharts = () => {
+                const dataEl = $el.querySelector('#nonaktif-chart-data');
                 if (!dataEl || typeof Chart === 'undefined') return;
 
                 var payload = JSON.parse(dataEl.textContent || '{}');
                 var lulusan = payload.lulusan || { labels: [], values: [] };
                 var alasan = payload.alasan || { labels: [], values: [] };
 
-                var barCanvas = document.getElementById('nonaktifLulusanChart');
+                const barCanvas = $el.querySelector('#nonaktifLulusanChart');
                 if (barCanvas) {
                     var existingBar = Chart.getChart(barCanvas);
                     if (existingBar) existingBar.destroy();
@@ -205,8 +205,8 @@
                     }
                 }
 
-                var alasanCanvas = document.getElementById('nonaktifAlasanChart');
-                var legendEl = document.getElementById('nonaktif-alasan-legend');
+                var alasanCanvas = $el.querySelector('#nonaktifAlasanChart');
+                var legendEl = $el.querySelector('#nonaktif-alasan-legend');
                 if (alasanCanvas && legendEl) {
                     var existingDonut = Chart.getChart(alasanCanvas);
                     if (existingDonut) existingDonut.destroy();
@@ -275,16 +275,14 @@
                 }
             }
 
-            document.addEventListener('DOMContentLoaded', renderNonAktifCharts);
-            document.addEventListener('livewire:initialized', function () {
-                renderNonAktifCharts();
-                Livewire.hook('morph.updated', function () {
-                    if (document.getElementById('nonaktif-chart-data')) {
-                        renderNonAktifCharts();
-                    }
-                });
-            });
+            // Render saat komponen siap (termasuk setelah navigasi wire:navigate)
+            renderNonAktifCharts();
+            window.addEventListener('load', () => renderNonAktifCharts(), { once: true });
+
+            // Render ulang setiap kali filter tahun berubah
+            $wire.$watch('tahun', () => setTimeout(renderNonAktifCharts, 120));
         </script>
+        @endscript
 
         <x-ui.card>
             <div class="mb-4 flex items-center justify-between">

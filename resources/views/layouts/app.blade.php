@@ -12,6 +12,7 @@
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @fluxAppearance
+    <script src="{{ asset('vendor/chartjs/chart.umd.min.js') }}" defer></script>
 
     @if (!empty($faviconUrl))
     <link rel="icon" href="{{ $faviconUrl }}" type="image/x-icon">
