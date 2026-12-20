@@ -22,6 +22,7 @@ class Rapor extends Model
     public const SUMBER_MANUAL = 'manual';
     public const SUMBER_EXCEL = 'excel';
     public const SUMBER_PDF = 'pdf';
+    public const SUMBER_API = 'api';
 
     protected $table = 'rapor';
 
@@ -102,6 +103,7 @@ class Rapor extends Model
         return match ($this->sumber) {
             self::SUMBER_EXCEL => 'Impor Excel (Leger)',
             self::SUMBER_PDF => 'Impor PDF Rapor',
+            self::SUMBER_API => 'Tarik e-Rapor',
             default => 'Input Manual',
         };
     }

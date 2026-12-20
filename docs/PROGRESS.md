@@ -137,3 +137,37 @@
 ### Sisa / Rencana Berikutnya
 - Jalankan `php artisan migrate` di server setelah `git pull` (hanya menambah 2 mapel default; tidak mengubah data rapor).
 - Uji manual unggah PDF Kelas 3 di browser dan periksa hasil pratinjau sebelum disimpan.
+
+## Integrasi Bridge e-Rapor (Tarik Rapor via API Lokal) — Fase 1
+### Selesai
+- Konfigurasi `services.erapor_bridge` + `.env` (`ERAPOR_BRIDGE_URL`, `ERAPOR_BRIDGE_CLIENT_ID`, `ERAPOR_BRIDGE_CLIENT_SECRET`, `ERAPOR_BRIDGE_TIMEOUT`) untuk Bridge e-Rapor lokal `http://127.0.0.1:8536` (HMAC-SHA256, read-only).
+- `ErapBridgeClient` (Laravel HTTP + signature HMAC, pagination otomatis siswa/rapor) dan `ErapRaporSyncService` (pratinjau, pencocokan NISN + nama, pemetaan mapel via `MataPelajaranResolver`, pemetaan nilai/kekuatan/perlu peningkatan, kehadiran, catatan wali, ekskul, kokurikuler, simpan per kelas).
+- Sumber rapor baru `api` (`Rapor::SUMBER_API`, label "Tarik e-Rapor"); `RaporImportService` kini menerima `sumber=api` dan kolom `kekuatan`/`perlu_peningkatan` pada `rapor_nilai`.
+- Command `php artisan erapor:cek` dan `php artisan erapor:tarik {semester_id} [--dry-run] [--force] [--tahun-ajaran=] [--semester=]`.
+- Tab **Tarik e-Rapor** di halaman `/akademik/rapor` (Livewire): pilih semester e-Rapor, tahun ajaran & semester SISKEDO, Cek & Pratinjau, centang konfirmasi nama beda / lewati baris, lalu modal konfirmasi simpan + audit `rapor.erapor.sync`.
+- Test `tests/Feature/ErapBridgeTest.php` (5 test, 53 assertion) + `RaporTest` (13 test) seluruhnya lulus (18 passed, 155 assertion).
+### Keputusan
+- Bridge tetap sistem terpisah di `C:\erapor-bridge`; SISKEDO tidak pernah konek langsung ke PostgreSQL e-Rapor.
+- Sinkronisasi bersifat manual lewat pratinjau (tidak ada penjadwalan otomatis); rapor yang sudah ada pada siswa+tahun ajaran+semester sama akan ditimpa setelah konfirmasi dan dicatat di audit log.
+- Kelas tujuan diambil dari tingkat kelas e-Rapor yang dipetakan ke tabel `kelas` SISKEDO; nama beda wajib dicentang manual; NISN tidak ditemukan/mapel tak dikenal dilewati dengan peringatan.
+### Sisa
+- Uji manual tarik e-Rapor lewat UI di browser lokal terhadap data nyata (dry-run menunjukkan 67 siswa siap, 16 akan menimpa rapor lama).
+- Pembentukan/pemetaan ulang mapel tak dikenal (bila ada) melalui Pengaturan Analisa Hasil Belajar.
+## Integrasi Bridge e-Rapor — Fase 2 (Koneksi e-Rapor + Push Antrean Pratinjau)
+### Selesai
+- **Koneksi e-Rapor** (`ErapIntegrationSettings`): kredensial pull & push disimpan di tabel `settings` (`erapor.*`) dengan secret terenkripsi `Crypt` (APP_KEY); fallback ke `config/services.php` / `.env` bila DB belum diisi. Prioritas DB > `.env`; audit `rapor.erapor.konfigurasi` hanya mencatat nama field.
+- **Tab "Koneksi e-Rapor"** di `/akademik/rapor` (izin `rapor.manage`): kartu Tarik (URL, Client ID/Secret, timeout, opsional Cloudflare Access + tombol Uji Koneksi) dan kartu Unggah (toggle aktif, Client ID, tombol Buat Secret Acak yang tampil sekali + salin, endpoint ingest, status push terakhir).
+- **`ErapBridgeClient`** membaca konfigurasi dari resolver (bukan langsung `.env`), mendukung override untuk uji koneksi dan header Cloudflare Access opsional.
+- **Endpoint `POST /api/erapor/ingest`** (`routes/api.php`, stateless): middleware `VerifyErapPushSignature` (HMAC-SHA256 `X-Client-Id`, `X-Timestamp`, `X-Nonce`, `X-Signature`, toleransi ±300 detik, anti-replay nonce via cache) + throttle 60/menit. Mode `ping`, `preview` (validasi tanpa simpan), `queue` (antrean `pending`, idempoten untuk kiriman identik yang masih pending).
+- **Antrean push** (`erapor_inbox`): `ErapInbox` + `ErapInboxService`; `ErapRaporSyncService::pratinjauItems()` dipakai bersama pull & push. UI tab **Tarik e-Rapor** kini punya bagian **Antrean dari Laptop** (Tinjau → pratinjau + pilih tahun ajaran/semester tujuan → Simpan/Tolak; riwayat terakhir). Simpan memakai `sumber=api` + audit `rapor.erapor.sync` dan `rapor.erapor.inbox`.
+- **Bridge CLI push**: `C:\erapor-bridge\src\Push\Pusher.php`, `bin\push.php`, `bin\push-rapor.bat` (`--ping`, `--dry-run`, `20261`), konfigurasi `BRIDGE_PUSH_*` di `.env`/`.env.example`, dokumentasi README (termasuk matriks topologi lokal/homelab/VPS).
+- **Tes**: `tests/Feature/ErapPushInboxTest.php` (5 test, 116 assertion) lulus; total bersama `ErapBridgeTest` + `RaporTest` = 23 passed.
+- **Uji end-to-end lokal** (bridge `127.0.0.1:8536` → SISKEDO `127.0.0.1:8095`): `push-rapor.bat --ping` OK; `push 20261 --dry-run` → 67 siswa, 67 siap, 67 akan ditimpa; `push 20261` → inbox pending `35507c69-fce2-4af0-a843-77c084c5e823`; kirim ulang terdeteksi duplikat (tidak digandakan). Data sengaja dibiarkan di antrean untuk ditinjau lewat UI. Pull lokal (`erapor:cek`, `erapor:tarik 20261 --dry-run`) tetap berjalan.
+### Keputusan
+- Dua pasang kredensial terpisah: pull (SISKEDO → bridge) dan push (bridge → SISKEDO); secret disimpan terenkripsi (bukan hash) karena verifikasi HMAC butuh nilai asli di server.
+- Push selalu masuk antrean pratinjau dulu; tidak ada penyimpanan otomatis dari endpoint.
+- Homelab belum diuji (listrik mati): langkah nanti = tarik kode + `php artisan migrate` di homelab, buat secret di tab Koneksi e-Rapor, salin `BRIDGE_PUSH_URL=http://100.127.44.119:8095` + Client ID/Secret ke `.env` bridge laptop, lalu `push-rapor.bat --ping` dan `push-rapor.bat 20261`.
+### Sisa
+- Uji manual di browser lokal: buka `/akademik/rapor` → tab **Koneksi e-Rapor** (Uji Koneksi, salin secret push) dan tab **Tarik e-Rapor** → **Antrean dari Laptop** → Tinjau → Simpan/Tolak.
+- Uji end-to-end ke homelab setelah listrik menyala (via Tailscale `100.127.44.119:8095`).
+- Opsional: autostart bridge di laptop dan penjadwalan push.

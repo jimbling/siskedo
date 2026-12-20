@@ -295,7 +295,7 @@ class RaporImportService
             throw new RuntimeException('Kelas tidak ditemukan.');
         }
 
-        $sumber = in_array($sumber, [Rapor::SUMBER_EXCEL, Rapor::SUMBER_PDF], true) ? $sumber : Rapor::SUMBER_PDF;
+        $sumber = in_array($sumber, [Rapor::SUMBER_EXCEL, Rapor::SUMBER_PDF, Rapor::SUMBER_API], true) ? $sumber : Rapor::SUMBER_PDF;
         $baru = 0;
         $ditimpa = 0;
         $dilewati = 0;
@@ -335,11 +335,18 @@ class RaporImportService
                     if ($mapelId <= 0 || ! is_numeric($angka) || (float) $angka < 0 || (float) $angka > 100) {
                         continue;
                     }
-                    $nilaiRows[$mapelId] = [
+                    $nilaiBaru = [
                         'mata_pelajaran_id' => $mapelId,
                         'nilai' => round((float) $angka, 2),
                         'capaian_kompetensi' => $this->bersihkanTeksAtauNull($item['capaian_kompetensi'] ?? null),
                     ];
+                    if (array_key_exists('kekuatan', $item)) {
+                        $nilaiBaru['kekuatan'] = $this->bersihkanTeksAtauNull($item['kekuatan']);
+                    }
+                    if (array_key_exists('perlu_peningkatan', $item)) {
+                        $nilaiBaru['perlu_peningkatan'] = $this->bersihkanTeksAtauNull($item['perlu_peningkatan']);
+                    }
+                    $nilaiRows[$mapelId] = $nilaiBaru;
                 }
                 if ($nilaiRows === []) {
                     $dilewati++;

@@ -21,6 +21,10 @@
         <button type="button" wire:click="setTab('analitik')" class="rounded-siskedo-md px-4 py-2 text-sm font-medium {{ $tab === 'analitik' ? 'bg-brand-600 text-white' : 'border border-ink-200 bg-white text-ink-700 hover:bg-ink-50 dark:border-ink-700 dark:bg-ink-900 dark:text-ink-200' }}">Analitik &amp; Grafik</button>
         @can('rapor.import')
             <button type="button" wire:click="setTab('impor')" class="rounded-siskedo-md px-4 py-2 text-sm font-medium {{ $tab === 'impor' ? 'bg-brand-600 text-white' : 'border border-ink-200 bg-white text-ink-700 hover:bg-ink-50 dark:border-ink-700 dark:bg-ink-900 dark:text-ink-200' }}">Impor Leger / PDF</button>
+            <button type="button" wire:click="bukaErap" class="rounded-siskedo-md px-4 py-2 text-sm font-medium {{ $tab === 'erapor' ? 'bg-brand-600 text-white' : 'border border-ink-200 bg-white text-ink-700 hover:bg-ink-50 dark:border-ink-700 dark:bg-ink-900 dark:text-ink-200' }}">Tarik e-Rapor</button>
+        @endcan
+        @can('rapor.manage')
+            <button type="button" wire:click="bukaKoneksi" class="rounded-siskedo-md px-4 py-2 text-sm font-medium {{ $tab === 'koneksi' ? 'bg-brand-600 text-white' : 'border border-ink-200 bg-white text-ink-700 hover:bg-ink-50 dark:border-ink-700 dark:bg-ink-900 dark:text-ink-200' }}">Koneksi e-Rapor</button>
         @endcan
         <button type="button" wire:click="setTab('arsip-pdf')" class="rounded-siskedo-md px-4 py-2 text-sm font-medium {{ $tab === 'arsip-pdf' ? 'bg-brand-600 text-white' : 'border border-ink-200 bg-white text-ink-700 hover:bg-ink-50 dark:border-ink-700 dark:bg-ink-900 dark:text-ink-200' }}">Arsip PDF</button>
     </div>
@@ -378,6 +382,355 @@
         </x-ui.card>
     @endif
 
+    @if($tab === 'koneksi')
+        @can('rapor.manage')
+            @php
+                $labelSumber = ['db' => 'Pengaturan Aplikasi', 'env' => '.env', 'default' => 'Bawaan'];
+                $sumberPull = $koneksiPullInfo['sumber'] ?? [];
+                $sumberPush = $koneksiPushInfo['sumber'] ?? [];
+                $kelasInput = 'mt-1 w-full rounded-siskedo-md border border-ink-200 bg-white px-3 py-2 text-sm dark:border-ink-700 dark:bg-ink-900';
+                $kelasLabel = 'block text-xs font-medium text-ink-500 dark:text-ink-400';
+            @endphp
+            <div class="space-y-4">
+                {{-- Kartu tarik (pull) --}}
+                <x-ui.card>
+                    <div class="flex flex-wrap items-start justify-between gap-2">
+                        <div>
+                            <h3 class="text-base font-semibold text-ink-900 dark:text-white">Tarik dari Bridge e-Rapor (SISKEDO &rarr; Bridge)</h3>
+                            <p class="mt-1 text-sm text-ink-500 dark:text-ink-400">Dipakai untuk mode lokal (bridge di komputer yang sama) maupun pull lewat Tailscale / Cloudflare Tunnel. Secret disimpan terenkripsi dan tidak pernah ditampilkan lagi setelah disimpan.</p>
+                        </div>
+                        <span class="rounded-full bg-ink-100 px-2.5 py-1 text-xs font-medium text-ink-700 dark:bg-ink-800 dark:text-ink-200">
+                            URL: {{ $labelSumber[$sumberPull['url'] ?? 'default'] ?? '-' }} &middot; Secret: {{ $labelSumber[$sumberPull['client_secret'] ?? 'env'] ?? '-' }}
+                        </span>
+                    </div>
+
+                    <div class="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
+                        <div class="md:col-span-2">
+                            <label class="{{ $kelasLabel }}">URL Bridge</label>
+                            <input type="url" wire:model="koneksiPullUrl" placeholder="http://127.0.0.1:8536" class="{{ $kelasInput }}">
+                            <p class="mt-1 text-[11px] text-ink-400">Lokal: <code>http://127.0.0.1:8536</code>. Homelab/VPS: alamat HTTPS bridge (mis. Tailscale Serve atau Cloudflare Tunnel).</p>
+                            @error('koneksiPullUrl') <span class="mt-1 block text-xs text-rose-600">{{ $message }}</span> @enderror
+                        </div>
+                        <div>
+                            <label class="{{ $kelasLabel }}">Client ID</label>
+                            <input type="text" wire:model="koneksiPullClientId" autocomplete="off" class="{{ $kelasInput }}">
+                            @error('koneksiPullClientId') <span class="mt-1 block text-xs text-rose-600">{{ $message }}</span> @enderror
+                        </div>
+                        <div>
+                            <label class="{{ $kelasLabel }}">Client Secret</label>
+                            <input type="password" wire:model="koneksiPullSecret" autocomplete="new-password" class="{{ $kelasInput }}"
+                                placeholder="{{ ($koneksiPullInfo['client_secret_terisi'] ?? false) ? 'Sudah diisi — biarkan kosong bila tidak diubah' : 'Belum diisi' }}">
+                            @error('koneksiPullSecret') <span class="mt-1 block text-xs text-rose-600">{{ $message }}</span> @enderror
+                        </div>
+                        <div>
+                            <label class="{{ $kelasLabel }}">Timeout (detik)</label>
+                            <input type="number" min="1" max="120" wire:model="koneksiPullTimeout" class="{{ $kelasInput }}">
+                            @error('koneksiPullTimeout') <span class="mt-1 block text-xs text-rose-600">{{ $message }}</span> @enderror
+                        </div>
+                        <div class="md:col-span-2 border-t border-ink-100 pt-3 dark:border-ink-800">
+                            <div class="text-xs font-semibold text-ink-600 dark:text-ink-300">Opsional: Cloudflare Access service token</div>
+                            <p class="mt-0.5 text-[11px] text-ink-400">Isi hanya bila bridge di VPS diekspos lewat Cloudflare Tunnel yang dilindungi Access.</p>
+                        </div>
+                        <div>
+                            <label class="{{ $kelasLabel }}">Access Client ID</label>
+                            <input type="text" wire:model="koneksiPullAccessId" autocomplete="off" class="{{ $kelasInput }}" @disabled($koneksiPullHapusAccess)>
+                            @error('koneksiPullAccessId') <span class="mt-1 block text-xs text-rose-600">{{ $message }}</span> @enderror
+                        </div>
+                        <div>
+                            <label class="{{ $kelasLabel }}">Access Client Secret</label>
+                            <input type="password" wire:model="koneksiPullAccessSecret" autocomplete="new-password" class="{{ $kelasInput }}" @disabled($koneksiPullHapusAccess)
+                                placeholder="{{ ($koneksiPullInfo['access_client_secret_terisi'] ?? false) ? 'Sudah diisi — biarkan kosong bila tidak diubah' : 'Belum diisi' }}">
+                            @error('koneksiPullAccessSecret') <span class="mt-1 block text-xs text-rose-600">{{ $message }}</span> @enderror
+                        </div>
+                        <label class="inline-flex items-center gap-2 text-xs text-ink-600 dark:text-ink-300 md:col-span-2">
+                            <input type="checkbox" wire:model="koneksiPullHapusAccess" class="rounded border-ink-300 text-brand-600">
+                            <span>Hapus pengaturan Cloudflare Access (kosongkan token)</span>
+                        </label>
+                    </div>
+
+                    <div class="mt-4 flex flex-wrap items-center gap-2">
+                        <button type="button" wire:click="simpanKoneksiPull" wire:loading.attr="disabled" wire:target="simpanKoneksiPull" class="rounded-siskedo-md bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-50">Simpan Konfigurasi Tarik</button>
+                        <button type="button" wire:click="ujiKoneksi" wire:loading.attr="disabled" wire:target="ujiKoneksi" class="rounded-siskedo-md border border-ink-200 px-4 py-2 text-sm font-medium text-ink-700 hover:bg-ink-50 disabled:opacity-50 dark:border-ink-700 dark:text-ink-200 dark:hover:bg-ink-800">
+                            <span wire:loading.remove wire:target="ujiKoneksi">Uji Koneksi</span>
+                            <span wire:loading wire:target="ujiKoneksi">Menghubungi bridge...</span>
+                        </button>
+                        <span class="text-xs text-ink-400">Uji Koneksi memakai nilai yang sedang tampil di formulir (belum tentu tersimpan).</span>
+                    </div>
+
+                    @if($koneksiPullUji !== [])
+                        @if(!empty($koneksiPullUji['ok']))
+                            <div class="mt-3 rounded-siskedo-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-800 dark:border-emerald-800/50 dark:bg-emerald-900/10 dark:text-emerald-300">
+                                <div class="font-semibold">{{ $koneksiPullUji['pesan'] }}</div>
+                                <div class="mt-1 grid grid-cols-2 gap-x-4 gap-y-0.5 sm:grid-cols-3">
+                                    <div>URL: {{ $koneksiPullUji['url'] ?? '-' }}</div>
+                                    <div>Status: {{ $koneksiPullUji['status'] ?? '-' }}</div>
+                                    <div>Adapter: {{ $koneksiPullUji['adapter'] ?? '-' }}</div>
+                                    <div>Versi API: {{ $koneksiPullUji['api_version'] ?? '-' }}</div>
+                                    <div>Semester tersedia: {{ $koneksiPullUji['jumlah_semester'] ?? 0 }}</div>
+                                    <div>Latensi: {{ $koneksiPullUji['latensi_ms'] ?? '-' }} ms</div>
+                                </div>
+                            </div>
+                        @else
+                            <div class="mt-3 rounded-siskedo-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700 dark:border-rose-800/50 dark:bg-rose-900/10 dark:text-rose-300">
+                                <div class="font-semibold">Koneksi gagal</div>
+                                <div class="mt-0.5">{{ $koneksiPullUji['pesan'] ?? 'Terjadi kesalahan.' }}</div>
+                            </div>
+                        @endif
+                    @endif
+                </x-ui.card>
+
+                {{-- Kartu unggah (push) --}}
+                <x-ui.card>
+                    <div class="flex flex-wrap items-start justify-between gap-2">
+                        <div>
+                            <h3 class="text-base font-semibold text-ink-900 dark:text-white">Unggah ke SISKEDO (Bridge &rarr; SISKEDO)</h3>
+                            <p class="mt-1 text-sm text-ink-500 dark:text-ink-400">Laptop/sekolah mengirim data rapor ke endpoint ini lewat Tailscale atau HTTPS. Data masuk antrean pratinjau dulu dan baru tersimpan setelah admin meninjau.</p>
+                        </div>
+                        <span class="rounded-full px-2.5 py-1 text-xs font-medium {{ ($koneksiPushInfo['siap'] ?? false) ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-900/20 dark:text-emerald-300' : 'bg-amber-50 text-amber-700 dark:bg-amber-900/20 dark:text-amber-300' }}">
+                            {{ ($koneksiPushInfo['siap'] ?? false) ? 'Siap menerima push' : 'Belum siap menerima push' }}
+                        </span>
+                    </div>
+
+                    <div class="mt-4 rounded-siskedo-md border border-ink-200 bg-ink-50 p-3 text-xs text-ink-700 dark:border-ink-700 dark:bg-ink-900/50 dark:text-ink-200">
+                        <div class="font-semibold">Endpoint penerimaan push</div>
+                        <code class="mt-1 block break-all rounded bg-white px-2 py-1 font-mono text-[11px] text-ink-800 dark:bg-ink-950 dark:text-ink-100">{{ $pushEndpoint }}</code>
+                        <div class="mt-2 font-semibold">Isi di <code>C:\erapor-bridge\.env</code> pada laptop:</div>
+                        <pre class="mt-1 overflow-x-auto rounded bg-white p-2 font-mono text-[11px] leading-relaxed text-ink-800 dark:bg-ink-950 dark:text-ink-100">BRIDGE_PUSH_URL={{ $pushEndpoint }}
+BRIDGE_PUSH_CLIENT_ID={{ ($koneksiPushInfo['client_id'] ?? '') !== '' ? $koneksiPushInfo['client_id'] : 'siskedo-laptop' }}
+BRIDGE_PUSH_CLIENT_SECRET=&lt;secret yang dibuat di kartu ini&gt;</pre>
+                        <div class="mt-2">Uji dari laptop: <code>push-rapor.bat --ping</code> &middot; <code>push-rapor.bat 20261 --dry-run</code> &middot; <code>push-rapor.bat 20261</code></div>
+                    </div>
+
+                    <div class="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
+                        <div class="md:col-span-2">
+                            <label class="inline-flex items-center gap-2 text-sm text-ink-700 dark:text-ink-200">
+                                <input type="checkbox" wire:model="koneksiPushEnabled" class="rounded border-ink-300 text-brand-600">
+                                <span>Aktifkan penerimaan push e-Rapor</span>
+                            </label>
+                            @error('koneksiPushEnabled') <span class="mt-1 block text-xs text-rose-600">{{ $message }}</span> @enderror
+                        </div>
+                        <div>
+                            <label class="{{ $kelasLabel }}">Client ID pengirim</label>
+                            <input type="text" wire:model="koneksiPushClientId" autocomplete="off" placeholder="siskedo-laptop" class="{{ $kelasInput }}">
+                            <p class="mt-1 text-[11px] text-ink-400">Harus sama dengan <code>BRIDGE_PUSH_CLIENT_ID</code> di laptop.</p>
+                            @error('koneksiPushClientId') <span class="mt-1 block text-xs text-rose-600">{{ $message }}</span> @enderror
+                        </div>
+                        <div>
+                            <label class="{{ $kelasLabel }}">Client Secret pengirim</label>
+                            <input type="password" wire:model="koneksiPushSecret" autocomplete="new-password" class="{{ $kelasInput }}"
+                                placeholder="{{ ($koneksiPushInfo['client_secret_terisi'] ?? false) ? 'Sudah diisi — biarkan kosong bila tidak diubah' : 'Belum diisi — klik Buat Secret Acak' }}">
+                            <p class="mt-1 text-[11px] text-ink-400">Sumber: {{ $labelSumber[$sumberPush['client_secret'] ?? 'env'] ?? '-' }}. Secret tidak bisa dilihat lagi setelah halaman ditutup.</p>
+                            @error('koneksiPushSecret') <span class="mt-1 block text-xs text-rose-600">{{ $message }}</span> @enderror
+                        </div>
+                    </div>
+
+                    @if($pushSecretBaru)
+                        <div class="mt-3 rounded-siskedo-md border border-emerald-300 bg-emerald-50 p-3 text-xs text-emerald-900 dark:border-emerald-700 dark:bg-emerald-900/20 dark:text-emerald-200">
+                            <div class="font-semibold">Secret push baru (tampil sekali — salin sekarang):</div>
+                            <div class="mt-2 flex flex-wrap items-center gap-2">
+                                <code class="break-all rounded bg-white px-2 py-1 font-mono text-[11px] text-ink-900">{{ $pushSecretBaru }}</code>
+                                <button type="button" x-data="{ copied: false }" x-on:click="navigator.clipboard.writeText(@js($pushSecretBaru)); copied = true; setTimeout(() => copied = false, 1500)" class="rounded-siskedo-md border border-emerald-300 bg-white px-2.5 py-1 text-xs font-medium text-emerald-800 hover:bg-emerald-100">
+                                    <span x-text="copied ? 'Tersalin' : 'Salin Secret'">Salin Secret</span>
+                                </button>
+                            </div>
+                            <p class="mt-2">Salin Client ID &amp; Secret ini ke <code>C:\erapor-bridge\.env</code> pada laptop, lalu uji dengan <code>push-rapor.bat --ping</code>.</p>
+                        </div>
+                    @endif
+
+                    <div class="mt-4 flex flex-wrap items-center gap-2">
+                        <button type="button" wire:click="simpanKoneksiPush" wire:loading.attr="disabled" wire:target="simpanKoneksiPush" class="rounded-siskedo-md bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-50">Simpan Konfigurasi Unggah</button>
+                        <button type="button" wire:click="buatSecretPush" wire:confirm="Buat secret push baru? Secret lama yang terpasang di laptop tidak akan berlaku lagi sampai diganti." wire:loading.attr="disabled" wire:target="buatSecretPush" class="rounded-siskedo-md border border-ink-200 px-4 py-2 text-sm font-medium text-ink-700 hover:bg-ink-50 disabled:opacity-50 dark:border-ink-700 dark:text-ink-200 dark:hover:bg-ink-800">Buat Secret Acak</button>
+                    </div>
+
+                    <div class="mt-4 border-t border-ink-100 pt-3 text-xs text-ink-500 dark:border-ink-800 dark:text-ink-400">
+                        @if($inboxTerakhir)
+                            <span class="font-semibold text-ink-700 dark:text-ink-200">Terakhir menerima push:</span>
+                            {{ $inboxTerakhir->diterima_pada?->format('d/m/Y H:i') ?? '-' }} &middot;
+                            pengirim {{ $inboxTerakhir->client_id ?: '-' }} &middot;
+                            semester {{ $inboxTerakhir->semester_id }} &middot;
+                            {{ $inboxTerakhir->jumlah_siswa }} siswa &middot;
+                            status {{ $inboxTerakhir->status }}
+                        @else
+                            Belum ada data push yang diterima.
+                        @endif
+                    </div>
+                </x-ui.card>
+            </div>
+        @endcan
+    @endif
+
+    @if($tab === 'erapor')
+        @can('rapor.import')
+            <x-ui.card>
+                <div class="flex flex-wrap items-start justify-between gap-2">
+                    <div>
+                        <h3 class="text-base font-semibold text-ink-900 dark:text-white">Antrean dari Laptop (Push e-Rapor)</h3>
+                        <p class="mt-1 text-sm text-ink-500 dark:text-ink-400">Data rapor yang dikirim Bridge e-Rapor dari laptop/sekolah masuk ke antrean ini dulu. Tinjau pratinjau, pilih tahun ajaran &amp; semester tujuan, baru simpan.</p>
+                    </div>
+                    <button type="button" wire:click="$refresh" class="rounded-siskedo-md border border-ink-200 px-3 py-1.5 text-xs font-medium text-ink-600 hover:bg-ink-50 dark:border-ink-700 dark:text-ink-300 dark:hover:bg-ink-800">Muat Ulang</button>
+                </div>
+
+                @if($inboxPending->isEmpty())
+                    <p class="mt-3 text-sm text-ink-500 dark:text-ink-400">Belum ada antrean menunggu. Kirim dari laptop dengan perintah <code>push-rapor.bat 20261</code> (isi kredensial push di tab Koneksi e-Rapor).</p>
+                @else
+                    <div class="mt-3 overflow-x-auto">
+                        <table class="w-full text-left text-sm">
+                            <thead>
+                                <tr class="border-b border-ink-200 text-xs uppercase tracking-wide text-ink-500 dark:border-ink-700 dark:text-ink-400">
+                                    <th class="py-2 pr-3">Diterima</th>
+                                    <th class="py-2 pr-3">Semester e-Rapor</th>
+                                    <th class="py-2 pr-3">Pengirim</th>
+                                    <th class="py-2 pr-3">Siswa</th>
+                                    <th class="py-2 pr-3">Tujuan</th>
+                                    <th class="py-2 pr-3 text-right">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach($inboxPending as $item)
+                                    <tr wire:key="inbox-{{ $item->uuid }}" class="border-b border-ink-100 align-top dark:border-ink-800 {{ $eraporInboxAktif === $item->uuid ? 'bg-brand-50/50 dark:bg-brand-900/10' : '' }}">
+                                        <td class="py-2.5 pr-3 text-xs text-ink-600 dark:text-ink-300">{{ $item->diterima_pada?->format('d/m/Y H:i') ?? '-' }}</td>
+                                        <td class="py-2.5 pr-3">
+                                            <div class="text-sm font-medium text-ink-800 dark:text-ink-100">{{ $item->semester_id }}</div>
+                                            <div class="text-[11px] text-ink-400">{{ $item->tahun_ajaran_erapor ?? '-' }} &middot; {{ $item->semester_label_erapor ?? '-' }}</div>
+                                        </td>
+                                        <td class="py-2.5 pr-3 text-xs text-ink-600 dark:text-ink-300">{{ $item->client_id ?: '-' }}</td>
+                                        <td class="py-2.5 pr-3 text-sm text-ink-800 dark:text-ink-100">{{ $item->jumlah_siswa }}</td>
+                                        <td class="py-2.5 pr-3 text-xs text-ink-600 dark:text-ink-300">
+                                            {{ $item->tahunAjaran?->tahun_ajaran ?? '-' }} &middot; {{ $item->semester ?? '-' }}
+                                        </td>
+                                        <td class="py-2.5 pr-0 text-right">
+                                            <div class="inline-flex flex-wrap justify-end gap-1.5">
+                                                <button type="button" wire:click="tinjauInbox('{{ $item->uuid }}')" wire:loading.attr="disabled" class="rounded-siskedo-md bg-brand-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-brand-700 disabled:opacity-50">Tinjau</button>
+                                                <button type="button" wire:click="tolakInbox('{{ $item->uuid }}')" wire:confirm="Tolak antrean ini? Data tidak akan disimpan." class="rounded-siskedo-md border border-rose-200 px-2.5 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-50 dark:border-rose-800/60 dark:text-rose-300 dark:hover:bg-rose-900/20">Tolak</button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @endif
+
+                @if($inboxRiwayat->isNotEmpty())
+                    <div class="mt-4 border-t border-ink-100 pt-3 dark:border-ink-800">
+                        <div class="text-xs font-semibold text-ink-600 dark:text-ink-300">Riwayat antrean terakhir</div>
+                        <ul class="mt-1.5 space-y-1 text-[11px] text-ink-500 dark:text-ink-400">
+                            @foreach($inboxRiwayat as $r)
+                                <li>
+                                    {{ $r->diproses_pada?->format('d/m/Y H:i') ?? '-' }} &mdash; {{ $r->semester_id }} &mdash; {{ $r->jumlah_siswa }} siswa &mdash;
+                                    <span class="font-medium {{ $r->status === 'committed' ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300' }}">{{ $r->status === 'committed' ? 'Disimpan' : 'Ditolak' }}</span>
+                                    @if($r->pemroses) oleh {{ $r->pemroses->name }}@endif
+                                    @if(is_array($r->hasil)) ({{ $r->hasil['baru'] ?? 0 }} baru, {{ $r->hasil['ditimpa'] ?? 0 }} ditimpa, {{ $r->hasil['dilewati'] ?? 0 }} dilewati)@endif
+                                    @if($r->catatan && $r->status === 'rejected') &mdash; {{ $r->catatan }}@endif
+                                </li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
+            </x-ui.card>
+        @endcan
+
+        @if($eraporInboxAktif)
+            <x-ui.card>
+                <div class="flex flex-wrap items-start justify-between gap-2">
+                    <div>
+                        <h3 class="text-base font-semibold text-ink-900 dark:text-white">Tinjau Antrean dari Laptop</h3>
+                        <p class="mt-1 text-sm text-ink-500 dark:text-ink-400">
+                            Antrean semester {{ $inboxAktif?->semester_id ?? '-' }} &middot; {{ $inboxAktif?->jumlah_siswa ?? 0 }} siswa &middot;
+                            dikirim {{ $inboxAktif?->diterima_pada?->format('d/m/Y H:i') ?? '-' }} oleh {{ $inboxAktif?->client_id ?: '-' }}.
+                        </p>
+                    </div>
+                    <button type="button" wire:click="batalPratinjauErap" class="rounded-siskedo-md border border-ink-200 px-4 py-2 text-sm font-medium text-ink-600 hover:bg-ink-50 dark:border-ink-700 dark:text-ink-300">Batalkan Tinjauan</button>
+                </div>
+
+                @if($eraporError)
+                    <div class="mt-3 rounded-siskedo-md border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700 dark:border-rose-800/50 dark:bg-rose-900/10 dark:text-rose-300">{{ $eraporError }}</div>
+                @endif
+
+                <div class="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
+                    <div>
+                        <label class="block text-xs font-medium text-ink-500 dark:text-ink-400">Tahun Ajaran SISKEDO</label>
+                        <select wire:model.live="eraporTahunAjaranId" class="mt-1 w-full rounded-siskedo-md border border-ink-200 bg-white px-3 py-2 text-sm dark:border-ink-700 dark:bg-ink-900">
+                            <option value="">Pilih tahun ajaran</option>
+                            @foreach($tahunAjarans as $ta)
+                                <option value="{{ $ta->id }}">{{ $ta->tahun_ajaran }}{{ $ta->aktif ? ' (aktif)' : '' }}</option>
+                            @endforeach
+                        </select>
+                        @error('eraporTahunAjaranId') <span class="mt-1 block text-xs text-rose-600">{{ $message }}</span> @enderror
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-ink-500 dark:text-ink-400">Semester SISKEDO</label>
+                        <select wire:model.live="eraporSemester" class="mt-1 w-full rounded-siskedo-md border border-ink-200 bg-white px-3 py-2 text-sm dark:border-ink-700 dark:bg-ink-900">
+                            <option value="Ganjil">Ganjil</option>
+                            <option value="Genap">Genap</option>
+                        </select>
+                        @error('eraporSemester') <span class="mt-1 block text-xs text-rose-600">{{ $message }}</span> @enderror
+                    </div>
+                </div>
+                <p class="mt-2 text-xs text-ink-400">Pratinjau dimuat ulang otomatis saat target diubah. Data belum disimpan sampai Anda menekan tombol Simpan di bawah pratinjau.</p>
+            </x-ui.card>
+        @else
+            <x-ui.card>
+                <h3 class="text-base font-semibold text-ink-900 dark:text-white">Tarik Rapor dari e-Rapor (Bridge Lokal)</h3>
+                <p class="mt-1 text-sm text-ink-500 dark:text-ink-400">Ambil data rapor langsung dari Bridge e-Rapor di loopback (read-only, HMAC). Pilih semester e-Rapor dan tahun ajaran SISKEDO, lalu tinjau pratinjau sebelum menyimpan.</p>
+
+                @if($eraporError)
+                    <div class="mt-4 rounded-siskedo-md border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700 dark:border-rose-800/50 dark:bg-rose-900/10 dark:text-rose-300">
+                        {{ $eraporError }}
+                        @if($eraporSemesters === [])
+                            <button type="button" wire:click="bukaErap" class="ml-2 rounded-siskedo-md border border-rose-300 px-2 py-1 text-xs font-medium text-rose-700 hover:bg-rose-100 dark:border-rose-700 dark:text-rose-200">Coba Lagi</button>
+                        @endif
+                        @can('rapor.manage')
+                            <button type="button" wire:click="bukaKoneksi" class="ml-2 rounded-siskedo-md border border-rose-300 px-2 py-1 text-xs font-medium text-rose-700 hover:bg-rose-100 dark:border-rose-700 dark:text-rose-200">Buka Koneksi e-Rapor</button>
+                        @endcan
+                    </div>
+                @endif
+
+                @if($eraporSemesters !== [])
+                    <div class="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+                        <div>
+                            <label class="block text-xs font-medium text-ink-500 dark:text-ink-400">Semester e-Rapor</label>
+                            <select wire:model.live="eraporSemesterId" class="mt-1 w-full rounded-siskedo-md border border-ink-200 bg-white px-3 py-2 text-sm dark:border-ink-700 dark:bg-ink-900">
+                                @foreach($eraporSemesters as $s)
+                                    <option value="{{ $s['semester_id'] ?? '' }}">{{ $s['nama_semester'] ?? '-' }} (ID {{ $s['semester_id'] ?? '-' }})</option>
+                                @endforeach
+                            </select>
+                            @error('eraporSemesterId') <span class="mt-1 block text-xs text-rose-600">{{ $message }}</span> @enderror
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-ink-500 dark:text-ink-400">Tahun Ajaran SISKEDO</label>
+                            <select wire:model="eraporTahunAjaranId" class="mt-1 w-full rounded-siskedo-md border border-ink-200 bg-white px-3 py-2 text-sm dark:border-ink-700 dark:bg-ink-900">
+                                <option value="">Pilih tahun ajaran</option>
+                                @foreach($tahunAjarans as $ta)
+                                    <option value="{{ $ta->id }}">{{ $ta->tahun_ajaran }}{{ $ta->aktif ? ' (aktif)' : '' }}</option>
+                                @endforeach
+                            </select>
+                            @error('eraporTahunAjaranId') <span class="mt-1 block text-xs text-rose-600">{{ $message }}</span> @enderror
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-ink-500 dark:text-ink-400">Semester SISKEDO</label>
+                            <select wire:model="eraporSemester" class="mt-1 w-full rounded-siskedo-md border border-ink-200 bg-white px-3 py-2 text-sm dark:border-ink-700 dark:bg-ink-900">
+                                <option value="Ganjil">Ganjil</option>
+                                <option value="Genap">Genap</option>
+                            </select>
+                            @error('eraporSemester') <span class="mt-1 block text-xs text-rose-600">{{ $message }}</span> @enderror
+                        </div>
+                    </div>
+                    <div class="mt-4 flex flex-wrap items-center gap-2">
+                        <button type="button" wire:click="pratinjauErap" wire:loading.attr="disabled" wire:target="pratinjauErap" class="rounded-siskedo-md bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-50">
+                            <span wire:loading.remove wire:target="pratinjauErap">Cek &amp; Pratinjau</span>
+                            <span wire:loading wire:target="pratinjauErap">Menarik data e-Rapor...</span>
+                        </button>
+                        @if($eraporPratinjau !== [])
+                            <button type="button" wire:click="batalPratinjauErap" class="rounded-siskedo-md border border-ink-200 px-4 py-2 text-sm font-medium text-ink-600 hover:bg-ink-50 dark:border-ink-700 dark:text-ink-300">Batalkan Pratinjau</button>
+                        @endif
+                        <span class="text-xs text-ink-400">Data diambil lewat Bridge e-Rapor lokal (read-only). Tidak ada data yang disimpan sebelum Anda mengonfirmasi.</span>
+                    </div>
+                @endif
+            </x-ui.card>
+        @endif
+    @endif
+
     @if($tab === 'arsip-pdf')
             <x-ui.card>
                 <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -572,6 +925,148 @@
         @endif
     @endif
 
+    @if($tab === 'erapor')
+        @if($eraporPratinjau !== [])
+            <x-ui.card>
+                <div class="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                    <div>
+                        <h3 class="text-base font-semibold text-ink-900 dark:text-white">{{ $eraporInboxAktif ? 'Pratinjau Antrean e-Rapor' : 'Pratinjau Tarik e-Rapor' }} ({{ count($eraporPratinjau) }} siswa)</h3>
+                        <p class="mt-1 text-xs text-ink-500 dark:text-ink-400">
+                            @if($eraporInboxAktif)
+                                Sumber: Antrean push dari laptop ({{ $eraporMeta['client_id'] ?? '-' }}) semester {{ $eraporMeta['semester_id'] ?? '-' }}.
+                            @else
+                                Sumber: Bridge e-Rapor lokal ({{ $eraporMeta['semester_id'] ?? '-' }}).
+                            @endif
+                            Konflik nama &amp; NISN tidak ditemukan tidak disimpan otomatis — centang konfirmasi nama, lewati baris, atau batalkan.
+                        </p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="rounded-full bg-ink-100 px-2.5 py-1 text-xs font-medium text-ink-700 dark:bg-ink-800 dark:text-ink-200">{{ $jumlahSiapErap }} siap disimpan</span>
+                        @if($jumlahMenimpaErap > 0)
+                            <span class="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-700 dark:bg-amber-900/20 dark:text-amber-300">{{ $jumlahMenimpaErap }} akan ditimpa</span>
+                        @endif
+                    </div>
+                </div>
+
+                @if($eraporPeringatan !== [])
+                    <div class="mt-3 rounded-siskedo-md border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800 dark:border-amber-800/50 dark:bg-amber-900/10 dark:text-amber-300">
+                        <div class="font-semibold">Catatan dari Bridge e-Rapor:</div>
+                        <ul class="mt-1 list-disc space-y-0.5 pl-4">
+                            @foreach($eraporPeringatan as $w)
+                                <li>{{ $w }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
+
+                <div class="mt-4 overflow-x-auto">
+                    <table class="w-full text-left text-sm">
+                        <thead>
+                            <tr class="border-b border-ink-200 text-xs uppercase tracking-wide text-ink-500 dark:border-ink-700 dark:text-ink-400">
+                                <th class="py-2 pr-3">Lewati</th>
+                                <th class="py-2 pr-3">NISN / Kelas e-Rapor</th>
+                                <th class="py-2 pr-3">Nama di e-Rapor</th>
+                                <th class="py-2 pr-3">Siswa SISKEDO</th>
+                                <th class="py-2 pr-3">Status</th>
+                                <th class="py-2 pr-3">Nilai</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach($eraporPratinjau as $i => $row)
+                                @php
+                                    $statusNamaBeda = !empty($row['nama_beda']);
+                                    $adaMasalah = empty($row['ditemukan']) || $statusNamaBeda || !empty($row['duplikat']) || empty($row['nilai']) || empty($row['kelas_id']);
+                                    $lewati = !empty($row['lewati']);
+                                @endphp
+                                <tr wire:key="erapor-{{ $i }}" class="border-b border-ink-100 align-top dark:border-ink-800 {{ $lewati ? 'opacity-60' : '' }}">
+                                    <td class="py-3 pr-3">
+                                        <input type="checkbox" wire:model.live="eraporPratinjau.{{ $i }}.lewati" class="rounded border-ink-300 text-brand-600" title="Centang untuk melewati baris ini">
+                                    </td>
+                                    <td class="py-3 pr-3">
+                                        <div class="text-xs font-medium text-ink-800 dark:text-ink-100">{{ $row['nisn'] ?? '-' }}</div>
+                                        <div class="mt-1 text-[11px] text-ink-400">{{ $row['kelas'] ?? '-' }}</div>
+                                    </td>
+                                    <td class="py-3 pr-3">
+                                        <div class="text-sm font-medium text-ink-800 dark:text-ink-100">{{ ($row['nama'] ?? '') !== '' ? $row['nama'] : '(tanpa nama)' }}</div>
+                                        <div class="text-[11px] text-ink-400">NIS {{ ($row['nis'] ?? '') !== '' ? $row['nis'] : '-' }}</div>
+                                        @if($statusNamaBeda)
+                                            <label class="mt-2 inline-flex items-start gap-1.5 text-[11px] text-amber-700 dark:text-amber-300">
+                                                <input type="checkbox" wire:model.live="eraporPratinjau.{{ $i }}.terima_nama_beda" class="mt-0.5 rounded border-ink-300 text-brand-600">
+                                                <span>Nama berbeda — tetap cocokkan dengan siswa ini</span>
+                                            </label>
+                                        @endif
+                                    </td>
+                                    <td class="py-3 pr-3">
+                                        @if(!empty($row['ditemukan']))
+                                            <div class="font-medium text-ink-800 dark:text-ink-100">{{ $row['siswa_nama'] }}</div>
+                                            @if(!empty($row['siswa_uuid']))
+                                                <a href="{{ route('buku-induk.show', ['siswa' => $row['siswa_uuid']]) }}" target="_blank" class="text-[11px] text-brand-600 hover:underline">Lihat profil</a>
+                                            @endif
+                                        @else
+                                            <span class="text-xs text-rose-600 dark:text-rose-400">Tidak ditemukan</span>
+                                        @endif
+                                    </td>
+                                    <td class="py-3 pr-3">
+                                        <div class="flex flex-wrap gap-1">
+                                            @if(empty($row['ditemukan']))
+                                                <x-ui.badge color="red">NISN tidak ditemukan</x-ui.badge>
+                                            @endif
+                                            @if($statusNamaBeda)
+                                                <x-ui.badge color="amber">Nama berbeda</x-ui.badge>
+                                            @endif
+                                            @if(!empty($row['akan_menimpa']))
+                                                <x-ui.badge color="amber">Akan ditimpa</x-ui.badge>
+                                            @endif
+                                            @if(!empty($row['duplikat']))
+                                                <x-ui.badge color="red">Duplikat</x-ui.badge>
+                                            @endif
+                                            @if(empty($row['kelas_id']))
+                                                <x-ui.badge color="red">Kelas tidak ada</x-ui.badge>
+                                            @endif
+                                            @if(!empty($row['ditemukan']) && !$adaMasalah && empty($row['akan_menimpa']))
+                                                <x-ui.badge color="green">Siap</x-ui.badge>
+                                            @endif
+                                        </div>
+                                        @if(!empty($row['peringatan']))
+                                            <ul class="mt-1 max-w-xs list-disc space-y-0.5 pl-3 text-[11px] text-ink-500 dark:text-ink-400">
+                                                @foreach($row['peringatan'] as $p)
+                                                    <li>{{ $p }}</li>
+                                                @endforeach
+                                            </ul>
+                                        @endif
+                                        @if(!empty($row['mapel_tak_dikenal']))
+                                            @can('rapor.manage')
+                                                <a href="{{ route('akademik.rapor.pengaturan') }}" target="_blank" class="mt-1 inline-block text-[11px] font-medium text-brand-600 hover:underline">Atur mapel di Pengaturan Analisa Hasil Belajar</a>
+                                            @endcan
+                                        @endif
+                                    </td>
+                                    <td class="py-3 pr-3">
+                                        <div class="flex max-w-xs flex-wrap gap-1">
+                                            @foreach($row['nilai'] as $n)
+                                                <span class="inline-flex items-center rounded-full bg-ink-100 px-2 py-0.5 text-[11px] text-ink-700 dark:bg-ink-800 dark:text-ink-200">{{ $n['kode'] }}: {{ rtrim(rtrim(number_format((float) $n['nilai'], 2, ',', '.'), '0'), ',') }}</span>
+                                            @endforeach
+                                        </div>
+                                        <div class="mt-1 text-[11px] text-ink-400">
+                                            Sakit {{ $row['sakit'] ?? 0 }} · Izin {{ $row['izin'] ?? 0 }} · Alpa {{ $row['alpa'] ?? 0 }}
+                                            @if(($row['ekstrakurikuler'] ?? []) !== []) · {{ count($row['ekstrakurikuler']) }} ekskul @endif
+                                        </div>
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-ink-100 pt-4 dark:border-ink-800">
+                    <p class="text-xs text-ink-500 dark:text-ink-400">Data disimpan setelah konfirmasi. Rapor yang sudah ada pada siswa + tahun ajaran + semester yang sama akan ditimpa dan tercatat di log audit.</p>
+                    <button type="button" wire:click="bukaKonfirmasiSimpanErap" class="rounded-siskedo-md bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-50" @disabled($jumlahSiapErap === 0)>
+                        Simpan {{ $jumlahSiapErap }} Rapor
+                    </button>
+                </div>
+            </x-ui.card>
+        @endif
+    @endif
+
     {{-- Modal konfirmasi impor --}}
     <flux:modal name="konfirmasi-impor" class="max-w-md">
         <form wire:submit="simpanImport" class="space-y-4 p-2">
@@ -589,6 +1084,27 @@
             <div class="flex justify-end gap-2">
                 <button type="button" wire:click="tutupKonfirmasiSimpan" class="rounded-siskedo-md border border-ink-200 px-3 py-2 text-xs font-medium text-ink-600 hover:bg-ink-50 dark:border-ink-700 dark:text-ink-300 dark:hover:bg-ink-800">Batal</button>
                 <button type="submit" wire:loading.attr="disabled" wire:target="simpanImport" class="rounded-siskedo-md bg-brand-600 px-4 py-2 text-xs font-semibold text-white hover:bg-brand-700 disabled:opacity-50">Ya, Simpan Rapor</button>
+            </div>
+        </form>
+    </flux:modal>
+
+    {{-- Modal konfirmasi tarik e-Rapor --}}
+    <flux:modal name="konfirmasi-erapor" class="max-w-md">
+        <form wire:submit="simpanErap" class="space-y-4 p-2">
+            <div>
+                <flux:heading size="lg">{{ $eraporInboxAktif ? 'Simpan Hasil Antrean e-Rapor?' : 'Simpan Hasil Tarik e-Rapor?' }}</flux:heading>
+                <flux:description>
+                    {{ $jumlahSiapErap }} rapor siap disimpan untuk tahun ajaran &amp; semester yang dipilih.{{ $eraporInboxAktif ? ' Antrean akan ditandai selesai setelah disimpan.' : '' }} Data yang tersimpan dapat diubah melalui halaman detail rapor dan tercatat di log audit.
+                </flux:description>
+            </div>
+            @if($jumlahMenimpaErap > 0)
+                <div class="rounded-siskedo-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-800/50 dark:bg-amber-900/10 dark:text-amber-300">
+                    <strong>Perhatian:</strong> {{ $jumlahMenimpaErap }} rapor sudah ada sebelumnya untuk siswa + tahun ajaran + semester yang sama dan akan <strong>ditimpa</strong> (nilai lama diganti).
+                </div>
+            @endif
+            <div class="flex justify-end gap-2">
+                <button type="button" wire:click="tutupKonfirmasiSimpanErap" class="rounded-siskedo-md border border-ink-200 px-3 py-2 text-xs font-medium text-ink-600 hover:bg-ink-50 dark:border-ink-700 dark:text-ink-300 dark:hover:bg-ink-800">Batal</button>
+                <button type="submit" wire:loading.attr="disabled" wire:target="simpanErap" class="rounded-siskedo-md bg-brand-600 px-4 py-2 text-xs font-semibold text-white hover:bg-brand-700 disabled:opacity-50">Ya, Simpan Rapor</button>
             </div>
         </form>
     </flux:modal>
