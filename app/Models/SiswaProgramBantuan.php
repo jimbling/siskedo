@@ -68,6 +68,63 @@ class SiswaProgramBantuan extends Model
         return str_contains(mb_strtolower((string) ($this->tahap_keterangan ?? '')), 'nominasi');
     }
 
+    /**
+     * Label kelas untuk tampilan: snapshot bantuan → rombel aktif → rapor terbaru.
+     */
+    public function kelasLabel(): string
+    {
+        $kelas = trim((string) ($this->kelas ?? ''));
+
+        if ($kelas === '') {
+            $this->loadMissing('siswa.rombelAktif.kelas');
+            $kelas = trim((string) ($this->siswa?->rombelAktif?->kelas?->labelLengkap() ?? ''));
+        }
+
+        if ($kelas === '' && $this->siswa_id) {
+            $kelas = trim((string) (Rapor::query()
+                ->where('siswa_id', $this->siswa_id)
+                ->whereNotNull('kelas_id')
+                ->orderByDesc('tahun_ajaran_id')
+                ->orderByRaw("CASE WHEN semester = 'Genap' THEN 2 ELSE 1 END DESC")
+                ->with('kelas:id,nama,kode')
+                ->first()?->kelas?->labelLengkap() ?? ''));
+        }
+
+        if ($kelas === '') {
+            return '-';
+        }
+
+        if (preg_match('/^\d{1,2}$/', $kelas) === 1) {
+            return 'Kelas ' . (int) $kelas;
+        }
+
+        return $kelas;
+    }
+
+    /**
+     * Normalisasi nilai kelas ("1", "01", "Kelas 1", "I", "1A") ke kunci filter.
+     */
+    public static function normalizeKelas(mixed $value): ?string
+    {
+        $teks = strtolower(trim((string) $value));
+        if ($teks === '') {
+            return null;
+        }
+
+        $teks = trim((string) preg_replace('/^kelas\s+/i', '', $teks));
+
+        if (preg_match('/^0*(\d{1,2})(?:\s*[a-z])?$/', $teks, $cocok) === 1) {
+            return (string) (int) $cocok[1];
+        }
+
+        $romawi = ['i' => 1, 'ii' => 2, 'iii' => 3, 'iv' => 4, 'v' => 5, 'vi' => 6];
+        if (isset($romawi[$teks])) {
+            return (string) $romawi[$teks];
+        }
+
+        return $teks;
+    }
+
     // --- Relations ---
 
     public function siswa(): BelongsTo

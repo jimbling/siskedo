@@ -60,6 +60,17 @@
             </div>
 
             <div class="flex flex-col gap-1">
+                <label for="filter-kelas" class="text-xs font-medium text-ink-500 dark:text-ink-400">Kelas</label>
+                <select id="filter-kelas" wire:model.live="kelas" @disabled($tahun === '')
+                        class="rounded-siskedo-md border border-ink-200 bg-white px-3 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-60 dark:border-ink-700 dark:bg-ink-900">
+                    <option value="">Semua Kelas</option>
+                    @foreach($kelasOptions as $kunci => $labelKelas)
+                        <option value="{{ $kunci }}">{{ $labelKelas }}</option>
+                    @endforeach
+                </select>
+            </div>
+
+            <div class="flex flex-col gap-1">
                 <label for="filter-status" class="text-xs font-medium text-ink-500 dark:text-ink-400">Status Bantuan</label>
                 <select id="filter-status" wire:model.live="statusCair"
                         class="rounded-siskedo-md border border-ink-200 bg-white px-3 py-2 text-sm dark:border-ink-700 dark:bg-ink-900">
@@ -138,6 +149,7 @@
                     <tr class="border-b border-ink-200 text-xs uppercase tracking-wide text-ink-500 dark:border-ink-700 dark:text-ink-400">
                         <th class="py-2 pr-3">Nama Lengkap</th>
                         <th class="py-2 pr-3">NISN / NIPD</th>
+                        <th class="py-2 pr-3">Kelas</th>
                         <th class="py-2 pr-3">Jenis</th>
                         <th class="py-2 pr-3">Tahap</th>
                         <th class="py-2 pr-3">Tahun</th>
@@ -150,7 +162,7 @@
                 <tbody>
                     @if($tahun === '')
                         <tr>
-                            <td colspan="9" class="py-10 text-center text-sm text-ink-500">
+                            <td colspan="10" class="py-10 text-center text-sm text-ink-500">
                                 @if(empty($tahunOptions))
                                     Belum ada data bantuan.
                                     <button type="button" wire:click="bukaModalImport" class="font-medium text-brand-600 hover:underline">Import Excel untuk mulai.</button>
@@ -161,7 +173,7 @@
                         </tr>
                     @elseif(!$records || $records->isEmpty())
                         <tr>
-                            <td colspan="9" class="py-10 text-center text-sm text-ink-500">
+                            <td colspan="10" class="py-10 text-center text-sm text-ink-500">
                                 Tidak ada penerima bantuan untuk filter yang dipilih.
                                 <button type="button" wire:click="bukaModalImport" class="font-medium text-brand-600 hover:underline">Import Excel</button>
                             </td>
@@ -182,6 +194,7 @@
                                     <div>{{ $rec->nisn ?? $rec->siswa?->nisn ?? '-' }}</div>
                                     <div class="text-ink-400">NIPD: {{ $rec->siswa?->nipd ?? '-' }}</div>
                                 </td>
+                                <td class="py-2 pr-3 text-xs text-ink-600 dark:text-ink-300">{{ $rec->kelasLabel() }}</td>
                                 <td class="py-2 pr-3">
                                     <x-ui.badge color="brand">{{ $rec->programBantuan?->kode ?? 'PIP' }}</x-ui.badge>
                                 </td>

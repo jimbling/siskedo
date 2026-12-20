@@ -185,3 +185,11 @@
 ### Sisa
 - Uji manual cetak surat BSM/SIABAZKu di browser (pastikan kop/logo sekolah sudah diatur) dan cek unduhan dari halaman `/bantuan-lainnya`.
 - Deploy: `git pull` + `php artisan optimize:clear` (tidak ada migrasi baru).
+
+## Kolom & Filter Kelas di Halaman `/bantuan` (PIP)
+### Selesai
+- Menambah kolom **Kelas** pada tabel penerima PIP di `/bantuan`, nilainya diambil dari snapshot bantuan → rombel aktif → rapor terbaru (`SiswaProgramBantuan::kelasLabel()`).
+- Menambah filter **Kelas** (opsi mengikuti data tahun terpilih, urut alami) yang memengaruhi daftar penerima dan statistik ringkas; filter kelas direset saat tahun berganti.
+- Test baru `tests/Feature/BantuanProgramKelasTest.php`; seluruh suite 82 passed, 2 skipped (pre-existing).
+### Sisa
+- Uji manual filter kelas di browser `/bantuan`.
