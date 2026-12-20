@@ -171,3 +171,17 @@
 - Uji manual di browser lokal: buka `/akademik/rapor` → tab **Koneksi e-Rapor** (Uji Koneksi, salin secret push) dan tab **Tarik e-Rapor** → **Antrean dari Laptop** → Tinjau → Simpan/Tolak.
 - Uji end-to-end ke homelab setelah listrik menyala (via Tailscale `100.127.44.119:8095`).
 - Opsional: autostart bridge di laptop dan penjadwalan push.
+
+## Cetak Surat Keterangan Bantuan Lainnya (`/bantuan-lainnya`)
+### Selesai
+- Tombol **Cetak surat keterangan** per penerima dan **Cetak Masal** (sesuai filter aktif: jenis, tahun, status, pencarian) di halaman `/bantuan-lainnya`, memakai mesin surat yang sama dengan PIP (`BantuanSuratService`) dan rute unduh UUID `bantuan.surat.download` / `bantuan.cetak-masal-download` (PDF disimpan di R2, record ditandai `sudah_dicetak`).
+- Kalimat penutup surat kini dinamis mengikuti `program_bantuan.kode` (fallback label): PIP tetap `... Penerima PIP Tahun ...`, bantuan lainnya menjadi `... Penerima BSM Tahun 2026`, `... Penerima SIABAZKu Tahun ...`, dst.
+- Identitas siswa diambil dari data induk: nama, NISN, tempat/tanggal lahir, kelas (rombel aktif → riwayat rombel → rapor terbaru → snapshot bantuan), dan nama ayah/ibu dari `orang_tua_wali` bila snapshot kosong. No. Rekening & Virtual Account yang kosong ditulis `-`. Nomor surat memakai `nomor_sk` bila diisi, tanggal surat memakai `tanggal_sk` bila diisi.
+- Nama file unduhan mengikuti jenis bantuan (`Surat_Keterangan_BSM_...pdf`); judul PDF juga menyebut jenis bantuan.
+- Test baru `tests/Feature/BantuanLainnyaSuratTest.php` (6 test, 28 assertion); seluruh suite 81 passed, 2 skipped (pre-existing).
+### Keputusan
+- Nama bantuan pada kalimat surat memakai `kode` program (sesuai contoh BSM/SIABAZKu dan badge jenis di UI), fallback ke `label` lalu "Bantuan Lainnya" bila kode kosong.
+- Surat PIP lama tetap kompatibel; perbaikan `-` untuk rekening/VA kosong dan fallback identitas data induk juga berlaku untuk PIP.
+### Sisa
+- Uji manual cetak surat BSM/SIABAZKu di browser (pastikan kop/logo sekolah sudah diatur) dan cek unduhan dari halaman `/bantuan-lainnya`.
+- Deploy: `git pull` + `php artisan optimize:clear` (tidak ada migrasi baru).

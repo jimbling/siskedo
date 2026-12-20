@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Livewire\Bantuan;
 
 use App\Models\ProgramBantuan;
+use App\Models\SchoolIdentity;
 use App\Models\Siswa;
 use App\Models\SiswaProgramBantuan;
+use App\Services\BantuanSuratService;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Livewire\Component;
@@ -288,6 +290,64 @@ class BantuanLainnyaIndex extends Component
             duration: 3000,
             position: 'bottom-end',
         );
+    }
+
+    /** Cetak surat keterangan per record bantuan lainnya (generate + download). */
+    public function cetakSurat(int $bantuanId)
+    {
+        abort_unless(auth()->user()?->can('bantuan.view'), 403);
+
+        $bantuan = SiswaProgramBantuan::with(['siswa.orangTuaWali', 'programBantuan'])->find($bantuanId);
+        if (!$bantuan || !$bantuan->siswa) {
+            Flux::toast(text: 'Data siswa tidak ditemukan.', variant: 'danger', duration: 4000, position: 'bottom-end');
+            return;
+        }
+
+        try {
+            BantuanSuratService::generate($bantuan, SchoolIdentity::instance());
+
+            return redirect()->route('bantuan.surat.download', ['bantuan' => $bantuan->uuid]);
+        } catch (\Throwable $e) {
+            report($e);
+            Flux::toast(
+                text: 'Gagal mencetak surat: ' . $e->getMessage(),
+                variant: 'danger',
+                duration: 6000,
+                position: 'bottom-end',
+            );
+        }
+    }
+
+    /** Cetak masal surat keterangan sesuai filter aktif (jenis, tahun, status, cari). */
+    public function cetakMasal()
+    {
+        abort_unless(auth()->user()?->can('bantuan.view'), 403);
+
+        $records = $this->buildQuery()->get();
+
+        if ($records->isEmpty()) {
+            Flux::toast(
+                text: 'Tidak ada data penerima bantuan untuk filter yang dipilih.',
+                variant: 'info',
+                duration: 5000,
+                position: 'bottom-end',
+            );
+            return;
+        }
+
+        try {
+            $pdfPath = BantuanSuratService::generateMasal($records, SchoolIdentity::instance());
+
+            return redirect()->route('bantuan.cetak-masal-download', ['filename' => basename($pdfPath)]);
+        } catch (\Throwable $e) {
+            report($e);
+            Flux::toast(
+                text: 'Gagal generate cetak masal: ' . $e->getMessage(),
+                variant: 'danger',
+                duration: 8000,
+                position: 'bottom-end',
+            );
+        }
     }
 
     public function konfirmasiHapus(int $bantuanId): void

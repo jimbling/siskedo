@@ -1,5 +1,5 @@
 <div class="space-y-6">
-    <x-ui.page-header title="Bantuan Lainnya" description="Manajemen penerima bantuan non-PIP (BSM, SIABAZKu, KIP, PKH, KKS, dll.). Daftar, tambah, edit, dan hapus data penerima secara manual.">
+    <x-ui.page-header title="Bantuan Lainnya" description="Manajemen penerima bantuan non-PIP (BSM, SIABAZKu, KIP, PKH, KKS, dll.). Daftar, tambah, edit, hapus data penerima, dan cetak surat keterangan.">
         <div class="flex items-center gap-2">
             @can('referensi.manage')
                 <a href="{{ route('referensi.program_bantuan') }}" wire:navigate
@@ -8,6 +8,22 @@
                     Kelola Jenis
                 </a>
             @endcan
+            <button type="button" wire:click="cetakMasal"
+                    wire:loading.attr="disabled" wire:target="cetakMasal"
+                    @disabled(!$records || $records->isEmpty())
+                    title="{{ $records && $records->isNotEmpty() ? 'Cetak surat keterangan untuk semua penerima sesuai filter aktif' : 'Tidak ada data untuk dicetak' }}"
+                    class="inline-flex items-center gap-2 rounded-siskedo-md border border-brand-200 bg-brand-50 px-3 py-2 text-sm font-semibold text-brand-700 hover:bg-brand-100 disabled:cursor-not-allowed disabled:border-ink-200 disabled:bg-ink-100 disabled:text-ink-400 dark:border-brand-800 dark:bg-brand-900/20 dark:text-brand-300 dark:hover:bg-brand-900/30 dark:disabled:border-ink-700 dark:disabled:bg-ink-800 dark:disabled:text-ink-500">
+                <svg wire:loading.remove wire:target="cetakMasal" xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 14h12v8H6z"/>
+                </svg>
+                <svg wire:loading wire:target="cetakMasal" class="h-4 w-4 animate-spin" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+                </svg>
+                <span wire:loading.remove wire:target="cetakMasal">Cetak Masal</span>
+                <span wire:loading wire:target="cetakMasal">Menyiapkan...</span>
+            </button>
             <button type="button" wire:click="bukaForm" class="inline-flex items-center gap-2 rounded-siskedo-md bg-brand-600 px-3 py-2 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-50">
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
                 Tambah Penerima
@@ -153,6 +169,33 @@
                                 </td>
                                 <td class="py-2 text-right">
                                     <div class="flex justify-end gap-2">
+                                        @php
+                                            $cetakLabel = $rec->sudah_dicetak
+                                                ? 'Sudah dicetak (klik untuk cetak ulang)'
+                                                : 'Cetak surat keterangan';
+                                            $cetakClass = $rec->sudah_dicetak
+                                                ? 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-900/20 dark:text-emerald-300'
+                                                : 'border-brand-200 bg-brand-50 text-brand-700 hover:bg-brand-100 dark:border-brand-800 dark:bg-brand-900/20 dark:text-brand-300';
+                                        @endphp
+                                        <flux:tooltip content="{{ $cetakLabel }}">
+                                            <button type="button"
+                                                    wire:click="cetakSurat({{ $rec->id }})"
+                                                    wire:loading.attr="disabled" wire:target="cetakSurat({{ $rec->id }})"
+                                                    class="relative inline-flex h-8 w-8 items-center justify-center rounded-siskedo-md border disabled:cursor-wait disabled:opacity-70 {{ $cetakClass }}">
+                                                <svg wire:loading.remove wire:target="cetakSurat({{ $rec->id }})" xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/>
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 14h12v8H6z"/>
+                                                </svg>
+                                                <svg wire:loading wire:target="cetakSurat({{ $rec->id }})" class="h-4 w-4 animate-spin" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                                                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+                                                </svg>
+                                                @if($rec->sudah_dicetak)
+                                                    <span wire:loading.remove wire:target="cetakSurat({{ $rec->id }})" class="absolute -top-1 -right-1 h-2.5 w-2.5 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-ink-900"></span>
+                                                @endif
+                                            </button>
+                                        </flux:tooltip>
+
                                         <flux:tooltip content="Edit data bantuan">
                                             <button type="button"
                                                     wire:click="bukaForm({{ $rec->id }})"

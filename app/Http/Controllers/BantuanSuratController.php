@@ -31,7 +31,7 @@ class BantuanSuratController extends Controller
         $relativePath = $bantuan->file_surat_keterangan;
 
         // Jika tipe surat tidak sesuai (mis. record berubah jadi nominasi), paksa regenerate.
-        $isNominasi = $bantuan->isNominasi();
+        $isNominasi = BantuanSuratService::isNominasiPip($bantuan);
         if ($relativePath) {
             $isAktivasiPath = str_contains($relativePath, '-aktivasi-simpel');
             if ($isNominasi !== $isAktivasiPath) {
@@ -55,7 +55,13 @@ class BantuanSuratController extends Controller
             abort(404, 'File PDF surat keterangan tidak ditemukan di R2.');
         }
 
-        $prefix = $bantuan->isNominasi() ? 'Surat_Aktivasi_Simpel_PIP_' : 'Surat_Keterangan_PIP_';
+        if ($isNominasi) {
+            $prefix = 'Surat_Aktivasi_Simpel_PIP_';
+        } else {
+            $kodeProgram = trim((string) ($bantuan->programBantuan?->kode ?? '')) ?: 'PIP';
+            $kodeProgram = preg_replace('/[^A-Za-z0-9_-]+/', '_', $kodeProgram) ?: 'PIP';
+            $prefix = 'Surat_Keterangan_' . $kodeProgram . '_';
+        }
         $namaFile = $prefix . str_replace([' ', '/', '\\'], '_', $bantuan->siswa->nama_lengkap) . '.pdf';
 
         // Buat signed URL (temporary, 15 menit) agar browser langsung unduh dari R2
