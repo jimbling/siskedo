@@ -200,7 +200,9 @@
                                             <button type="button"
                                                     wire:click="bukaForm({{ $rec->id }})"
                                                     class="inline-flex h-8 w-8 items-center justify-center rounded-siskedo-md border border-brand-200 bg-brand-50 text-brand-700 hover:bg-brand-100 dark:border-brand-800 dark:bg-brand-900/20 dark:text-brand-300 dark:hover:bg-brand-900/30">
-                                                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 4h.5a2 2 0 012 2.5 2 2 0 012 .5h.5a2 2 0 012-.5 2 2 0 01-.5-2h-.5a2 2 0 01-1.5-1.875L13.125 3.75 7.5 9.75 4.425 6.75a2.25 2.25 0 00-.375-.875H5a2 2 0 00-2 2z"/></svg>
+                                                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10"/>
+                                                </svg>
                                             </button>
                                         </flux:tooltip>
 

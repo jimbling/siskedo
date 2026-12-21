@@ -179,6 +179,7 @@
 - Identitas siswa diambil dari data induk: nama, NISN, tempat/tanggal lahir, kelas (rombel aktif → riwayat rombel → rapor terbaru → snapshot bantuan), dan nama ayah/ibu dari `orang_tua_wali` bila snapshot kosong. No. Rekening & Virtual Account yang kosong ditulis `-`. Nomor surat memakai `nomor_sk` bila diisi, tanggal surat memakai `tanggal_sk` bila diisi.
 - Nama file unduhan mengikuti jenis bantuan (`Surat_Keterangan_BSM_...pdf`); judul PDF juga menyebut jenis bantuan.
 - Test baru `tests/Feature/BantuanLainnyaSuratTest.php` (6 test, 28 assertion); seluruh suite 81 passed, 2 skipped (pre-existing).
+- Ikon tombol edit pada tabel `/bantuan-lainnya` diperbaiki menjadi ikon pensil (pencil-square) yang jelas.
 ### Keputusan
 - Nama bantuan pada kalimat surat memakai `kode` program (sesuai contoh BSM/SIABAZKu dan badge jenis di UI), fallback ke `label` lalu "Bantuan Lainnya" bila kode kosong.
 - Surat PIP lama tetap kompatibel; perbaikan `-` untuk rekening/VA kosong dan fallback identitas data induk juga berlaku untuk PIP.
