@@ -459,4 +459,39 @@ class ErapPushInboxTest extends TestCase
         $this->assertSame(ErapInbox::STATUS_REJECTED, $inbox2->status);
         $this->assertSame(1, Rapor::query()->count());
     }
+
+    public function test_modal_tolak_antrean_menampilkan_ringkasan_dan_menyimpan_catatan(): void
+    {
+        $this->buatTahunAjaran();
+        Kelas::factory()->create(['tingkat' => 1, 'nama' => 'Kelas 1']);
+        Siswa::factory()->create(['nisn' => '3193070141', 'nama_lengkap' => 'Siswa Dummy']);
+        $this->siapkanPush();
+
+        $admin = $this->buatUser(['rapor.view', 'rapor.import']);
+        $this->actingAs($admin);
+
+        Http::fake(['*' => Http::response(['success' => false, 'error' => ['code' => 'unauthorized', 'message' => 'Tidak dipakai.']], 401)]);
+
+        $queue = $this->kirimPush($this->payloadPush([$this->itemRapor()]))->assertOk();
+        $inboxUuid = (string) $queue->json('data.inbox_id');
+
+        $komponen = Livewire::test(RaporIndex::class)
+            ->call('bukaErap')
+            ->assertDontSee('wire:confirm', false)
+            ->call('bukaTolakInbox', $inboxUuid)
+            ->assertSet('tolakInboxUuid', $inboxUuid)
+            ->assertSet('tolakInboxInfo.semester_id', '20261')
+            ->assertSet('tolakInboxInfo.jumlah_siswa', 1)
+            ->assertSet('tolakInboxInfo.pdf', 0)
+            ->set('tolakCatatan', 'Data belum final, mohon diperbaiki.')
+            ->call('tolakInbox', $inboxUuid)
+            ->assertSet('tolakInboxUuid', null)
+            ->assertSet('tolakCatatan', '')
+            ->assertSet('tolakInboxInfo', []);
+
+        $inbox = ErapInbox::query()->where('uuid', $inboxUuid)->firstOrFail();
+        $this->assertSame(ErapInbox::STATUS_REJECTED, $inbox->status);
+        $this->assertSame('Data belum final, mohon diperbaiki.', $inbox->catatan);
+        $komponen->assertSee('Tolak Antrean e-Rapor?');
+    }
 }

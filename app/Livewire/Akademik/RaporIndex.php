@@ -86,6 +86,12 @@ class RaporIndex extends Component
     // Antrean push dari laptop (Bridge -> SISKEDO)
     public ?string $eraporInboxAktif = null;
 
+    public ?string $tolakInboxUuid = null;
+
+    public string $tolakCatatan = '';
+
+    public array $tolakInboxInfo = [];
+
     // Koneksi e-Rapor (kredensial pull & push)
     public string $koneksiPullUrl = '';
 
@@ -347,6 +353,32 @@ class RaporIndex extends Component
         return $count;
     }
 
+    public function jumlahPdfErapSiap(): int
+    {
+        if ($this->eraporInboxAktif) {
+            return ErapPdfStaging::query()->where('inbox_uuid', $this->eraporInboxAktif)->count();
+        }
+
+        $count = 0;
+        foreach ($this->eraporPratinjau as $row) {
+            if (! is_array($row) || empty($row['pdf_tersedia'])) {
+                continue;
+            }
+            if (! empty($row['lewati']) || empty($row['ditemukan']) || empty($row['siswa_id'])) {
+                continue;
+            }
+            if (! empty($row['nama_beda']) && empty($row['terima_nama_beda'])) {
+                continue;
+            }
+            if (empty($row['kelas_id']) || empty($row['nilai'])) {
+                continue;
+            }
+            $count++;
+        }
+
+        return $count;
+    }
+
     public function bukaKonfirmasiSimpanErap(): void
     {
         abort_unless(auth()->user()?->can('rapor.import'), 403);
@@ -516,7 +548,7 @@ class RaporIndex extends Component
         }
     }
 
-    public function tolakInbox(string $uuid, ErapInboxService $inboxService): void
+    public function bukaTolakInbox(string $uuid): void
     {
         abort_unless(auth()->user()?->can('rapor.import'), 403);
 
@@ -531,11 +563,56 @@ class RaporIndex extends Component
             return;
         }
 
-        $inboxService->tolak($inbox, (int) auth()->id(), 'Ditolak admin.');
+        $this->tolakInboxUuid = $inbox->uuid;
+        $this->tolakCatatan = '';
+        $this->tolakInboxInfo = [
+            'semester_id' => (string) $inbox->semester_id,
+            'tahun_ajaran_erapor' => trim(($inbox->tahun_ajaran_erapor ?? '-').' · '.($inbox->semester_label_erapor ?? '-'), ' ·'),
+            'jumlah_siswa' => (int) $inbox->jumlah_siswa,
+            'pdf' => ErapPdfStaging::query()->where('inbox_uuid', $inbox->uuid)->count(),
+            'pengirim' => $inbox->client_id ?: '-',
+            'diterima' => $inbox->diterima_pada?->format('d/m/Y H:i') ?? '-',
+            'tujuan' => ($inbox->tahunAjaran?->tahun_ajaran ?? '-').' · '.($inbox->semester ?? '-'),
+        ];
+
+        $this->modal('tolak-inbox')->show();
+    }
+
+    public function tutupTolakInbox(): void
+    {
+        $this->modal('tolak-inbox')->close();
+        $this->tolakInboxUuid = null;
+        $this->tolakCatatan = '';
+        $this->tolakInboxInfo = [];
+    }
+
+    public function tolakInbox(string $uuid, ErapInboxService $inboxService, ?string $catatan = null): void
+    {
+        abort_unless(auth()->user()?->can('rapor.import'), 403);
+
+        $inbox = ErapInbox::query()
+            ->where('uuid', $uuid)
+            ->where('status', ErapInbox::STATUS_PENDING)
+            ->first();
+
+        if (! $inbox) {
+            $this->tutupTolakInbox();
+            Flux::toast(text: 'Antrean tidak ditemukan atau sudah diproses.', variant: 'warning', position: 'bottom-end');
+
+            return;
+        }
+
+        $catatan = trim((string) ($catatan ?? ($this->tolakInboxUuid === $uuid ? $this->tolakCatatan : '')));
+        if (mb_strlen($catatan) > 500) {
+            $catatan = mb_substr($catatan, 0, 500);
+        }
+
+        $inboxService->tolak($inbox, (int) auth()->id(), $catatan !== '' ? $catatan : 'Ditolak admin.');
 
         if ($this->eraporInboxAktif === $uuid) {
             $this->batalPratinjauErap();
         }
+        $this->tutupTolakInbox();
 
         Flux::toast(text: 'Antrean e-Rapor ditolak. Tidak ada data rapor yang disimpan.', variant: 'success', position: 'bottom-end');
     }
@@ -1078,6 +1155,8 @@ class RaporIndex extends Component
             'inboxTerakhir' => $inboxTerakhir,
             'pdfStagingCounts' => $pdfStagingCounts,
             'inboxPdfStagingCount' => $inboxPdfStagingCount,
+            'jumlahPdfErapSiap' => $this->jumlahPdfErapSiap(),
+            'eraporTujuanTahunAjaran' => collect($tahunAjarans)->firstWhere('id', $this->eraporTahunAjaranId),
             'pushEndpoint' => url('/api/erapor/ingest'),
             'records' => $records,
             'stats' => $stats,

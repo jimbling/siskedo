@@ -609,7 +609,7 @@ BRIDGE_ERAPOR_PDF_DIR=C:\newappraporsd2025\wwwroot\public</pre>
                                         <td class="py-2.5 pr-0 text-right">
                                             <div class="inline-flex flex-wrap justify-end gap-1.5">
                                                 <button type="button" wire:click="tinjauInbox('{{ $item->uuid }}')" wire:loading.attr="disabled" class="rounded-siskedo-md bg-brand-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-brand-700 disabled:opacity-50">Tinjau</button>
-                                                <button type="button" wire:click="tolakInbox('{{ $item->uuid }}')" wire:confirm="Tolak antrean ini? Data tidak akan disimpan." class="rounded-siskedo-md border border-rose-200 px-2.5 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-50 dark:border-rose-800/60 dark:text-rose-300 dark:hover:bg-rose-900/20">Tolak</button>
+                                                <button type="button" wire:click="bukaTolakInbox('{{ $item->uuid }}')" wire:loading.attr="disabled" wire:target="bukaTolakInbox" class="rounded-siskedo-md border border-rose-200 px-2.5 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-50 disabled:opacity-50 dark:border-rose-800/60 dark:text-rose-300 dark:hover:bg-rose-900/20">Tolak</button>
                                             </div>
                                         </td>
                                     </tr>
@@ -1100,23 +1100,133 @@ BRIDGE_ERAPOR_PDF_DIR=C:\newappraporsd2025\wwwroot\public</pre>
         </form>
     </flux:modal>
 
-    {{-- Modal konfirmasi tarik e-Rapor --}}
-    <flux:modal name="konfirmasi-erapor" class="max-w-md">
+    {{-- Modal konfirmasi tarik / antrean e-Rapor --}}
+    <flux:modal name="konfirmasi-erapor" class="max-w-lg">
         <form wire:submit="simpanErap" class="space-y-4 p-2">
-            <div>
-                <flux:heading size="lg">{{ $eraporInboxAktif ? 'Simpan Hasil Antrean e-Rapor?' : 'Simpan Hasil Tarik e-Rapor?' }}</flux:heading>
-                <flux:description>
-                    {{ $jumlahSiapErap }} rapor siap disimpan untuk tahun ajaran &amp; semester yang dipilih.{{ $eraporInboxAktif ? ' Antrean akan ditandai selesai setelah disimpan.' : '' }} Data yang tersimpan dapat diubah melalui halaman detail rapor dan tercatat di log audit.
-                </flux:description>
+            <div class="flex items-start gap-3">
+                <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-50 text-sm font-bold text-brand-700 dark:bg-brand-900/30 dark:text-brand-300" aria-hidden="true">
+                    &#10003;
+                </div>
+                <div>
+                    <flux:heading size="lg">{{ $eraporInboxAktif ? 'Setujui & Simpan Antrean e-Rapor?' : 'Setujui & Simpan Hasil Tarik e-Rapor?' }}</flux:heading>
+                    <flux:description>
+                        {{ $eraporInboxAktif ? 'Antrean dari laptop ini akan disetujui dan datanya disimpan ke SISKEDO. Status antrean berubah menjadi selesai.' : 'Data hasil tarik dari Bridge e-Rapor akan disimpan ke SISKEDO.' }}
+                        Perubahan tercatat di log audit dan dapat diubah melalui halaman detail rapor.
+                    </flux:description>
+                </div>
             </div>
+
+            <div class="grid grid-cols-3 gap-2">
+                <div class="rounded-siskedo-md border border-ink-100 bg-ink-50/60 px-3 py-2.5 dark:border-ink-800 dark:bg-ink-900/40">
+                    <div class="text-[11px] font-medium uppercase tracking-wide text-ink-400">Siap disimpan</div>
+                    <div class="mt-0.5 text-xl font-semibold text-ink-900 dark:text-white">{{ $jumlahSiapErap }}</div>
+                    <div class="text-[11px] text-ink-500 dark:text-ink-400">rapor siswa</div>
+                </div>
+                <div class="rounded-siskedo-md border px-3 py-2.5 {{ $jumlahMenimpaErap > 0 ? 'border-amber-200 bg-amber-50/70 dark:border-amber-800/50 dark:bg-amber-900/10' : 'border-ink-100 bg-ink-50/60 dark:border-ink-800 dark:bg-ink-900/40' }}">
+                    <div class="text-[11px] font-medium uppercase tracking-wide {{ $jumlahMenimpaErap > 0 ? 'text-amber-600 dark:text-amber-300' : 'text-ink-400' }}">Akan ditimpa</div>
+                    <div class="mt-0.5 text-xl font-semibold {{ $jumlahMenimpaErap > 0 ? 'text-amber-800 dark:text-amber-200' : 'text-ink-900 dark:text-white' }}">{{ $jumlahMenimpaErap }}</div>
+                    <div class="text-[11px] text-ink-500 dark:text-ink-400">rapor lama</div>
+                </div>
+                <div class="rounded-siskedo-md border px-3 py-2.5 {{ $jumlahPdfErapSiap > 0 ? 'border-emerald-200 bg-emerald-50/70 dark:border-emerald-800/50 dark:bg-emerald-900/10' : 'border-ink-100 bg-ink-50/60 dark:border-ink-800 dark:bg-ink-900/40' }}">
+                    <div class="text-[11px] font-medium uppercase tracking-wide {{ $jumlahPdfErapSiap > 0 ? 'text-emerald-600 dark:text-emerald-300' : 'text-ink-400' }}">PDF siap</div>
+                    <div class="mt-0.5 text-xl font-semibold {{ $jumlahPdfErapSiap > 0 ? 'text-emerald-800 dark:text-emerald-200' : 'text-ink-900 dark:text-white' }}">{{ $jumlahPdfErapSiap }}</div>
+                    <div class="text-[11px] text-ink-500 dark:text-ink-400">berkas siswa</div>
+                </div>
+            </div>
+
+            <div class="rounded-siskedo-md border border-ink-100 bg-white px-3 py-2.5 text-xs dark:border-ink-800 dark:bg-ink-900/30">
+                <div class="text-[11px] font-medium uppercase tracking-wide text-ink-400">Tujuan penyimpanan</div>
+                <div class="mt-0.5 text-sm font-semibold text-ink-800 dark:text-ink-100">
+                    {{ $eraporTujuanTahunAjaran?->tahun_ajaran ?? '-' }} &middot; {{ $eraporSemester }}
+                </div>
+                @if($eraporInboxAktif && $inboxAktif)
+                    <div class="mt-0.5 text-[11px] text-ink-500 dark:text-ink-400">
+                        Antrean {{ $inboxAktif->semester_id }} &middot; {{ $inboxAktif->jumlah_siswa }} siswa &middot; dikirim {{ $inboxAktif->diterima_pada?->format('d/m/Y H:i') ?? '-' }} oleh {{ $inboxAktif->client_id ?: '-' }}
+                    </div>
+                @endif
+            </div>
+
             @if($jumlahMenimpaErap > 0)
-                <div class="rounded-siskedo-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-800/50 dark:bg-amber-900/10 dark:text-amber-300">
-                    <strong>Perhatian:</strong> {{ $jumlahMenimpaErap }} rapor sudah ada sebelumnya untuk siswa + tahun ajaran + semester yang sama dan akan <strong>ditimpa</strong> (nilai lama diganti).
+                <div class="flex items-start gap-2 rounded-siskedo-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-800/50 dark:bg-amber-900/10 dark:text-amber-300">
+                    <span class="mt-0.5 font-bold" aria-hidden="true">!</span>
+                    <span><strong>Perhatian:</strong> {{ $jumlahMenimpaErap }} rapor sudah ada sebelumnya untuk siswa + tahun ajaran + semester yang sama dan akan <strong>ditimpa</strong> (nilai lama diganti).</span>
                 </div>
             @endif
-            <div class="flex justify-end gap-2">
+
+            @if($jumlahPdfErapSiap > 0)
+                <div class="rounded-siskedo-md border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-xs text-emerald-800 dark:border-emerald-800/50 dark:bg-emerald-900/10 dark:text-emerald-300">
+                    PDF rapor tiap siswa akan digabung per kelas menjadi satu arsip PDF otomatis setelah data disimpan.
+                </div>
+            @endif
+
+            <div class="flex flex-wrap items-center justify-end gap-2 border-t border-ink-100 pt-3 dark:border-ink-800">
                 <button type="button" wire:click="tutupKonfirmasiSimpanErap" class="rounded-siskedo-md border border-ink-200 px-3 py-2 text-xs font-medium text-ink-600 hover:bg-ink-50 dark:border-ink-700 dark:text-ink-300 dark:hover:bg-ink-800">Batal</button>
-                <button type="submit" wire:loading.attr="disabled" wire:target="simpanErap" class="rounded-siskedo-md bg-brand-600 px-4 py-2 text-xs font-semibold text-white hover:bg-brand-700 disabled:opacity-50">Ya, Simpan Rapor</button>
+                <button type="submit" wire:loading.attr="disabled" wire:target="simpanErap" class="inline-flex items-center gap-2 rounded-siskedo-md bg-brand-600 px-4 py-2 text-xs font-semibold text-white hover:bg-brand-700 disabled:opacity-50">
+                    <span wire:loading.remove wire:target="simpanErap">Setujui &amp; Simpan {{ $jumlahSiapErap }} Rapor</span>
+                    <span wire:loading wire:target="simpanErap">Menyimpan...</span>
+                </button>
+            </div>
+        </form>
+    </flux:modal>
+
+    {{-- Modal konfirmasi tolak antrean e-Rapor --}}
+    <flux:modal name="tolak-inbox" class="max-w-lg">
+        <form wire:submit="tolakInbox('{{ $tolakInboxUuid }}')" class="space-y-4 p-2">
+            <div class="flex items-start gap-3">
+                <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-rose-50 text-base font-bold text-rose-600 dark:bg-rose-900/30 dark:text-rose-300" aria-hidden="true">
+                    !
+                </div>
+                <div>
+                    <flux:heading size="lg">Tolak Antrean e-Rapor?</flux:heading>
+                    <flux:description>
+                        Antrean ini tidak akan disimpan ke SISKEDO dan tidak dapat diproses ulang. PDF staging yang sudah terunggah untuk antrean ini ikut dihapus.
+                    </flux:description>
+                </div>
+            </div>
+
+            @if($tolakInboxUuid && $tolakInboxInfo !== [])
+                <div class="rounded-siskedo-md border border-rose-100 bg-rose-50/60 px-3 py-2.5 dark:border-rose-800/40 dark:bg-rose-900/10">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="text-sm font-semibold text-ink-900 dark:text-white">Semester {{ $tolakInboxInfo['semester_id'] ?? '-' }}</span>
+                        <span class="text-[11px] text-ink-500 dark:text-ink-400">{{ $tolakInboxInfo['tahun_ajaran_erapor'] ?? '-' }}</span>
+                    </div>
+                    <dl class="mt-2 grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs">
+                        <div>
+                            <dt class="text-ink-400">Jumlah siswa</dt>
+                            <dd class="font-medium text-ink-800 dark:text-ink-100">{{ $tolakInboxInfo['jumlah_siswa'] ?? 0 }} siswa</dd>
+                        </div>
+                        <div>
+                            <dt class="text-ink-400">PDF staging</dt>
+                            <dd class="font-medium {{ ($tolakInboxInfo['pdf'] ?? 0) > 0 ? 'text-rose-700 dark:text-rose-300' : 'text-ink-800 dark:text-ink-100' }}">{{ $tolakInboxInfo['pdf'] ?? 0 }} berkas akan dihapus</dd>
+                        </div>
+                        <div>
+                            <dt class="text-ink-400">Pengirim</dt>
+                            <dd class="font-medium text-ink-800 dark:text-ink-100">{{ $tolakInboxInfo['pengirim'] ?? '-' }}</dd>
+                        </div>
+                        <div>
+                            <dt class="text-ink-400">Diterima</dt>
+                            <dd class="font-medium text-ink-800 dark:text-ink-100">{{ $tolakInboxInfo['diterima'] ?? '-' }}</dd>
+                        </div>
+                        <div class="col-span-2">
+                            <dt class="text-ink-400">Tujuan saat ini</dt>
+                            <dd class="font-medium text-ink-800 dark:text-ink-100">{{ $tolakInboxInfo['tujuan'] ?? '-' }}</dd>
+                        </div>
+                    </dl>
+                </div>
+            @endif
+
+            <div>
+                <label for="tolak-catatan-erapor" class="block text-xs font-medium text-ink-600 dark:text-ink-300">Catatan penolakan (opsional)</label>
+                <textarea id="tolak-catatan-erapor" wire:model="tolakCatatan" rows="3" maxlength="500" placeholder="Contoh: data semester belum final, mohon diperbaiki di e-Rapor lalu kirim ulang." class="mt-1 w-full rounded-siskedo-md border border-ink-200 bg-white px-3 py-2 text-sm text-ink-800 placeholder:text-ink-400 focus:border-rose-400 focus:outline-none focus:ring-2 focus:ring-rose-100 dark:border-ink-700 dark:bg-ink-900 dark:text-ink-100"></textarea>
+                <p class="mt-1 text-[11px] text-ink-400">Catatan akan tersimpan pada riwayat antrean agar terlihat oleh admin lain.</p>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-end gap-2 border-t border-ink-100 pt-3 dark:border-ink-800">
+                <button type="button" wire:click="tutupTolakInbox" class="rounded-siskedo-md border border-ink-200 px-3 py-2 text-xs font-medium text-ink-600 hover:bg-ink-50 dark:border-ink-700 dark:text-ink-300 dark:hover:bg-ink-800">Batal</button>
+                <button type="submit" wire:loading.attr="disabled" wire:target="tolakInbox" class="inline-flex items-center gap-2 rounded-siskedo-md bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-700 disabled:opacity-50">
+                    <span wire:loading.remove wire:target="tolakInbox">Ya, Tolak Antrean</span>
+                    <span wire:loading wire:target="tolakInbox">Menolak...</span>
+                </button>
             </div>
         </form>
     </flux:modal>
