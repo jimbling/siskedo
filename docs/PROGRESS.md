@@ -193,3 +193,9 @@
 - Test baru `tests/Feature/BantuanProgramKelasTest.php`; seluruh suite 82 passed, 2 skipped (pre-existing).
 ### Sisa
 - Uji manual filter kelas di browser `/bantuan`.
+
+## Perapian Header `/bantuan` (PIP)
+### Selesai
+- Mengganti header generik, kartu statistik kosong, dan blok "Rekapitulasi per Jenis Bantuan" dengan satu hero card PIP berlatar gradien soft (brand → putih → sky) dan aksen blur dekoratif, badge "Program Indonesia Pintar" + tahun/tahap aktif, judul, deskripsi relevan, dan tombol **Import Excel**.
+- Ringkasan PIP ditampilkan sebagai 4 kartu kaca lembut: Total Penerima, Sudah Diambil, Sudah Dicetak, dan Dana Cair (mengikuti filter tahun/tahap/kelas aktif).
+- Query `perJenis` yang tidak lagi dipakai dihapus dari `BantuanProgramIndex`.

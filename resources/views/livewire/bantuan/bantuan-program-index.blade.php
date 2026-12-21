@@ -1,37 +1,66 @@
 <div class="space-y-6">
-    <x-ui.page-header title="Bantuan PIP" description="Daftar penerima Program Indonesia Pintar (PIP). Import Excel SIPINTAR, konfirmasi pengambilan, dan cetak surat keterangan.">
-        <button type="button" wire:click="bukaModalImport" class="inline-flex items-center gap-2 rounded-siskedo-md bg-brand-600 px-3 py-2 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-50">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
-            Import Excel
-        </button>
-    </x-ui.page-header>
+    <!-- Header PIP -->
+    <section class="relative overflow-hidden rounded-siskedo-xl border border-brand-100 bg-gradient-to-br from-brand-50 via-white to-sky-50 p-5 shadow-siskedo-soft dark:border-brand-900/50 dark:from-brand-950/30 dark:via-ink-900 dark:to-ink-900 sm:p-6">
+        <div class="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-brand-200/40 blur-3xl dark:bg-brand-800/20" aria-hidden="true"></div>
+        <div class="pointer-events-none absolute -bottom-24 left-1/3 h-48 w-48 rounded-full bg-sky-200/40 blur-3xl dark:bg-sky-900/20" aria-hidden="true"></div>
 
-    <!-- Statistik Ringkas (ditingkat minimal) -->
-    <div class="grid gap-2 sm:grid-cols-2">
-        <x-ui.stat-card
-            label=""
-            value="{{ $totalPenerima }}"
-            hint="Record bantuan aktif"
-            icon="users"
-            tone="brand"
-        />
-    </div>
-
-    <!-- Rekapitulasi per Jenis -->
-    @if($perJenis->isNotEmpty())
-        <x-ui.card>
-            <h2 class="mb-4 text-base font-semibold text-ink-900 dark:text-white">Rekapitulasi per Jenis Bantuan</h2>
-            <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                @foreach($perJenis as $stat)
-                    <div class="rounded-siskedo-md border border-ink-100 bg-ink-50 p-4 dark:border-ink-800 dark:bg-ink-800/40">
-                        <p class="text-xs font-medium uppercase tracking-wide text-ink-500 dark:text-ink-400">{{ $stat->label }}</p>
-                        <p class="mt-1 text-xl font-bold text-ink-900 dark:text-white">{{ number_format($stat->jml) }}</p>
-                        <p class="text-sm text-ink-600 dark:text-ink-300">Rp {{ number_format($stat->total_dana, 2, ',', '.') }}</p>
+        <div class="relative flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
+            <div class="flex items-start gap-4">
+                <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-siskedo-lg bg-gradient-to-br from-brand-500 to-brand-600 text-white shadow-siskedo-float">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+                    </svg>
+                </div>
+                <div class="min-w-0">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="inline-flex items-center gap-1.5 rounded-full bg-brand-100/80 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-brand-700 dark:bg-brand-900/40 dark:text-brand-300">
+                            <span class="h-1.5 w-1.5 rounded-full bg-brand-500"></span>
+                            Program Indonesia Pintar
+                        </span>
+                        @if($tahun !== '')
+                            <span class="inline-flex items-center rounded-full bg-white/80 px-2.5 py-0.5 text-[11px] font-medium text-ink-600 ring-1 ring-ink-200/70 dark:bg-ink-800/70 dark:text-ink-300 dark:ring-ink-700">
+                                Tahun {{ $tahun }}@if($tahap !== '' && $tahap !== 'semua') · Tahap {{ $tahap }}@endif
+                            </span>
+                        @endif
                     </div>
-                @endforeach
+                    <h1 class="mt-2 text-2xl font-bold tracking-tight text-ink-900 dark:text-white sm:text-[1.75rem]">Bantuan PIP</h1>
+                    <p class="mt-1.5 max-w-2xl text-sm leading-relaxed text-ink-600 dark:text-ink-300">
+                        Kelola penerima PIP sekolah: import data SIPINTAR, pantau pengambilan, dan cetak surat keterangan dalam satu tempat.
+                    </p>
+                </div>
             </div>
-        </x-ui.card>
-    @endif
+
+            <button type="button" wire:click="bukaModalImport"
+                    class="inline-flex shrink-0 items-center justify-center gap-2 rounded-siskedo-md bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white shadow-siskedo-soft transition hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                Import Excel
+            </button>
+        </div>
+
+        <!-- Ringkasan PIP -->
+        <div class="relative mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <div class="rounded-siskedo-lg border border-white/70 bg-white/70 p-3.5 backdrop-blur-sm dark:border-ink-700/60 dark:bg-ink-800/50">
+                <p class="text-[11px] font-medium uppercase tracking-wide text-ink-500 dark:text-ink-400">Total Penerima</p>
+                <p class="mt-1 text-2xl font-bold text-ink-900 dark:text-white">{{ number_format($totalPenerima) }}</p>
+                <p class="mt-0.5 text-xs text-ink-500 dark:text-ink-400">siswa penerima PIP</p>
+            </div>
+            <div class="rounded-siskedo-lg border border-emerald-100/80 bg-emerald-50/60 p-3.5 backdrop-blur-sm dark:border-emerald-900/40 dark:bg-emerald-900/15">
+                <p class="text-[11px] font-medium uppercase tracking-wide text-emerald-700 dark:text-emerald-300">Sudah Diambil</p>
+                <p class="mt-1 text-2xl font-bold text-emerald-800 dark:text-emerald-200">{{ number_format($totalSudahDiambil) }}</p>
+                <p class="mt-0.5 text-xs text-emerald-700/80 dark:text-emerald-300/70">{{ number_format($totalBelumDiambil) }} belum diambil</p>
+            </div>
+            <div class="rounded-siskedo-lg border border-amber-100/80 bg-amber-50/60 p-3.5 backdrop-blur-sm dark:border-amber-900/40 dark:bg-amber-900/15">
+                <p class="text-[11px] font-medium uppercase tracking-wide text-amber-700 dark:text-amber-300">Sudah Dicetak</p>
+                <p class="mt-1 text-2xl font-bold text-amber-800 dark:text-amber-200">{{ number_format($totalSudahDicetak) }}</p>
+                <p class="mt-0.5 text-xs text-amber-700/80 dark:text-amber-300/70">{{ number_format($totalBelumDicetak) }} belum dicetak</p>
+            </div>
+            <div class="rounded-siskedo-lg border border-sky-100/80 bg-sky-50/60 p-3.5 backdrop-blur-sm dark:border-sky-900/40 dark:bg-sky-900/15">
+                <p class="text-[11px] font-medium uppercase tracking-wide text-sky-700 dark:text-sky-300">Dana Cair</p>
+                <p class="mt-1 text-lg font-bold leading-8 text-sky-800 dark:text-sky-200 sm:text-xl">Rp {{ $totalDana }}</p>
+                <p class="mt-0.5 text-xs text-sky-700/80 dark:text-sky-300/70">{{ number_format($totalCair) }} penerima cair</p>
+            </div>
+        </div>
+    </section>
 
     <!-- Daftar Penerima -->
     <x-ui.card>

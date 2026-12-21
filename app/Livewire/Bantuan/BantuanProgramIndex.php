@@ -615,17 +615,6 @@ class BantuanProgramIndex extends Component
         $totalSudahDicetak = (clone $statsBase)->where('sudah_dicetak', true)->count();
         $totalBelumDicetak = (clone $statsBase)->where('sudah_dicetak', false)->count();
 
-        $perJenis = (clone $statsBase)
-            ->selectRaw('program_bantuan_id, count(*) as jml, sum(besaran_dana) as total_dana')
-            ->groupBy('program_bantuan_id')
-            ->get()
-            ->map(function ($item) {
-                $prog = ProgramBantuan::find($item->program_bantuan_id);
-                $item->kode = $prog?->kode ?? 'Unknown';
-                $item->label = $prog?->label ?? $item->kode;
-                return $item;
-            });
-
         return view('livewire.bantuan.bantuan-program-index', [
             'records' => $records,
             'tahunOptions' => $tahunOptions,
@@ -638,7 +627,6 @@ class BantuanProgramIndex extends Component
             'totalBelumDiambil' => $totalBelumDiambil,
             'totalSudahDicetak' => $totalSudahDicetak,
             'totalBelumDicetak' => $totalBelumDicetak,
-            'perJenis' => $perJenis,
             'tahunDipilih' => $this->tahun !== '',
             'cetakMasalEnabled' => ($this->tahun !== '' && $this->tahap !== '' && $this->tahap !== 'semua'),
             'tahapDipilih' => $this->tahap,
