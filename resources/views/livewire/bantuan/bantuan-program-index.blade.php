@@ -39,25 +39,45 @@
 
         <!-- Ringkasan PIP -->
         <div class="relative mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <div class="rounded-siskedo-lg border border-white/70 bg-white/70 p-3.5 backdrop-blur-sm dark:border-ink-700/60 dark:bg-ink-800/50">
-                <p class="text-[11px] font-medium uppercase tracking-wide text-ink-500 dark:text-ink-400">Total Penerima</p>
-                <p class="mt-1 text-2xl font-bold text-ink-900 dark:text-white">{{ number_format($totalPenerima) }}</p>
-                <p class="mt-0.5 text-xs text-ink-500 dark:text-ink-400">siswa penerima PIP</p>
+            <div class="flex items-start justify-between gap-3 rounded-siskedo-lg border border-ink-200/80 bg-white p-3.5 shadow-siskedo-soft dark:border-ink-700/70 dark:bg-ink-800/70">
+                <div class="min-w-0">
+                    <p class="text-[11px] font-semibold uppercase tracking-wide text-ink-500 dark:text-ink-400">Total Penerima</p>
+                    <p class="mt-1 text-2xl font-bold text-ink-900 dark:text-white">{{ number_format($totalPenerima) }}</p>
+                    <p class="mt-0.5 text-xs text-ink-500 dark:text-ink-400">siswa penerima PIP</p>
+                </div>
+                <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-siskedo-md bg-brand-50 text-brand-600 dark:bg-brand-900/40 dark:text-brand-300">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a4 4 0 0 0-3-3.87M9 20H4v-2a4 4 0 0 1 4-4h2a4 4 0 0 1 4 4v2Zm8-13a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM9 7a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/></svg>
+                </span>
             </div>
-            <div class="rounded-siskedo-lg border border-emerald-100/80 bg-emerald-50/60 p-3.5 backdrop-blur-sm dark:border-emerald-900/40 dark:bg-emerald-900/15">
-                <p class="text-[11px] font-medium uppercase tracking-wide text-emerald-700 dark:text-emerald-300">Sudah Diambil</p>
-                <p class="mt-1 text-2xl font-bold text-emerald-800 dark:text-emerald-200">{{ number_format($totalSudahDiambil) }}</p>
-                <p class="mt-0.5 text-xs text-emerald-700/80 dark:text-emerald-300/70">{{ number_format($totalBelumDiambil) }} belum diambil</p>
+            <div class="flex items-start justify-between gap-3 rounded-siskedo-lg border border-ink-200/80 bg-white p-3.5 shadow-siskedo-soft dark:border-ink-700/70 dark:bg-ink-800/70">
+                <div class="min-w-0">
+                    <p class="text-[11px] font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">Sudah Diambil</p>
+                    <p class="mt-1 text-2xl font-bold text-ink-900 dark:text-white">{{ number_format($totalSudahDiambil) }}</p>
+                    <p class="mt-0.5 text-xs text-ink-500 dark:text-ink-400">{{ number_format($totalBelumDiambil) }} belum diambil</p>
+                </div>
+                <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-siskedo-md bg-emerald-50 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-300">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="m5 13 4 4L19 7"/></svg>
+                </span>
             </div>
-            <div class="rounded-siskedo-lg border border-amber-100/80 bg-amber-50/60 p-3.5 backdrop-blur-sm dark:border-amber-900/40 dark:bg-amber-900/15">
-                <p class="text-[11px] font-medium uppercase tracking-wide text-amber-700 dark:text-amber-300">Sudah Dicetak</p>
-                <p class="mt-1 text-2xl font-bold text-amber-800 dark:text-amber-200">{{ number_format($totalSudahDicetak) }}</p>
-                <p class="mt-0.5 text-xs text-amber-700/80 dark:text-amber-300/70">{{ number_format($totalBelumDicetak) }} belum dicetak</p>
+            <div class="flex items-start justify-between gap-3 rounded-siskedo-lg border border-ink-200/80 bg-white p-3.5 shadow-siskedo-soft dark:border-ink-700/70 dark:bg-ink-800/70">
+                <div class="min-w-0">
+                    <p class="text-[11px] font-semibold uppercase tracking-wide text-amber-700 dark:text-amber-300">Sudah Dicetak</p>
+                    <p class="mt-1 text-2xl font-bold text-ink-900 dark:text-white">{{ number_format($totalSudahDicetak) }}</p>
+                    <p class="mt-0.5 text-xs text-ink-500 dark:text-ink-400">{{ number_format($totalBelumDicetak) }} belum dicetak</p>
+                </div>
+                <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-siskedo-md bg-amber-50 text-amber-600 dark:bg-amber-900/30 dark:text-amber-300">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path stroke-linecap="round" stroke-linejoin="round" d="M6 14h12v8H6z"/></svg>
+                </span>
             </div>
-            <div class="rounded-siskedo-lg border border-sky-100/80 bg-sky-50/60 p-3.5 backdrop-blur-sm dark:border-sky-900/40 dark:bg-sky-900/15">
-                <p class="text-[11px] font-medium uppercase tracking-wide text-sky-700 dark:text-sky-300">Dana Cair</p>
-                <p class="mt-1 text-lg font-bold leading-8 text-sky-800 dark:text-sky-200 sm:text-xl">Rp {{ $totalDana }}</p>
-                <p class="mt-0.5 text-xs text-sky-700/80 dark:text-sky-300/70">{{ number_format($totalCair) }} penerima cair</p>
+            <div class="flex items-start justify-between gap-3 rounded-siskedo-lg border border-ink-200/80 bg-white p-3.5 shadow-siskedo-soft dark:border-ink-700/70 dark:bg-ink-800/70">
+                <div class="min-w-0">
+                    <p class="text-[11px] font-semibold uppercase tracking-wide text-sky-700 dark:text-sky-300">Dana Cair</p>
+                    <p class="mt-1 text-lg font-bold leading-8 text-ink-900 dark:text-white sm:text-xl">Rp {{ $totalDana }}</p>
+                    <p class="mt-0.5 text-xs text-ink-500 dark:text-ink-400">{{ number_format($totalCair) }} penerima cair</p>
+                </div>
+                <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-siskedo-md bg-sky-50 text-sky-600 dark:bg-sky-900/30 dark:text-sky-300">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M3 7h18v10H3zM3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2M16 13h2"/></svg>
+                </span>
             </div>
         </div>
     </section>

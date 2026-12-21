@@ -199,3 +199,4 @@
 - Mengganti header generik, kartu statistik kosong, dan blok "Rekapitulasi per Jenis Bantuan" dengan satu hero card PIP berlatar gradien soft (brand → putih → sky) dan aksen blur dekoratif, badge "Program Indonesia Pintar" + tahun/tahap aktif, judul, deskripsi relevan, dan tombol **Import Excel**.
 - Ringkasan PIP ditampilkan sebagai 4 kartu kaca lembut: Total Penerima, Sudah Diambil, Sudah Dicetak, dan Dana Cair (mengikuti filter tahun/tahap/kelas aktif).
 - Query `perJenis` yang tidak lagi dipakai dihapus dari `BantuanProgramIndex`.
+- Keempat kartu ringkasan memakai latar putih solid, border `ink-200`, bayangan lembut, dan ikon berwarna agar bentuk kartu tetap tegas di mode terang.
