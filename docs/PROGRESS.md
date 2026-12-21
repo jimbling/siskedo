@@ -217,3 +217,23 @@
 - Di Windows, mPDF/FPDI harus melepas objek pembaca sebelum berkas sumber/target ditimpa atau dihapus agar tidak terkunci.
 ### Sisa
 - Uji manual alur tarik & push PDF di browser lokal (pastikan PDF sudah di-generate e-Rapor), lalu deploy: `git pull` + `php artisan migrate` + `php artisan optimize:clear` di homelab; salin `BRIDGE_ERAPOR_PDF_DIR` ke `.env` bridge laptop.
+
+## Perbaikan Unduhan Arsip PDF Rapor
+### Selesai
+- Memperbaiki `RaporArsipDownloadController::unduhSatu()` yang error `TypeError` karena `Storage::download()` mengembalikan `StreamedResponse`, sedangkan method dideklarasikan bertipe `Illuminate\Http\Response`. Return type `unduhSatu()` dan `unduhMassal()` diubah ke `Symfony\Component\HttpFoundation\Response`.
+- Memperbaiki unduhan massal ZIP: `ZipArchive::open('php://output')` gagal karena stream output tidak dapat di-seek. Sekarang ZIP dibuat di berkas sementara, dialirkan lewat `response()->streamDownload()`, lalu berkas sementara dihapus otomatis.
+- Test baru `test_unduh_satu_dan_massal_arsip_pdf` di `tests/Feature/RaporArsipTest.php` memverifikasi unduhan PDF tunggal (header & isi) serta arsip ZIP berisi berkas arsip. Total `RaporArsipTest` = 4 passed, 25 assertion.
+### Keputusan
+- Unduhan arsip tetap privat lewat route berizin `rapor.view`; berkas ZIP tidak disimpan permanen di server.
+
+## Konfirmasi Modal Tolak & Setujui Antrean e-Rapor
+### Selesai
+- Menghapus `wire:confirm` (dialog bawaan browser) pada tombol **Tolak** antrean push di tab Tarik e-Rapor dan menggantinya dengan `<flux:modal name="tolak-inbox">` yang dibuka lewat `bukaTolakInbox()`.
+- Modal Tolak menampilkan ringkasan informatif (semester & tahun ajaran e-Rapor, jumlah siswa, jumlah PDF staging yang akan dihapus, pengirim, waktu diterima, tujuan penyimpanan), kolom catatan penolakan opsional (maks 500 karakter, tersimpan di `erapor_inbox.catatan`), serta tombol konfirmasi dengan status loading. Ditambah `tutupTolakInbox()` dan parameter opsional `$catatan` pada `tolakInbox()`.
+- Modal **Setujui & Simpan** (`konfirmasi-erapor`) diperkaya: kartu statistik Siap disimpan / Akan ditimpa / PDF siap, panel tujuan penyimpanan + info antrean, peringatan penimpaan, info arsip PDF otomatis, dan tombol "Setujui & Simpan X Rapor" dengan status loading. Ditambah method `jumlahPdfErapSiap()` dan data `eraporTujuanTahunAjaran` untuk modal.
+- Test baru `test_modal_tolak_antrean_menampilkan_ringkasan_dan_menyimpan_catatan` di `tests/Feature/ErapPushInboxTest.php`. `ErapBridgeTest`, `ErapPushInboxTest`, `ErapRaporPdfTest` = 14 passed, 240 assertion.
+### Keputusan
+- Semua konfirmasi aksi berisiko di tab Tarik e-Rapor memakai modal Flux (bukan dialog browser) dan menyimpan alasan penolakan untuk jejak audit/riwayat antrean.
+### Sisa
+- Uji manual tampilan modal di browser lokal untuk mode terang/gelap dan perangkat HP.
+- Catatan deploy homelab: setelah `git pull` wajib menjalankan `php artisan migrate --force` agar tabel `erapor_pdf_staging` tersedia (bila terlewat, halaman `/akademik/rapor` dan unggah PDF push menghasilkan error 500 `no such table: erapor_pdf_staging`). Setelah migrasi, kirim ulang `push-rapor.bat <semester_id>` agar PDF diunggah ke antrean yang sudah ada (antrean data terdeteksi duplikat, tidak digandakan).
