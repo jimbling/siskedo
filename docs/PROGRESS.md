@@ -172,6 +172,10 @@
 - Uji end-to-end ke homelab setelah listrik menyala (via Tailscale `100.127.44.119:8095`).
 - Opsional: autostart bridge di laptop dan penjadwalan push.
 
+## Panduan Pengguna Integrasi e-Rapor Bridge
+### Selesai
+- Menambahkan `docs/PANDUAN-ERAPOR-BRIDGE.md`: penjelasan arah tarik vs unggah, peta kredensial, topologi koneksi, langkah setup tarik/unggah, uji `--ping`/`--dry-run`/kirim antrean, alur tinjau & simpan, rotasi secret, troubleshooting, keamanan, dan ringkasan perintah bridge.
+
 ## Cetak Surat Keterangan Bantuan Lainnya (`/bantuan-lainnya`)
 ### Selesai
 - Tombol **Cetak surat keterangan** per penerima dan **Cetak Masal** (sesuai filter aktif: jenis, tahun, status, pencarian) di halaman `/bantuan-lainnya`, memakai mesin surat yang sama dengan PIP (`BantuanSuratService`) dan rute unduh UUID `bantuan.surat.download` / `bantuan.cetak-masal-download` (PDF disimpan di R2, record ditandai `sudah_dicetak`).
