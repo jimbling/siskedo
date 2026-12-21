@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Livewire\Akademik;
 
 use App\Models\ErapInbox;
+use App\Models\ErapPdfStaging;
 use App\Models\Kelas;
 use App\Models\Rapor;
 use App\Models\RaporArsip;
@@ -37,30 +38,49 @@ class RaporIndex extends Component
 
     // Filter rekap
     public ?int $tahunAjaranId = null;
+
     public string $semester = '';
+
     public ?int $kelasId = null;
+
     public string $search = '';
+
     public bool $filterPerhatian = false;
 
     // Impor
     public $importFile = null;
+
     public ?int $importTahunAjaranId = null;
+
     public string $importSemester = 'Ganjil';
+
     public ?int $importKelasId = null;
+
     public array $pratinjau = [];
+
     public array $importMeta = [];
+
     public array $importPeringatan = [];
+
     public string $importSumber = '';
+
     public ?string $importError = null;
 
     // Tarik e-Rapor (Bridge lokal)
     public array $eraporSemesters = [];
+
     public string $eraporSemesterId = '';
+
     public ?int $eraporTahunAjaranId = null;
+
     public string $eraporSemester = 'Ganjil';
+
     public array $eraporPratinjau = [];
+
     public array $eraporMeta = [];
+
     public array $eraporPeringatan = [];
+
     public ?string $eraporError = null;
 
     // Antrean push dari laptop (Bridge -> SISKEDO)
@@ -68,18 +88,31 @@ class RaporIndex extends Component
 
     // Koneksi e-Rapor (kredensial pull & push)
     public string $koneksiPullUrl = '';
+
     public string $koneksiPullClientId = '';
+
     public string $koneksiPullSecret = '';
+
     public string $koneksiPullTimeout = '30';
+
     public string $koneksiPullAccessId = '';
+
     public string $koneksiPullAccessSecret = '';
+
     public bool $koneksiPullHapusAccess = false;
+
     public array $koneksiPullInfo = [];
+
     public array $koneksiPullUji = [];
+
     public bool $koneksiPushEnabled = true;
+
     public string $koneksiPushClientId = '';
+
     public string $koneksiPushSecret = '';
+
     public ?string $pushSecretBaru = null;
+
     public array $koneksiPushInfo = [];
 
     // Arsip PDF
@@ -98,11 +131,30 @@ class RaporIndex extends Component
         $this->importSemester = (string) ($aktif?->semester_aktif ?: 'Ganjil');
     }
 
-    public function updatedSearch(): void { $this->resetPage(); }
-    public function updatedTahunAjaranId(): void { $this->resetPage(); }
-    public function updatedSemester(): void { $this->resetPage(); }
-    public function updatedKelasId(): void { $this->resetPage(); }
-    public function updatedFilterPerhatian(): void { $this->resetPage(); }
+    public function updatedSearch(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatedTahunAjaranId(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatedSemester(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatedKelasId(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatedFilterPerhatian(): void
+    {
+        $this->resetPage();
+    }
 
     public function setTab(string $tab): void
     {
@@ -301,6 +353,7 @@ class RaporIndex extends Component
 
         if ($this->jumlahSiapErap() === 0) {
             Flux::toast(text: 'Tidak ada baris yang siap disimpan.', variant: 'warning', position: 'bottom-end');
+
             return;
         }
 
@@ -325,6 +378,7 @@ class RaporIndex extends Component
         if ($siap === 0) {
             $this->tutupKonfirmasiSimpanErap();
             Flux::toast(text: 'Tidak ada baris yang siap disimpan.', variant: 'warning', position: 'bottom-end');
+
             return;
         }
 
@@ -341,11 +395,18 @@ class RaporIndex extends Component
                 }
                 $hasil = $inboxService->commit($inbox, $this->eraporPratinjau, (int) $this->eraporTahunAjaranId, $this->eraporSemester, (int) auth()->id());
             } else {
-                $hasil = $sync->simpan($this->eraporPratinjau, (int) $this->eraporTahunAjaranId, $this->eraporSemester, (int) auth()->id());
+                $hasil = $sync->simpan(
+                    $this->eraporPratinjau,
+                    (int) $this->eraporTahunAjaranId,
+                    $this->eraporSemester,
+                    (int) auth()->id(),
+                    $this->eraporSemesterId !== '' ? $this->eraporSemesterId : null,
+                );
             }
         } catch (\Throwable $e) {
             $this->tutupKonfirmasiSimpanErap();
             $this->eraporError = $e->getMessage();
+
             return;
         }
 
@@ -361,12 +422,28 @@ class RaporIndex extends Component
         $this->resetPage();
 
         $awalan = $dariAntrean ? 'Antrean e-Rapor disimpan' : 'Tarik e-Rapor selesai';
+        $teks = "{$awalan}: {$hasil['baru']} rapor baru, {$hasil['ditimpa']} ditimpa, {$hasil['dilewati']} dilewati.";
+        $arsip = (array) ($hasil['arsip'] ?? []);
+        $jumlahArsip = (int) ($arsip['jumlah_arsip'] ?? 0);
+        if ($jumlahArsip > 0) {
+            $teks .= " Arsip PDF: {$jumlahArsip} kelas (".(int) ($arsip['jumlah_siswa'] ?? 0).' siswa).';
+        }
         Flux::toast(
-            text: "{$awalan}: {$hasil['baru']} rapor baru, {$hasil['ditimpa']} ditimpa, {$hasil['dilewati']} dilewati.",
+            text: $teks,
             variant: 'success',
             duration: 8000,
             position: 'bottom-end',
         );
+
+        $pesanArsip = array_values(array_filter((array) ($arsip['pesan'] ?? []), 'is_string'));
+        if ($pesanArsip !== []) {
+            Flux::toast(
+                text: 'Arsip PDF e-Rapor: '.implode(' ', array_slice($pesanArsip, 0, 2)),
+                variant: 'warning',
+                duration: 10000,
+                position: 'bottom-end',
+            );
+        }
     }
 
     // ---------------------------------------------------------------------
@@ -648,6 +725,7 @@ class RaporIndex extends Component
         $arsip = $this->arsipQuery()->where('uuid', $uuid)->first();
         if (! $arsip) {
             Flux::toast(text: 'Arsip tidak ditemukan.', variant: 'warning', position: 'bottom-end');
+
             return;
         }
 
@@ -674,6 +752,7 @@ class RaporIndex extends Component
 
         if (! $arsip) {
             Flux::toast(text: 'Arsip tidak ditemukan atau sudah dihapus.', variant: 'warning', position: 'bottom-end');
+
             return;
         }
 
@@ -773,6 +852,7 @@ class RaporIndex extends Component
 
         if ($this->jumlahSiapSimpan() === 0) {
             Flux::toast(text: 'Tidak ada baris yang siap disimpan. Periksa konflik atau centang minimal satu baris.', variant: 'warning', position: 'bottom-end');
+
             return;
         }
 
@@ -805,6 +885,7 @@ class RaporIndex extends Component
         if ($this->jumlahSiapSimpan() === 0) {
             $this->tutupKonfirmasiSimpan();
             Flux::toast(text: 'Tidak ada baris yang siap disimpan.', variant: 'warning', position: 'bottom-end');
+
             return;
         }
 
@@ -822,6 +903,7 @@ class RaporIndex extends Component
         } catch (\Throwable $e) {
             $this->tutupKonfirmasiSimpan();
             $this->importError = $e->getMessage();
+
             return;
         }
 
@@ -948,6 +1030,8 @@ class RaporIndex extends Component
         $inboxRiwayat = collect();
         $inboxAktif = null;
         $inboxTerakhir = null;
+        $pdfStagingCounts = collect();
+        $inboxPdfStagingCount = 0;
 
         if (auth()->user()?->can('rapor.import')) {
             $kolomRingan = [
@@ -973,6 +1057,18 @@ class RaporIndex extends Component
                     ->where('uuid', $this->eraporInboxAktif)
                     ->first($kolomRingan);
             }
+
+            $uuidPending = $inboxPending->pluck('uuid')->filter()->all();
+            if ($uuidPending !== []) {
+                $pdfStagingCounts = ErapPdfStaging::query()
+                    ->whereIn('inbox_uuid', $uuidPending)
+                    ->selectRaw('inbox_uuid, count(*) as total')
+                    ->groupBy('inbox_uuid')
+                    ->pluck('total', 'inbox_uuid');
+            }
+            if ($inboxAktif) {
+                $inboxPdfStagingCount = (int) ($pdfStagingCounts[$inboxAktif->uuid] ?? 0);
+            }
         }
 
         return view('livewire.akademik.rapor-index', [
@@ -980,6 +1076,8 @@ class RaporIndex extends Component
             'inboxRiwayat' => $inboxRiwayat,
             'inboxAktif' => $inboxAktif,
             'inboxTerakhir' => $inboxTerakhir,
+            'pdfStagingCounts' => $pdfStagingCounts,
+            'inboxPdfStagingCount' => $inboxPdfStagingCount,
             'pushEndpoint' => url('/api/erapor/ingest'),
             'records' => $records,
             'stats' => $stats,

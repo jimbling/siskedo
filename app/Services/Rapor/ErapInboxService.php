@@ -7,6 +7,7 @@ namespace App\Services\Rapor;
 use App\Models\ErapInbox;
 use App\Models\TahunAjaran;
 use App\Services\AuditLogger;
+use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
 use RuntimeException;
 
@@ -21,8 +22,8 @@ final class ErapInboxService
 
     public function __construct(
         private readonly ErapRaporSyncService $sync,
-    ) {
-    }
+        private readonly ErapRaporPdfService $pdf,
+    ) {}
 
     /**
      * Tentukan tahun ajaran & semester SISKEDO dari info semester e-Rapor.
@@ -169,6 +170,7 @@ final class ErapInboxService
         foreach ($baris as $row) {
             if (! is_array($row)) {
                 $hasil['dilewati']++;
+
                 continue;
             }
 
@@ -186,14 +188,17 @@ final class ErapInboxService
 
             if (! empty($row['lewati']) || empty($row['ditemukan']) || empty($row['siswa_id'])) {
                 $hasil['dilewati']++;
+
                 continue;
             }
             if (! empty($row['nama_beda']) && empty($row['terima_nama_beda'])) {
                 $hasil['dilewati']++;
+
                 continue;
             }
             if (empty($row['kelas_id']) || empty($row['nilai'])) {
                 $hasil['dilewati']++;
+
                 continue;
             }
 
@@ -207,10 +212,11 @@ final class ErapInboxService
     }
 
     /**
-     * Simpan baris pratinjau yang sudah ditinjau admin, lalu tandai antrean selesai.
+     * Simpan baris pratinjau yang sudah ditinjau admin, arsipkan PDF staging
+     * yang ikut diunggah, lalu tandai antrean selesai.
      *
      * @param  list<array<string, mixed>>  $baris
-     * @return array{baru: int, ditimpa: int, dilewati: int}
+     * @return array{baru: int, ditimpa: int, dilewati: int, arsip: array{jumlah_arsip: int, jumlah_siswa: int, tidak_tersedia: int, pesan: list<string>}}
      */
     public function commit(ErapInbox $inbox, array $baris, int $tahunAjaranId, string $semester, ?int $userId = null): array
     {
@@ -218,7 +224,23 @@ final class ErapInboxService
             throw new RuntimeException('Antrean ini sudah diproses.');
         }
 
-        $hasil = $this->sync->simpan($baris, $tahunAjaranId, $semester, $userId);
+        $hasil = $this->sync->simpan(
+            $baris,
+            $tahunAjaranId,
+            $semester,
+            $userId,
+            $inbox->semester_id,
+            $inbox->uuid,
+        );
+
+        try {
+            $this->pdf->hapusStaging($inbox->uuid);
+        } catch (\Throwable $e) {
+            Log::warning('Gagal membersihkan staging PDF e-Rapor setelah commit.', [
+                'inbox_uuid' => $inbox->uuid,
+                'message' => $e->getMessage(),
+            ]);
+        }
 
         $inbox->forceFill([
             'status' => ErapInbox::STATUS_COMMITTED,
@@ -259,6 +281,15 @@ final class ErapInboxService
             'diproses_pada' => now(),
             'catatan' => $catatan !== '' ? $catatan : 'Ditolak admin.',
         ])->save();
+
+        try {
+            $this->pdf->hapusStaging($inbox->uuid);
+        } catch (\Throwable $e) {
+            Log::warning('Gagal membersihkan staging PDF e-Rapor setelah penolakan.', [
+                'inbox_uuid' => $inbox->uuid,
+                'message' => $e->getMessage(),
+            ]);
+        }
 
         AuditLogger::record(
             self::AUDIT_EVENT,

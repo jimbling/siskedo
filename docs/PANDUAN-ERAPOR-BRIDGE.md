@@ -56,6 +56,7 @@ URL:
 |---|---|
 | Kartu **Tarik** → URL Bridge | Alamat API Bridge, mis. `http://127.0.0.1:8536` (satu laptop) |
 | Bridge `.env` → `BRIDGE_PUSH_URL` | Alamat dasar SISKEDO, mis. `http://127.0.0.1:8000` atau `http://100.127.44.119:8095` |
+| Bridge `.env` → `BRIDGE_ERAPOR_PDF_DIR` | Folder `public` e-Rapor (berisi subfolder `pdf/`), dipakai untuk endpoint PDF tarik dan unggah PDF push |
 
 `BRIDGE_PUSH_URL` boleh diisi alamat dasar SISKEDO; Bridge otomatis menambahkan `/api/erapor/ingest`.
 
@@ -87,6 +88,8 @@ Di `C:\erapor-bridge\.env`:
 BRIDGE_LISTEN=127.0.0.1:8536
 BRIDGE_CLIENT_ID=siskedo
 BRIDGE_CLIENT_SECRET=<secret acak panjang>
+# Folder public e-Rapor (berisi subfolder pdf/) agar PDF rapor ikut diarsipkan
+BRIDGE_ERAPOR_PDF_DIR=C:\newappraporsd2025\wwwroot\public
 ```
 
 Jalankan API Bridge:
@@ -126,6 +129,7 @@ Klik **Uji Koneksi**. Jika berhasil akan tampil adapter, versi API, jumlah semes
 3. Klik **Cek & Pratinjau**.
 4. Periksa ringkasan dan peringatan (nama beda, mapel tidak dikenali, dsb.).
 5. Klik **Simpan** setelah yakin. Data belum masuk ke tabel rapor sebelum disimpan.
+6. Jika `BRIDGE_ERAPOR_PDF_DIR` sudah diatur di Bridge dan PDF rapor tersedia, SISKEDO otomatis mengunduh PDF tiap siswa lalu menggabungkannya per kelas menjadi satu **arsip PDF** (lihat tab **Arsip PDF**). Kolom PDF pada pratinjau menandai siswa yang PDF-nya tersedia. Kegagalan mengambil/menggabung PDF tidak membatalkan penyimpanan data rapor — cukup tampil peringatan.
 
 ---
 
@@ -160,6 +164,8 @@ BRIDGE_PUSH_URL=http://100.127.44.119:8095
 BRIDGE_PUSH_CLIENT_ID=siskedo-laptop
 BRIDGE_PUSH_CLIENT_SECRET=<secret yang dibuat di SISKEDO>
 BRIDGE_PUSH_TIMEOUT=60
+# Opsional: folder public e-Rapor (berisi subfolder pdf/) agar PDF rapor ikut dikirim ke arsip SISKEDO
+BRIDGE_ERAPOR_PDF_DIR=C:\newappraporsd2025\wwwroot\public
 ```
 
 Opsional bila SISKEDO di balik Cloudflare Access:
@@ -243,10 +249,14 @@ Tujuan      : tahun ajaran #4 / Ganjil
 Jumlah siswa: 67
 Ringkasan   : 67 siap disimpan, 67 akan ditimpa, 0 nama berbeda, 0 NISN tidak ditemukan, 0 dilewati
 
+PDF rapor   : 67 terkirim, 0 gagal/tidak ditemukan
+
 Data masuk ANTREAN di SISKEDO. Buka SISKEDO -> Rapor -> Tarik e-Rapor -> Antrean dari Laptop untuk meninjau lalu menyimpan.
 ```
 
 Mengirim ulang data yang sama saat antrean masih `pending` tidak akan menggandakan data; SISKEDO mendeteksinya sebagai duplikat.
+
+Bila `BRIDGE_ERAPOR_PDF_DIR` diisi folder `public` e-Rapor, Bridge mengunggah PDF tiap siswa ke endpoint staging `POST /api/erapor/pdf?inbox_id=...&nisn=...` (HMAC yang sama dengan push, body PDF mentah, header `X-Pdf-Filename`). Jumlah PDF yang siap tampil di daftar antrean ("N PDF siap") dan pada ringkasan antrean. Bila variabel dibiarkan kosong/folder tidak ditemukan, pengiriman data rapor tetap jalan dan baris PDF dilaporkan `dilewati`.
 
 ### 5.6 Tinjau dan simpan di SISKEDO
 
@@ -255,8 +265,10 @@ Mengirim ulang data yang sama saat antrean masih `pending` tidak akan menggandak
 3. Klik **Tinjau** pada antrean yang diinginkan.
 4. Pilih **Tahun Ajaran SISKEDO** dan **Semester SISKEDO**.
 5. Periksa pratinjau dan peringatan yang tampil.
-6. Klik **Simpan** untuk memproses antrean. Riwayat akan menampilkan jumlah baru, ditimpa, dilewati, dan admin yang memproses.
-7. Untuk membatalkan, gunakan **Tolak** atau **Batalkan Tinjauan** — data tidak disimpan.
+6. Klik **Simpan** untuk memproses antrean. Riwayat akan menampilkan jumlah baru, ditimpa, dilewati, dan admin yang memproses. PDF staging digabung per kelas menjadi satu arsip PDF (sumber `erapor`) lalu staging dibersihkan. Bila arsip per kelas sudah ada untuk tahun ajaran/semester yang sama, arsip tersebut diperbarui (tidak digandakan).
+7. Untuk membatalkan, gunakan **Tolak** atau **Batalkan Tinjauan** — data tidak disimpan dan PDF staging ikut dihapus.
+
+> Kegagalan menggabung/mengarsipkan PDF hanya memunculkan peringatan; data rapor tetap tersimpan. Batas ukuran satu PDF diatur lewat `RAPOR_MAX_PDF_KB` (default 10240 KB).
 
 ---
 
@@ -307,6 +319,8 @@ Samakan nilai di kedua sisi:
 | Antrean tidak muncul di SISKEDO | Belum klik Muat Ulang, atau kiriman masuk ke SISKEDO lain | Pastikan URL `BRIDGE_PUSH_URL` menunjuk SISKEDO yang sedang dibuka, lalu klik **Muat Ulang** |
 | Kirim ulang menghasilkan `duplikat` | Antrean identik masih `pending` | Itu normal/idempoten; tinjau antrean yang sudah ada |
 | `BRIDGE_PUSH_URL` benar tapi tetap gagal | Firewall Windows/homelab memblokir port, atau port berbeda | Pastikan port SISKEDO terbuka di jaringan/Tailscale, gunakan port yang benar |
+| Push sukses tetapi baris `PDF rapor: dilewati` | `BRIDGE_ERAPOR_PDF_DIR` kosong atau folder tidak ditemukan | Isi dengan folder `public` e-Rapor (mis. `C:\newappraporsd2025\wwwroot\public`), pastikan subfolder `pdf/<semester>/` berisi PDF hasil generate e-Rapor |
+| PDF tidak ikut terarsip saat tarik/commit | PDF siswa belum di-generate e-Rapor, link `pdf` kosong, atau folder tidak sesuai | Generate/cetak rapor di e-Rapor dulu; pastikan `BRIDGE_ERAPOR_PDF_DIR` benar; kegagalan PDF tidak membatalkan simpan data rapor |
 
 ---
 
@@ -318,6 +332,7 @@ Samakan nilai di kedua sisi:
 - Jika Bridge harus diakses dari mesin lain, gunakan **Tailscale Serve** atau **Cloudflare Tunnel + Access**; jangan expose port `8536` ke internet.
 - Ganti secret secara berkala atau segera jika diduga bocor.
 - Akses ke halaman **Koneksi e-Rapor** dibatasi izin `rapor.manage`; penyimpanan rapor dibatasi izin `rapor.import`.
+- Berkas PDF rapor hanya disimpan di storage privat (`storage/app/private`) dan diunduh lewat route berotorisasi; PDF staging antrean dibersihkan setelah antrean disimpan/ditolak. Isi PDF tidak dicatat di log.
 
 ---
 

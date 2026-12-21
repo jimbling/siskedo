@@ -4,14 +4,13 @@ declare(strict_types=1);
 
 namespace App\Services\Rapor;
 
+use App\Models\Kelas;
 use App\Models\RaporArsip;
 use App\Models\TahunAjaran;
-use App\Models\Kelas;
 use App\Services\AuditLogger;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use RuntimeException;
-use ZipArchive;
 
 class RaporArsipService
 {
@@ -28,7 +27,9 @@ class RaporArsipService
         string $namaFileAsli,
         string $tempPath,
         int $jumlahSiswa,
-        int $user,
+        ?int $user = null,
+        string $sumber = 'pdf',
+        bool $gantiJikaAda = false,
     ): RaporArsip {
         $tahunAjaran = TahunAjaran::query()->find($tahunAjaranId);
         if (! $tahunAjaran) {
@@ -44,7 +45,7 @@ class RaporArsipService
         $disk = Storage::disk('local');
         $disk->put($targetPath, file_get_contents($tempPath));
 
-        $arsip = RaporArsip::query()->create([
+        $atribut = [
             'tahun_ajaran_id' => $tahunAjaranId,
             'kelas_id' => $kelasId,
             'semester' => $semester,
@@ -52,15 +53,32 @@ class RaporArsipService
             'path' => $targetPath,
             'ukuran_bytes' => filesize($tempPath) ?: 0,
             'jumlah_siswa' => max(0, $jumlahSiswa),
-            'sumber' => 'pdf',
-            'diunggah_oleh' => $user,
-        ]);
+            'sumber' => in_array($sumber, ['pdf', 'erapor'], true) ? $sumber : 'pdf',
+            'diunggah_oleh' => $user !== null && $user > 0 ? $user : null,
+        ];
+
+        $arsip = null;
+        if ($gantiJikaAda) {
+            $arsip = RaporArsip::query()
+                ->where('tahun_ajaran_id', $tahunAjaranId)
+                ->where('semester', $semester)
+                ->when($kelasId !== null, fn ($q) => $q->where('kelas_id', $kelasId))
+                ->when($kelasId === null, fn ($q) => $q->whereNull('kelas_id'))
+                ->orderByDesc('id')
+                ->first();
+        }
+
+        if ($arsip) {
+            $arsip->update($atribut);
+        } else {
+            $arsip = RaporArsip::query()->create($atribut);
+        }
 
         AuditLogger::record(
             'rapor.arsip.disimpan',
             $arsip,
             [],
-            ['path' => $arsip->path, 'ukuran_bytes' => $arsip->ukuran_bytes],
+            ['path' => $arsip->path, 'ukuran_bytes' => $arsip->ukuran_bytes, 'sumber' => $arsip->sumber],
         );
 
         return $arsip;

@@ -7,6 +7,7 @@ namespace App\Models;
 use App\Models\Concerns\HasUuidRouteKey;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Antrean payload rapor yang diunggah Bridge e-Rapor dari laptop/sekolah.
@@ -17,7 +18,9 @@ class ErapInbox extends Model
     use HasUuidRouteKey;
 
     public const STATUS_PENDING = 'pending';
+
     public const STATUS_COMMITTED = 'committed';
+
     public const STATUS_REJECTED = 'rejected';
 
     protected $table = 'erapor_inbox';
@@ -59,6 +62,11 @@ class ErapInbox extends Model
     public function pemroses(): BelongsTo
     {
         return $this->belongsTo(User::class, 'diproses_oleh');
+    }
+
+    public function pdfStaging(): HasMany
+    {
+        return $this->hasMany(ErapPdfStaging::class, 'inbox_uuid', 'uuid');
     }
 
     /** @return list<array<string, mixed>> */

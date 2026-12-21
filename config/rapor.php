@@ -12,6 +12,9 @@ return [
     // Batas ukuran berkas impor (KB).
     'max_import_kb' => 10240,
 
+    // Batas ukuran satu berkas PDF rapor e-Rapor yang diunggah lewat push (KB).
+    'max_pdf_kb' => (int) env('RAPOR_MAX_PDF_KB', 10240),
+
     // Ambang default "perlu perhatian" bila belum diatur di tabel settings.
     'ambang_default' => 75,
 ];

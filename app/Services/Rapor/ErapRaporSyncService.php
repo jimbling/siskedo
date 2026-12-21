@@ -8,6 +8,7 @@ use App\Models\Kelas;
 use App\Models\Rapor;
 use App\Models\TahunAjaran;
 use App\Services\AuditLogger;
+use Illuminate\Support\Collection;
 use InvalidArgumentException;
 
 /**
@@ -20,8 +21,8 @@ final class ErapRaporSyncService
         private readonly ErapBridgeClient $client,
         private readonly RaporImportService $importer,
         private readonly MataPelajaranResolver $resolver,
-    ) {
-    }
+        private readonly ErapRaporPdfService $pdf,
+    ) {}
 
     /**
      * @return array{health: array<string, mixed>, meta: array<string, mixed>, semester: list<array<string, mixed>>}
@@ -122,7 +123,7 @@ final class ErapRaporSyncService
 
         $items = array_values(array_filter($items, 'is_array'));
 
-        /** @var \Illuminate\Support\Collection<int, Kelas> $kelasByTingkat */
+        /** @var Collection<int, Kelas> $kelasByTingkat */
         $kelasByTingkat = Kelas::query()->get()->keyBy(fn (Kelas $k): int => (int) $k->tingkat);
 
         $peringatanGlobal = [];
@@ -209,17 +210,20 @@ final class ErapRaporSyncService
                     if ($label !== '' && ! in_array($label, $takDikenal, true)) {
                         $takDikenal[] = $label;
                     }
+
                     continue;
                 }
 
                 $angka = $n['nilai'] ?? null;
                 if (! is_numeric($angka)) {
                     $peringatan[] = "Nilai {$mapel->nama} untuk ".($nama ?: 'siswa tanpa nama').' tidak valid dan dilewati.';
+
                     continue;
                 }
                 $angka = (float) $angka;
                 if ($angka < 0 || $angka > 100) {
                     $peringatan[] = "Nilai {$mapel->nama} untuk ".($nama ?: 'siswa tanpa nama').' di luar rentang 0-100 dan dilewati.';
+
                     continue;
                 }
                 if (isset($dipakaiMapel[$mapel->id])) {
@@ -292,6 +296,8 @@ final class ErapRaporSyncService
             $tanggal = $this->normalisasiTanggal($item['tanggal_rapor']['tanggal'] ?? null);
             $wali = (array) ($kelasErap['wali_kelas'] ?? []);
             $sekolah = (array) ($item['sekolah'] ?? []);
+            $pdf = (array) ($item['pdf'] ?? []);
+            $pdfUrl = $this->bersih($pdf['url'] ?? ($pdf['pelengkap']['url'] ?? null));
 
             $lewatiDefault = ! $match['ditemukan'] || $duplikat || $nilai === [] || ! $kelasSiskedo;
 
@@ -327,6 +333,9 @@ final class ErapRaporSyncService
                 'kepala_sekolah_nama' => $this->bersih($sekolah['nm_kepsek'] ?? null),
                 'kepala_sekolah_nip' => $this->bersih($sekolah['nip_kepsek'] ?? null),
                 'fase' => $this->bersih($kelasErap['fase'] ?? null),
+                'erapor_semester_id' => $semesterId,
+                'pdf_url' => $pdfUrl,
+                'pdf_tersedia' => $pdfUrl !== null,
                 'peringatan' => $peringatan,
             ];
         }
@@ -344,37 +353,55 @@ final class ErapRaporSyncService
     }
 
     /**
-     * Simpan baris pratinjau yang siap ke tabel rapor SISKEDO (per kelas, transaksional).
+     * Simpan baris pratinjau yang siap ke tabel rapor SISKEDO (per kelas, transaksional),
+     * lalu arsipkan PDF rapor e-Rapor per kelas bila tersedia.
      *
      * @param  list<array<string, mixed>>  $baris
-     * @return array{baru: int, ditimpa: int, dilewati: int}
+     * @return array{baru: int, ditimpa: int, dilewati: int, arsip: array{jumlah_arsip: int, jumlah_siswa: int, tidak_tersedia: int, pesan: list<string>}}
      */
-    public function simpan(array $baris, int $tahunAjaranId, string $semester, ?int $userId = null): array
-    {
+    public function simpan(
+        array $baris,
+        int $tahunAjaranId,
+        string $semester,
+        ?int $userId = null,
+        ?string $semesterId = null,
+        ?string $inboxUuid = null,
+    ): array {
         if (! in_array($semester, Rapor::SEMESTERS, true)) {
             throw new InvalidArgumentException('Semester SISKEDO tidak valid.');
         }
 
         $groups = [];
         $dilewati = 0;
+        $semesterIdDariBaris = null;
 
         foreach ($baris as $row) {
             if (! is_array($row)) {
                 $dilewati++;
+
                 continue;
             }
             if (! empty($row['lewati']) || empty($row['ditemukan']) || empty($row['siswa_id'])) {
                 $dilewati++;
+
                 continue;
             }
             if (! empty($row['nama_beda']) && empty($row['terima_nama_beda'])) {
                 $dilewati++;
+
                 continue;
             }
             $kelasId = (int) ($row['kelas_id'] ?? 0);
             if ($kelasId <= 0 || empty($row['nilai'])) {
                 $dilewati++;
+
                 continue;
+            }
+            if ($semesterIdDariBaris === null) {
+                $semesterErap = $this->bersih($row['erapor_semester_id'] ?? null);
+                if ($semesterErap !== null) {
+                    $semesterIdDariBaris = $semesterErap;
+                }
             }
             $groups[$kelasId][] = $row;
         }
@@ -398,7 +425,29 @@ final class ErapRaporSyncService
             $dilewati += $hasil['dilewati'];
         }
 
-        $ringkasan = ['baru' => $baru, 'ditimpa' => $ditimpa, 'dilewati' => $dilewati];
+        $arsip = [
+            'jumlah_arsip' => 0,
+            'jumlah_siswa' => 0,
+            'tidak_tersedia' => 0,
+            'pesan' => [],
+        ];
+
+        if ($baru > 0 || $ditimpa > 0) {
+            try {
+                $arsip = $this->pdf->arsipkan(
+                    $baris,
+                    $tahunAjaranId,
+                    $semester,
+                    $semesterId ?? $semesterIdDariBaris,
+                    $inboxUuid,
+                    $userId,
+                );
+            } catch (\Throwable $e) {
+                $arsip['pesan'][] = 'Gagal mengarsipkan PDF e-Rapor: '.$e->getMessage();
+            }
+        }
+
+        $ringkasan = ['baru' => $baru, 'ditimpa' => $ditimpa, 'dilewati' => $dilewati, 'arsip' => $arsip];
 
         AuditLogger::record(
             'rapor.erapor.sync',

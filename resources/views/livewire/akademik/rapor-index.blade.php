@@ -497,8 +497,10 @@
                         <div class="mt-2 font-semibold">Isi di <code>C:\erapor-bridge\.env</code> pada laptop:</div>
                         <pre class="mt-1 overflow-x-auto rounded bg-white p-2 font-mono text-[11px] leading-relaxed text-ink-800 dark:bg-ink-950 dark:text-ink-100">BRIDGE_PUSH_URL={{ $pushEndpoint }}
 BRIDGE_PUSH_CLIENT_ID={{ ($koneksiPushInfo['client_id'] ?? '') !== '' ? $koneksiPushInfo['client_id'] : 'siskedo-laptop' }}
-BRIDGE_PUSH_CLIENT_SECRET=&lt;secret yang dibuat di kartu ini&gt;</pre>
+BRIDGE_PUSH_CLIENT_SECRET=&lt;secret yang dibuat di kartu ini&gt;
+BRIDGE_ERAPOR_PDF_DIR=C:\newappraporsd2025\wwwroot\public</pre>
                         <div class="mt-2">Uji dari laptop: <code>push-rapor.bat --ping</code> &middot; <code>push-rapor.bat 20261 --dry-run</code> &middot; <code>push-rapor.bat 20261</code></div>
+                        <div class="mt-2">Jika <code>BRIDGE_ERAPOR_PDF_DIR</code> diisi folder <code>public</code> e-Rapor, Bridge juga mengunggah berkas PDF rapor tiap siswa agar diarsipkan otomatis per kelas di SISKEDO.</div>
                     </div>
 
                     <div class="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
@@ -594,7 +596,13 @@ BRIDGE_PUSH_CLIENT_SECRET=&lt;secret yang dibuat di kartu ini&gt;</pre>
                                             <div class="text-[11px] text-ink-400">{{ $item->tahun_ajaran_erapor ?? '-' }} &middot; {{ $item->semester_label_erapor ?? '-' }}</div>
                                         </td>
                                         <td class="py-2.5 pr-3 text-xs text-ink-600 dark:text-ink-300">{{ $item->client_id ?: '-' }}</td>
-                                        <td class="py-2.5 pr-3 text-sm text-ink-800 dark:text-ink-100">{{ $item->jumlah_siswa }}</td>
+                                        <td class="py-2.5 pr-3 text-sm text-ink-800 dark:text-ink-100">
+                                            {{ $item->jumlah_siswa }}
+                                            @php $pdfTerkirim = (int) ($pdfStagingCounts[$item->uuid] ?? 0); @endphp
+                                            @if($pdfTerkirim > 0)
+                                                <div class="text-[11px] font-normal text-emerald-700 dark:text-emerald-300">{{ $pdfTerkirim }} PDF siap</div>
+                                            @endif
+                                        </td>
                                         <td class="py-2.5 pr-3 text-xs text-ink-600 dark:text-ink-300">
                                             {{ $item->tahunAjaran?->tahun_ajaran ?? '-' }} &middot; {{ $item->semester ?? '-' }}
                                         </td>
@@ -637,6 +645,7 @@ BRIDGE_PUSH_CLIENT_SECRET=&lt;secret yang dibuat di kartu ini&gt;</pre>
                         <h3 class="text-base font-semibold text-ink-900 dark:text-white">Tinjau Antrean dari Laptop</h3>
                         <p class="mt-1 text-sm text-ink-500 dark:text-ink-400">
                             Antrean semester {{ $inboxAktif?->semester_id ?? '-' }} &middot; {{ $inboxAktif?->jumlah_siswa ?? 0 }} siswa &middot;
+                            {{ $inboxPdfStagingCount }} PDF terunggah &middot;
                             dikirim {{ $inboxAktif?->diterima_pada?->format('d/m/Y H:i') ?? '-' }} oleh {{ $inboxAktif?->client_id ?: '-' }}.
                         </p>
                     </div>
@@ -736,7 +745,7 @@ BRIDGE_PUSH_CLIENT_SECRET=&lt;secret yang dibuat di kartu ini&gt;</pre>
                 <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
                     <div>
                         <h3 class="text-base font-semibold text-ink-900 dark:text-white">Arsip PDF Rapor</h3>
-                        <p class="mt-0.5 text-xs text-ink-500 dark:text-ink-400">Berkas PDF hasil impor yang diarsipkan otomatis. {{ $arsip->count() }} berkas tersimpan.</p>
+                        <p class="mt-0.5 text-xs text-ink-500 dark:text-ink-400">Berkas PDF hasil impor maupun tarik/unggah e-Rapor yang diarsipkan otomatis per kelas. {{ $arsip->count() }} berkas tersimpan.</p>
                     </div>
                     <a href="{{ route('akademik.rapor.arsip') }}" wire:navigate class="rounded-siskedo-md border border-ink-200 px-3 py-1.5 text-xs font-medium text-ink-600 hover:bg-ink-50 dark:border-ink-700 dark:text-ink-300 dark:hover:bg-ink-800">Buka Halaman Arsip (filter &amp; unduh massal)</a>
                 </div>
@@ -985,6 +994,9 @@ BRIDGE_PUSH_CLIENT_SECRET=&lt;secret yang dibuat di kartu ini&gt;</pre>
                                     <td class="py-3 pr-3">
                                         <div class="text-xs font-medium text-ink-800 dark:text-ink-100">{{ $row['nisn'] ?? '-' }}</div>
                                         <div class="mt-1 text-[11px] text-ink-400">{{ $row['kelas'] ?? '-' }}</div>
+                                        @if(!empty($row['pdf_tersedia']))
+                                            <span class="mt-1 inline-block rounded-full bg-emerald-50 px-1.5 py-0.5 text-[10px] font-medium text-emerald-700 dark:bg-emerald-900/20 dark:text-emerald-300">PDF tersedia</span>
+                                        @endif
                                     </td>
                                     <td class="py-3 pr-3">
                                         <div class="text-sm font-medium text-ink-800 dark:text-ink-100">{{ ($row['nama'] ?? '') !== '' ? $row['nama'] : '(tanpa nama)' }}</div>

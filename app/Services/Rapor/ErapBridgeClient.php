@@ -14,10 +14,15 @@ use Throwable;
 final class ErapBridgeClient
 {
     private readonly string $baseUrl;
+
     private readonly string $clientId;
+
     private readonly string $clientSecret;
+
     private readonly int $timeout;
+
     private readonly string $accessClientId;
+
     private readonly string $accessClientSecret;
 
     /**
@@ -119,6 +124,62 @@ final class ErapBridgeClient
     }
 
     /**
+     * Unduh isi PDF rapor untuk daftar NISN (dibalas base64 oleh Bridge).
+     *
+     * @param  list<string>  $nisns
+     * @return array{items: array<string, array{nama_file: string, bytes: string}>, tidak_ada: list<string>, pdf_dir_terkonfigurasi: bool}
+     */
+    public function raporPdf(string $semesterId, array $nisns): array
+    {
+        $list = [];
+        foreach ($nisns as $nisn) {
+            $digits = $this->normalisasiNisn((string) $nisn);
+            if ($digits !== '') {
+                $list[$digits] = true;
+            }
+        }
+        $list = array_keys($list);
+        if ($list === []) {
+            return ['items' => [], 'tidak_ada' => [], 'pdf_dir_terkonfigurasi' => false];
+        }
+
+        $data = $this->get('/api/v1/semester/'.rawurlencode($semesterId).'/pdf', [
+            'nisn' => implode(',', $list),
+        ], max($this->timeout, 90));
+
+        $items = [];
+        foreach ((array) ($data['items'] ?? []) as $item) {
+            if (! is_array($item)) {
+                continue;
+            }
+            $nisn = $this->normalisasiNisn((string) ($item['nisn'] ?? ''));
+            $raw = $item['content_base64'] ?? null;
+            $bytes = is_string($raw) ? base64_decode($raw, true) : false;
+            if ($nisn === '' || ! is_string($bytes) || $bytes === '') {
+                continue;
+            }
+            $items[$nisn] = [
+                'nama_file' => (string) ($item['nama_file'] ?? ('rapor_'.$nisn.'.pdf')),
+                'bytes' => $bytes,
+            ];
+        }
+
+        $tidakAda = [];
+        foreach ((array) ($data['tidak_ada'] ?? []) as $nisn) {
+            $digits = $this->normalisasiNisn((string) $nisn);
+            if ($digits !== '') {
+                $tidakAda[] = $digits;
+            }
+        }
+
+        return [
+            'items' => $items,
+            'tidak_ada' => $tidakAda,
+            'pdf_dir_terkonfigurasi' => (bool) ($data['pdf_dir_terkonfigurasi'] ?? false),
+        ];
+    }
+
+    /**
      * Ambil seluruh siswa pada semester (semua halaman).
      *
      * @return list<array<string, mixed>>
@@ -146,7 +207,7 @@ final class ErapBridgeClient
      * @param  array<string, mixed>  $query
      * @return array<string, mixed>
      */
-    public function get(string $path, array $query = []): array
+    public function get(string $path, array $query = [], ?int $timeout = null): array
     {
         if ($this->baseUrl === '' || $this->clientId === '' || $this->clientSecret === '') {
             throw new ErapBridgeException('Konfigurasi Bridge e-Rapor belum lengkap. Isi URL, Client ID, dan Client Secret di menu Rapor → Koneksi e-Rapor (atau lewat variabel ERAPOR_BRIDGE_* di .env).');
@@ -163,8 +224,8 @@ final class ErapBridgeClient
         try {
             $response = Http::withHeaders($headers)
                 ->acceptJson()
-                ->timeout($this->timeout)
-                ->connectTimeout(min(10, $this->timeout))
+                ->timeout($timeout ?? $this->timeout)
+                ->connectTimeout(min(10, $timeout ?? $this->timeout))
                 ->get($url);
         } catch (Throwable $e) {
             $safePath = preg_replace('#/rapor/\d+$#', '/rapor/{nisn}', $path) ?? $path;
@@ -197,6 +258,19 @@ final class ErapBridgeClient
         $data = $json['data'] ?? [];
 
         return is_array($data) ? $data : [];
+    }
+
+    private function normalisasiNisn(string $value): string
+    {
+        $digits = preg_replace('/\D/', '', $value) ?? '';
+        if ($digits === '') {
+            return '';
+        }
+        if (strlen($digits) < 10) {
+            $digits = str_pad($digits, 10, '0', STR_PAD_LEFT);
+        }
+
+        return substr($digits, 0, 10);
     }
 
     /**

@@ -16,6 +16,7 @@ use App\Services\Rapor\ErapIntegrationSettings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Testing\TestResponse;
 use Livewire\Livewire;
 use Spatie\Permission\Models\Permission;
 use Tests\TestCase;
@@ -159,7 +160,7 @@ class ErapPushInboxTest extends TestCase
      * @param  array<string, mixed>  $payload
      * @param  array<string, mixed>  $override
      */
-    private function kirimPush(array $payload, array $override = []): \Illuminate\Testing\TestResponse
+    private function kirimPush(array $payload, array $override = []): TestResponse
     {
         [$body, $server] = $this->signedRequest($payload, $override);
 
@@ -347,7 +348,7 @@ class ErapPushInboxTest extends TestCase
         $settings = app(ErapIntegrationSettings::class);
         $this->assertSame('https://bridge.contoh.test', $settings->pull()['url']);
         $this->assertSame('pull-secret-baru', $settings->pull()['client_secret']);
-        $this->assertSame('https://bridge.contoh.test', (new ErapBridgeClient())->baseUrl());
+        $this->assertSame('https://bridge.contoh.test', (new ErapBridgeClient)->baseUrl());
 
         // Audit hanya nama field, tanpa nilai rahasia.
         $audit = AuditLog::query()->where('event', ErapIntegrationSettings::AUDIT_EVENT)->latest('id')->firstOrFail();
@@ -425,7 +426,10 @@ class ErapPushInboxTest extends TestCase
         $inbox = ErapInbox::query()->where('uuid', $inboxUuid)->firstOrFail();
         $this->assertSame(ErapInbox::STATUS_COMMITTED, $inbox->status);
         $this->assertSame($admin->id, $inbox->diproses_oleh);
-        $this->assertSame(['baru' => 1, 'ditimpa' => 0, 'dilewati' => 0], $inbox->hasil);
+        $this->assertSame(1, $inbox->hasil['baru']);
+        $this->assertSame(0, $inbox->hasil['ditimpa']);
+        $this->assertSame(0, $inbox->hasil['dilewati']);
+        $this->assertSame(0, $inbox->hasil['arsip']['jumlah_arsip']);
 
         $rapor = Rapor::query()->with('nilai')->firstOrFail();
         $this->assertSame(Rapor::SUMBER_API, $rapor->sumber);

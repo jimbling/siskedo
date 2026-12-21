@@ -205,3 +205,15 @@
 - Ringkasan PIP ditampilkan sebagai 4 kartu kaca lembut: Total Penerima, Sudah Diambil, Sudah Dicetak, dan Dana Cair (mengikuti filter tahun/tahap/kelas aktif).
 - Query `perJenis` yang tidak lagi dipakai dihapus dari `BantuanProgramIndex`.
 - Keempat kartu ringkasan memakai latar putih solid, border `ink-200`, bayangan lembut, dan ikon berwarna agar bentuk kartu tetap tegas di mode terang.
+## Arsip PDF Rapor pada Integrasi Bridge e-Rapor
+### Selesai
+- Bridge (`C:\erapor-bridge`, terpisah dari repo): `ErapPdfStore` membaca PDF rapor dari folder `public` e-Rapor (`BRIDGE_ERAPOR_PDF_DIR`), endpoint tarik baru `GET /api/v1/semester/{semesterId}/pdf?nisn=...` (HMAC, base64, maks 100 NISN), dan `Pusher::kirimPdf()` + `bin/push.php` mengunggah PDF tiap siswa ke staging SISKEDO (`POST /api/erapor/pdf?inbox_id=...&nisn=...`, body PDF mentah, HMAC, header `X-Pdf-Filename`) setelah push antrean. `.env.example`, `bin/bridge.php`, dan README bridge diperbarui.
+- SISKEDO: tabel `erapor_pdf_staging` + model `ErapPdfStaging`; endpoint `POST /api/erapor/pdf` (`ErapPdfIngestController`, middleware HMAC push, throttle 300/menit) menyimpan PDF ke storage privat per antrean; batas ukuran `RAPOR_MAX_PDF_KB` (default 10240).
+- `ErapBridgeClient::raporPdf()` mengunduh PDF batch (base64); `RaporPdfMerger` menggabung PDF via mPDF/FPDI; `ErapRaporPdfService` mengarsipkan PDF per kelas untuk mode tarik (link `pdf` dari payload) maupun push (staging saat commit), memperbarui arsip yang sudah ada (tanpa duplikasi) dengan `sumber=erapor`, lalu membersihkan staging saat commit/tolak.
+- `ErapRaporSyncService::simpan()` mengembalikan key `arsip` (jumlah_arsip, jumlah_siswa, tidak_tersedia, pesan); kegagalan PDF tidak membatalkan simpan data rapor. UI tab Tarik e-Rapor menampilkan lencana "PDF tersedia" pada pratinjau, jumlah PDF staging pada antrean, dan toast/peringatan hasil arsip. Command `erapor:tarik` ikut melaporkan arsip.
+- `docs/PANDUAN-ERAPOR-BRIDGE.md` diperbarui (BRIDGE_ERAPOR_PDF_DIR, alur arsip PDF tarik/push, troubleshooting PDF, keamanan storage). Test baru `tests/Feature/ErapRaporPdfTest.php` (3 test); `ErapBridgeTest`, `ErapPushInboxTest`, `ErapRaporPdfTest`, `RaporArsipTest` = 16 passed, 241 assertion.
+### Keputusan
+- PDF diambil dari link asli e-Rapor (bukan generate ulang di SISKEDO, tanpa unggah manual) dan diarsipkan satu PDF per kelas/semester/tahun ajaran mengikuti pola arsip impor PDF.
+- Di Windows, mPDF/FPDI harus melepas objek pembaca sebelum berkas sumber/target ditimpa atau dihapus agar tidak terkunci.
+### Sisa
+- Uji manual alur tarik & push PDF di browser lokal (pastikan PDF sudah di-generate e-Rapor), lalu deploy: `git pull` + `php artisan migrate` + `php artisan optimize:clear` di homelab; salin `BRIDGE_ERAPOR_PDF_DIR` ke `.env` bridge laptop.

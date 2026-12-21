@@ -122,7 +122,7 @@ class ErapBridgeSyncCommand extends Command
             $this->warn('- '.$w);
         }
 
-        $this->line("Total siswa e-Rapor: ".count($baris)." | siap disimpan: {$siap} | akan ditimpa: {$menimpa}");
+        $this->line('Total siswa e-Rapor: '.count($baris)." | siap disimpan: {$siap} | akan ditimpa: {$menimpa}");
 
         $tabel = [];
         foreach (array_slice($baris, 0, 30) as $row) {
@@ -169,7 +169,7 @@ class ErapBridgeSyncCommand extends Command
         }
 
         try {
-            $simpan = $sync->simpan($baris, (int) $tahunAjaran->id, $semester);
+            $simpan = $sync->simpan($baris, (int) $tahunAjaran->id, $semester, null, (string) $semesterId);
         } catch (\Throwable $e) {
             $this->error('GAGAL menyimpan: '.$e->getMessage());
 
@@ -177,6 +177,14 @@ class ErapBridgeSyncCommand extends Command
         }
 
         $this->info("Selesai: {$simpan['baru']} rapor baru, {$simpan['ditimpa']} ditimpa, {$simpan['dilewati']} dilewati.");
+
+        $arsip = (array) ($simpan['arsip'] ?? []);
+        if (($arsip['jumlah_arsip'] ?? 0) > 0) {
+            $this->info('Arsip PDF: '.$arsip['jumlah_arsip'].' kelas ('.$arsip['jumlah_siswa'].' siswa).');
+        }
+        foreach ((array) ($arsip['pesan'] ?? []) as $pesan) {
+            $this->warn('- '.$pesan);
+        }
 
         return self::SUCCESS;
     }
