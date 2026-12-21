@@ -8,13 +8,14 @@ use App\Models\RaporArsip;
 use App\Services\Rapor\RaporArsipService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\Response;
 
 class RaporArsipDownloadController extends Controller
 {
     /**
      * Unduh satu berkas arsip rapor secara langsung.
      */
-    public function unduhSatu(RaporArsip $arsip): \Illuminate\Http\Response
+    public function unduhSatu(RaporArsip $arsip): Response
     {
         abort_unless(auth()->user()?->can('rapor.view'), 403);
 
@@ -30,7 +31,7 @@ class RaporArsipDownloadController extends Controller
      * Unduh massal berkas arsip rapor sesuai filter.
      * Menggunakan ZipArchive streaming untuk efisiensi memori di shared hosting.
      */
-    public function unduhMassal(Request $request, RaporArsipService $service): \Illuminate\Http\Response
+    public function unduhMassal(Request $request, RaporArsipService $service): Response
     {
         abort_unless(auth()->user()?->can('rapor.view'), 403);
 
@@ -45,28 +46,32 @@ class RaporArsipDownloadController extends Controller
                 ->with('error', 'Tidak ada berkas arsip yang sesuai dengan filter yang dipilih.');
         }
 
-        $zip = new \ZipArchive();
+        $zip = new \ZipArchive;
         $zipName = 'rapor_arsip_'.now()->format('Ymd_His').'.zip';
+        $tmpPath = tempnam(sys_get_temp_dir(), 'rapor_zip_');
+        if ($tmpPath === false || $zip->open($tmpPath, \ZipArchive::OVERWRITE | \ZipArchive::CREATE) !== true) {
+            throw new \RuntimeException('Gagal membuat berkas arsip ZIP.');
+        }
 
-        $response = response()->streamDownload(function () use ($zip, $zipName, $arsipList, $service) {
-            $zip->open('php://output', \ZipArchive::OVERWRITE | \ZipArchive::CREATE);
+        $disk = Storage::disk('local');
 
-            $disk = Storage::disk('local');
-
-            foreach ($arsipList as $arsip) {
-                if ($disk->exists($arsip->path)) {
-                    $content = $disk->get($arsip->path);
-                    $fileName = $service->namaUnduh($arsip);
-                    $zip->addFromString($fileName, $content);
-                }
+        foreach ($arsipList as $arsip) {
+            if ($disk->exists($arsip->path)) {
+                $content = $disk->get($arsip->path);
+                $fileName = $service->namaUnduh($arsip);
+                $zip->addFromString($fileName, $content);
             }
+        }
 
-            $zip->close();
+        $zip->close();
+
+        return response()->streamDownload(function () use ($tmpPath) {
+            if (is_file($tmpPath)) {
+                readfile($tmpPath);
+                @unlink($tmpPath);
+            }
         }, $zipName, [
             'Content-Type' => 'application/zip',
-            'Content-Disposition' => 'attachment',
         ]);
-
-        return $response;
     }
 }

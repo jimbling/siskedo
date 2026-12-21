@@ -7,7 +7,6 @@ namespace Tests\Feature;
 use App\Livewire\Akademik\RaporArsipIndex;
 use App\Livewire\Akademik\RaporIndex;
 use App\Models\Kelas;
-use App\Models\Rapor;
 use App\Models\RaporArsip;
 use App\Models\Siswa;
 use App\Models\TahunAjaran;
@@ -15,7 +14,6 @@ use App\Models\User;
 use App\Services\Rapor\RaporArsipService;
 use App\Services\Rapor\RaporImportService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Spatie\Permission\Models\Permission;
@@ -57,7 +55,7 @@ class RaporArsipTest extends TestCase
         $tempFile = tempnam(sys_get_temp_dir(), 'rapor_test_');
         file_put_contents($tempFile, 'konten pdf dummy');
 
-        $service = new RaporImportService();
+        $service = new RaporImportService;
         $hasil = $service->simpan(
             $baris,
             $ta->id,
@@ -91,7 +89,7 @@ class RaporArsipTest extends TestCase
         $arsip = RaporArsip::factory()->create(['path' => 'to-delete.pdf']);
         Storage::disk('local')->put('to-delete.pdf', 'some content');
 
-        $service = new RaporArsipService();
+        $service = new RaporArsipService;
         $service->hapus($arsip);
 
         $this->assertDatabaseMissing('rapor_arsip', ['id' => $arsip->id]);
@@ -119,5 +117,37 @@ class RaporArsipTest extends TestCase
         $this->actingAs($user)
             ->get(route('akademik.rapor.arsip'))
             ->assertOk();
+    }
+
+    public function test_unduh_satu_dan_massal_arsip_pdf(): void
+    {
+        Storage::fake('local');
+        $user = $this->buatUser(['rapor.view']);
+        $arsip = RaporArsip::factory()->create([
+            'nama_file_asli' => 'Rapor Kelas1.pdf',
+            'path' => 'siskedo/rapor-arsip/20262027/Ganjil/kelas-1.pdf',
+        ]);
+        Storage::disk('local')->put($arsip->path, '%PDF-1.4 konten dummy');
+
+        $single = $this->actingAs($user)->get(route('rapor.arsip.download', $arsip));
+        $single->assertOk();
+        $single->assertHeader('content-type', 'application/pdf');
+        $this->assertStringContainsString('Rapor_', (string) $single->headers->get('content-disposition'));
+        $this->assertSame('%PDF-1.4 konten dummy', $single->streamedContent());
+
+        $massal = $this->actingAs($user)->post(route('rapor.arsip.download-massal'));
+        $massal->assertOk();
+        $massal->assertHeader('content-type', 'application/zip');
+        $zipBytes = $massal->streamedContent();
+        $this->assertStringStartsWith('PK', $zipBytes);
+
+        $tmpZip = tempnam(sys_get_temp_dir(), 'uji_zip_');
+        file_put_contents($tmpZip, $zipBytes);
+        $cek = new \ZipArchive;
+        $this->assertTrue($cek->open($tmpZip) === true);
+        $this->assertSame(1, $cek->numFiles);
+        $this->assertStringContainsString('Rapor_', (string) $cek->getNameIndex(0));
+        $cek->close();
+        @unlink($tmpZip);
     }
 }
