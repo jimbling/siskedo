@@ -237,3 +237,19 @@
 ### Sisa
 - Uji manual tampilan modal di browser lokal untuk mode terang/gelap dan perangkat HP.
 - Catatan deploy homelab: setelah `git pull` wajib menjalankan `php artisan migrate --force` agar tabel `erapor_pdf_staging` tersedia (bila terlewat, halaman `/akademik/rapor` dan unggah PDF push menghasilkan error 500 `no such table: erapor_pdf_staging`). Setelah migrasi, kirim ulang `push-rapor.bat <semester_id>` agar PDF diunggah ke antrean yang sudah ada (antrean data terdeteksi duplikat, tidak digandakan).
+## Sistem Pembaruan Aplikasi via GUI (Self-Update)
+### Selesai
+- Menambahkan `VERSION` (1.0.0), `config/update.php` (kunci publik RSA default, direktori kerja, batas paket, ukuran chunk), migrasi `2026_12_31_000013_create_update_logs_table.php` (tabel `update_logs` + menu `pengaturan.pembaruan` + permission `update.run` untuk Super Admin), dan model `UpdateLog`.
+- `app/Services/UpdateService.php`: verifikasi tanda tangan RSA-SHA256 manifest, validasi path/whitelist, checksum SHA-256 seluruh berkas, tolak downgrade & paket slim bila `composer.lock` berubah, kunci proses (`flock`), cadangan database via `BackupService`, cadangan berkas + `.env`, mode pemeliharaan, salin berkas, tambah kunci `.env` baru tanpa menimpa, `migrate --force`, `optimize:clear`, cek kesehatan, rollback otomatis penuh (berkas + `.env` + database), rollback manual, retensi snapshot (3 terakhir + kegagalan terakhir), audit log.
+- `app/Console/Commands/BuildUpdateCommand.php` (`php artisan siskedo:build-update`): paket ZIP `payload/*` + `manifest.json` + `signature.txt`; opsi `--slim`, `--key`, `--output`, `--env-add`; mengecualikan `.env`, `storage/`, SQLite, `.git`, `node_modules`, `bootstrap/cache/*.php`, `public/hot|storage`.
+- `UpdateUploadController` + unggah per potongan 512 KB dari halaman **Pengaturan → Pembaruan Aplikasi** (`app/Livewire/Settings/Update.php` + view) dengan modal konfirmasi `<flux:modal>` untuk pasang & rollback, pra-cek server, riwayat, dan detail langkah.
+- Menu sidebar `Pengaturan → Pembaruan Aplikasi` (izin `update.run`), route `settings.update` dan `settings.update.upload`.
+- `BackupService` kini menghormati path SQLite dari config (bukan hanya `database_path`) sehingga snapshot/restore konsisten.
+- Test `tests/Feature/UpdateSystemTest.php` (8 test, 56 assertion): paket valid + migrasi, tanda tangan salah, path traversal, migrasi gagal -> rollback berkas/env/DB, `.env` lama tidak tertimpa, paket slim ditolak saat lock berubah, rollback manual, unggah potongan + proteksi izin halaman.
+- Dokumen `docs/PANDUAN-UPDATE-GUI.md`.
+### Keputusan
+- Paket default membawa `vendor/` dan `public/build`; tanpa git/composer/exec di server. Sumber manual upload dulu; `UPDATE_SERVER_URL` disiapkan untuk sumber HTTP bertanda tangan berikutnya.
+- Instalasi berjalan satu request dengan `set_time_limit(0)`; rollback manual memakai arsip backup di `storage/app/private/siskedo/backups`.
+### Sisa
+- Deploy awal ke homelab sekali lewat `git pull && php artisan migrate --force && php artisan optimize:clear`; setelah itu pembaruan lewat GUI.
+- Uji manual unggah paket hasil build di browser (mode terang/gelap, HP) dan siapkan sumber HTTP/GitHub Releases bila diperlukan.

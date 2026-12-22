@@ -345,7 +345,7 @@ final class BackupService
     private function doSqlite(BackupLog $log): void
     {
         $pdo = DB::connection()->getPdo();
-        $dbPath = database_path('database.sqlite');
+        $dbPath = $this->sqlitePath();
 
         if (!file_exists($dbPath)) {
             throw new \RuntimeException('File database SQLite tidak ditemukan');
@@ -565,9 +565,17 @@ final class BackupService
         return $statements;
     }
 
+    /** Path file SQLite aktif (menghormati config, bukan hanya database_path). */
+    private function sqlitePath(): string
+    {
+        $configured = (string) config('database.connections.sqlite.database', '');
+
+        return ($configured !== '' && $configured !== ':memory:') ? $configured : database_path('database.sqlite');
+    }
+
     private function restoreSqliteFile(string $path): void
     {
-        $dbPath = database_path('database.sqlite');
+        $dbPath = $this->sqlitePath();
 
         // Tutup koneksi agar file tidak terkunci (terutama di Windows)
         DB::disconnect();

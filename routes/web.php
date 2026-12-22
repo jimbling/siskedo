@@ -11,6 +11,7 @@ use App\Http\Controllers\MutasiMasukSuratController;
 use App\Http\Controllers\RaporArsipDownloadController;
 use App\Http\Controllers\RekapBantuanController;
 use App\Http\Controllers\SchoolIdentityController;
+use App\Http\Controllers\UpdateUploadController;
 use App\Http\Controllers\UserAvatarController;
 use App\Livewire\Akademik\KesehatanIndex;
 use App\Livewire\Akademik\MutasiMasukForm;
@@ -20,10 +21,10 @@ use App\Livewire\Akademik\NonAktifIndex;
 use App\Livewire\Akademik\NonAktifKelulusan;
 use App\Livewire\Akademik\NonAktifMutasiKeluar;
 use App\Livewire\Akademik\NonAktifShow;
+use App\Livewire\Akademik\RaporArsipIndex;
 use App\Livewire\Akademik\RaporIndex;
 use App\Livewire\Akademik\RaporPengaturan;
 use App\Livewire\Akademik\RaporShow;
-use App\Livewire\Akademik\RaporArsipIndex;
 use App\Livewire\Akademik\RombelIndex;
 use App\Livewire\ArsipDokumen;
 use App\Livewire\Auth\AccountSettings;
@@ -42,6 +43,7 @@ use App\Livewire\Referensi\ReferensiTable;
 use App\Livewire\Settings\Backup;
 use App\Livewire\Settings\IdentitasSekolah;
 use App\Livewire\Settings\Navigation;
+use App\Livewire\Settings\Update;
 use App\Livewire\Siswa\ImportSiswa;
 use App\Livewire\Siswa\SiswaForm;
 use App\Livewire\Siswa\SiswaIndex;
@@ -283,6 +285,12 @@ Route::middleware(['web', 'EnsureInstalled', 'auth'])->group(function () {
     Route::middleware('can:backup.manage')->group(function () {
         Route::get('/pengaturan/backup', Backup::class)->name('settings.backup');
         Route::get('/pengaturan/backup/download/{uuid}', BackupDownloadController::class.'@download')->name('backup.download');
+    });
+
+    // Rute Pembaruan Aplikasi (hanya pemegang update.run)
+    Route::middleware('can:update.run')->group(function () {
+        Route::get('/pengaturan/pembaruan', Update::class)->name('settings.update');
+        Route::post('/pengaturan/pembaruan/unggah', [UpdateUploadController::class, 'store'])->name('settings.update.upload');
     });
 });
 

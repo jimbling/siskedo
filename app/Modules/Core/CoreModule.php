@@ -334,6 +334,14 @@ class CoreModule implements Module
                         'sort' => 30,
                     ],
                     [
+                        'key' => 'pengaturan.pembaruan',
+                        'label' => 'Pembaruan Aplikasi',
+                        'icon' => 'download',
+                        'route' => 'settings.update',
+                        'permission' => 'update.run',
+                        'sort' => 35,
+                    ],
+                    [
                         'key' => 'pengaturan.sekolah-identity',
                         'label' => 'Identitas Sekolah',
                         'icon' => 'building-office',
