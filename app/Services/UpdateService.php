@@ -70,9 +70,7 @@ class UpdateService
 
         $checks_app = is_writable(base_path()) ? true : false;
         $fixApp = $checks_app === false
-            ? ($webUser
-                ? "sudo chown -R {$webUser}:{$webUser} " . base_path() . " (atau jalankan di terminal: 'sudo chown -R www-data:www-data " . base_path() . "')"
-                : "sudo chown -R www-data:www-data " . base_path())
+            ? 'sudo chown -R '.($webUser ?? 'www-data').':'.($webUser ?? 'www-data').' '.base_path()
             : null;
         $add('Direktori aplikasi dapat ditulis', $checks_app, $checks_app ? base_path() : 'TIDAK TULIS', $fixApp);
 
@@ -88,24 +86,18 @@ class UpdateService
         $checksProbe = $notWritable === [];
         $fixProbe = $checksProbe
             ? null
-            : ($webUser
-                ? "sudo chown -R {$webUser}:{$webUser} " . base_path()
-                : "sudo chown -R www-data:www-data " . base_path());
+            : 'sudo chown -R '.($webUser ?? 'www-data').':'.($webUser ?? 'www-data').' '.base_path();
         $add('Berkas aplikasi dapat ditimpa', $checksProbe, $checksProbe ? 'Aman (berkas dapat ditimpa)' : 'Beberapa berkas tidak dapat ditimpa: '.implode(', ', $notWritable), $fixProbe);
 
         $checks_db = is_writable(database_path()) ? true : false;
         $fixDb = $checks_db === false
-            ? ($webUser
-                ? "sudo chown -R {$webUser}:{$webUser} " . database_path()
-                : "sudo chown -R www-data:www-data " . database_path())
+            ? 'sudo chown -R '.($webUser ?? 'www-data').':'.($webUser ?? 'www-data').' '.database_path()
             : null;
         $add('Direktori database dapat ditulis', $checks_db, $checks_db ? database_path() : 'TIDAK TULIS', $fixDb);
 
         $checks_storage = is_writable(storage_path()) ? true : false;
         $fixStorage = $checks_storage === false
-            ? ($webUser
-                ? "sudo chown -R {$webUser}:{$webUser} " . storage_path()
-                : "sudo chown -R www-data:www-data " . storage_path())
+            ? 'sudo chown -R '.($webUser ?? 'www-data').':'.($webUser ?? 'www-data').' '.storage_path()
             : null;
         $add('Penyimpanan dapat ditulis', $checks_storage, $checks_storage ? storage_path() : 'TIDAK TULIS', $fixStorage);
 

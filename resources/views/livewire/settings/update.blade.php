@@ -57,6 +57,16 @@
                                 @if (! empty($check['detail']))
                                     <span class="block text-ink-500 dark:text-ink-400">{{ $check['detail'] }}</span>
                                 @endif
+                                @if (! empty($check['fix_command']))
+                                    <span class="mt-1 block rounded-siskedo-md bg-ink-50 p-2 text-[11px] text-ink-600 dark:bg-ink-800/50 dark:text-ink-300">
+                                        <code class="block break-all font-mono" data-fix-command>{{ $check['fix_command'] }}</code>
+                                        <button type="button"
+                                                onclick="copyFixCommand(this)"
+                                                class="mt-1 rounded bg-ink-100 px-2 py-1 text-[11px] font-semibold text-ink-600 hover:bg-ink-200 dark:bg-ink-700 dark:text-ink-300 dark:hover:bg-ink-600">
+                                            Salin perintah
+                                        </button>
+                                    </span>
+                                @endif
                             </span>
                         </li>
                     @endforeach
@@ -311,5 +321,30 @@
             </div>
         </div>
     </flux:modal>
+
+    <script>
+        function copyFixCommand(button) {
+            function done() {
+                const original = button.textContent;
+                button.textContent = 'Disalin';
+                setTimeout(() => { button.textContent = original; }, 1500);
+            }
+            const codeEl = button.parentElement.querySelector('code[data-fix-command]');
+            const text = codeEl ? codeEl.getAttribute('data-fix-command') : '';
+            if (! text) { done(); return; }
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(text).then(done).catch(done);
+            } else {
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.select();
+                try { document.execCommand('copy'); done(); } catch (e) { done(); }
+                document.body.removeChild(ta);
+            }
+        }
+    </script>
 
 </div>
