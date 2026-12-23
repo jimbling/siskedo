@@ -14,11 +14,14 @@
 - ✅ Test `VerifikasiDokumenTest`: 5 lulus (55 assertions); total suite 100 lulus, 2 skipped.
 - ✅ Versi dinaikkan ke `1.1.0`.
 
-### Fase berikutnya — API (endpoint sudah aktif di 1.1.0, siap diuji eksternal):
-- `GET /api/v1/verifikasi/{token}` — metadata & status keaslian (JSON).
-- `POST /api/v1/verifikasi/{token}/cocokkan` — cocokkan `pdf_sha256` berkas PDF.
-- Dokumentasi: `docs/API-VERIFIKASI.md`.
-- Belum dibuat (opsional menunggu kebutuhan): pembatasan CORS per-origin, kunci API untuk mitra, endpoint kunci publik untuk verifikasi offline, halaman unggah PDF untuk cek mandiri.
+### Fase API — selesai diuji di homelab (1.1.0):
+- ✅ `GET /api/v1/verifikasi/{token}`: token sah → `valid:true`, `tanda_tangan.valid:true`, NISN tersamar, tanpa data sensitif.
+- ✅ `POST /api/v1/verifikasi/{token}/cocokkan`: hash PDF benar → `match:true, valid:true`; hash salah → `match:false, valid:false`.
+- ✅ Token acak → HTTP `404` dengan `"status":"tidak_ditemukan"`.
+- ✅ Cetak ulang: token lama → `status:superseded`, `digantikan_oleh` berisi serial + URL versi baru (`BI/2026/000002`); token baru → `valid:true`.
+- ✅ `content_sha256` sama saat data tidak berubah; `pdf_sha256` berubah karena token/serial/waktu terbit baru (wajar).
+- ✅ Dokumentasi: `docs/API-VERIFIKASI.md`.
+- Belum dibuat (opsional menunggu kebutuhan): pembatasan CORS per-origin (saat ini `Access-Control-Allow-Origin: *`), kunci API untuk mitra, endpoint kunci publik untuk verifikasi offline, halaman unggah PDF untuk cek mandiri.
 
 ### Catatan:
 - Kunci privat ada di storage privat dan tidak ikut paket update; cadangkan berkas kunci.

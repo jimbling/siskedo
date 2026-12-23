@@ -105,6 +105,14 @@ curl -s -X POST http://100.127.44.119:8095/api/v1/verifikasi/AbCdEfGhIjKlMnOpQrS
   -d '{"pdf_sha256":"<sha256 berkas PDF>"}'
 ```
 
+Di PowerShell, cara paling andal (tanpa masalah quoting JSON):
+
+```powershell
+$hash = (Get-FileHash -Algorithm SHA256 "Buku_Induk_*.pdf").Hash.ToLower()
+curl.exe -s -X POST http://100.127.44.119:8095/api/v1/verifikasi/<TOKEN>/cocokkan `
+  -d "pdf_sha256=$hash"
+```
+
 Respons `200`:
 
 ```json
