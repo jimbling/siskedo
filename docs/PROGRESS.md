@@ -1,6 +1,7 @@
 ## Progress: Verifikasi Keaslian Buku Induk (QR + Tanda Tangan Digital)
 
 ### Selesai:
+- ✅ Uji homelab 1.1.0 **berhasil**: cetak ulang Buku Induk menampilkan QR asli dan halaman verifikasi `/v/{token}` dapat dibuka.
 - ✅ QR asli pada PDF Buku Induk berisi URL `/v/{token}` (token acak 128-bit, tanpa data pribadi di QR).
 - ✅ Tabel `dokumen_verifikasi` + model `DokumenVerifikasi`: menyimpan snapshot minimal, `content_sha256`, `pdf_sha256`, signature RSA-SHA256, status (`pending`/`valid`/`superseded`/`revoked`), serial, penerbit & penandatangan.
 - ✅ `DocumentVerificationService`: terbit, tanda tangani, verifikasi, supersede saat cetak ulang, revoke, masking NISN (`00••••••78`).
@@ -12,6 +13,12 @@
 - ✅ Footer PDF & blok tanda tangan memakai nama sekolah; QR + serial + nama sekolah + Kepala Sekolah.
 - ✅ Test `VerifikasiDokumenTest`: 5 lulus (55 assertions); total suite 100 lulus, 2 skipped.
 - ✅ Versi dinaikkan ke `1.1.0`.
+
+### Fase berikutnya — API (endpoint sudah aktif di 1.1.0, siap diuji eksternal):
+- `GET /api/v1/verifikasi/{token}` — metadata & status keaslian (JSON).
+- `POST /api/v1/verifikasi/{token}/cocokkan` — cocokkan `pdf_sha256` berkas PDF.
+- Dokumentasi: `docs/API-VERIFIKASI.md`.
+- Belum dibuat (opsional menunggu kebutuhan): pembatasan CORS per-origin, kunci API untuk mitra, endpoint kunci publik untuk verifikasi offline, halaman unggah PDF untuk cek mandiri.
 
 ### Catatan:
 - Kunci privat ada di storage privat dan tidak ikut paket update; cadangkan berkas kunci.
