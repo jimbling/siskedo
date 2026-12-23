@@ -63,9 +63,14 @@ class UpdateService
         $add('Ekstensi ZipArchive', class_exists(ZipArchive::class), class_exists(ZipArchive::class) ? 'Tersedia' : 'Tidak tersedia');
         $add('Ekstensi OpenSSL', extension_loaded('openssl'), extension_loaded('openssl') ? 'Tersedia' : 'Tidak tersedia');
         $add('Versi PHP', version_compare(PHP_VERSION, (string) config('update.min_php', '8.2.0'), '>='), PHP_VERSION);
-        $add('Direktori aplikasi dapat ditulis', is_writable(base_path()), base_path());
-        $add('Direktori database dapat ditulis', is_writable(database_path()), database_path());
-        $add('Penyimpanan dapat ditulis', is_writable(storage_path()), storage_path());
+        $checks_app = is_writable(base_path()) ? true : false;
+        $add('Direktori aplikasi dapat ditulis', $checks_app, $checks_app ? base_path() : 'TIDAK TULIS - Pastikan pengguna PHP punya izin tulis ke '.base_path());
+
+        $checks_db = is_writable(database_path()) ? true : false;
+        $add('Direktori database dapat ditulis', $checks_db, $checks_db ? database_path() : 'TIDAK TULIS - Pastikan pengguna PHP punya izin tulis ke '.database_path());
+
+        $checks_storage = is_writable(storage_path()) ? true : false;
+        $add('Penyimpanan dapat ditulis', $checks_storage, $checks_storage ? storage_path() : 'TIDAK TULIS - Pastikan pengguna PHP punya izin tulis ke '.storage_path());
 
         $free = @disk_free_space(base_path());
         $okDisk = $free === false || $free > 200 * 1024 * 1024;
