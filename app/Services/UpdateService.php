@@ -52,25 +52,47 @@ class UpdateService
         return $uuid ? $dir.DIRECTORY_SEPARATOR.$uuid : $dir;
     }
 
-    /** @return array<int, array{label: string, ok: bool, detail: string}> */
+    /** @return array<int, array{label: string, ok: bool, detail: string, fix_command?: string}> */
     public function preflight(): array
     {
         $checks = [];
-        $add = static function (string $label, bool $ok, string $detail = '') use (&$checks): void {
-            $checks[] = ['label' => $label, 'ok' => $ok, 'detail' => $detail];
+        $add = static function (string $label, bool $ok, string $detail = '', ?string $fix = null) use (&$checks): void {
+            $checks[] = ['label' => $label, 'ok' => $ok, 'detail' => $detail, 'fix_command' => $fix];
         };
+
+        $webUser = function_exists('posix_getpwuid') && function_exists('posix_geteuid')
+            ? @posix_getpwuid(posix_geteuid())['name'] ?? null
+            : null;
+
+        $detectedUser = $webUser ?? (PHP_SAPI === 'cli' ? 'root' : 'unknown');
 
         $add('Ekstensi ZipArchive', class_exists(ZipArchive::class), class_exists(ZipArchive::class) ? 'Tersedia' : 'Tidak tersedia');
         $add('Ekstensi OpenSSL', extension_loaded('openssl'), extension_loaded('openssl') ? 'Tersedia' : 'Tidak tersedia');
         $add('Versi PHP', version_compare(PHP_VERSION, (string) config('update.min_php', '8.2.0'), '>='), PHP_VERSION);
+
         $checks_app = is_writable(base_path()) ? true : false;
-        $add('Direktori aplikasi dapat ditulis', $checks_app, $checks_app ? base_path() : 'TIDAK TULIS - Pastikan pengguna PHP punya izin tulis ke '.base_path());
+        $fixApp = $checks_app === false
+            ? ($webUser
+                ? "sudo chown -R {$webUser}:{$webUser} " . base_path() . " (atau jalankan di terminal: 'sudo chown -R www-data:www-data " . base_path() . "')"
+                : "sudo chown -R www-data:www-data " . base_path())
+            : null;
+        $add('Direktori aplikasi dapat ditulis', $checks_app, $checks_app ? base_path() : 'TIDAK TULIS', $fixApp);
 
         $checks_db = is_writable(database_path()) ? true : false;
-        $add('Direktori database dapat ditulis', $checks_db, $checks_db ? database_path() : 'TIDAK TULIS - Pastikan pengguna PHP punya izin tulis ke '.database_path());
+        $fixDb = $checks_db === false
+            ? ($webUser
+                ? "sudo chown -R {$webUser}:{$webUser} " . database_path()
+                : "sudo chown -R www-data:www-data " . database_path())
+            : null;
+        $add('Direktori database dapat ditulis', $checks_db, $checks_db ? database_path() : 'TIDAK TULIS', $fixDb);
 
         $checks_storage = is_writable(storage_path()) ? true : false;
-        $add('Penyimpanan dapat ditulis', $checks_storage, $checks_storage ? storage_path() : 'TIDAK TULIS - Pastikan pengguna PHP punya izin tulis ke '.storage_path());
+        $fixStorage = $checks_storage === false
+            ? ($webUser
+                ? "sudo chown -R {$webUser}:{$webUser} " . storage_path()
+                : "sudo chown -R www-data:www-data " . storage_path())
+            : null;
+        $add('Penyimpanan dapat ditulis', $checks_storage, $checks_storage ? storage_path() : 'TIDAK TULIS', $fixStorage);
 
         $free = @disk_free_space(base_path());
         $okDisk = $free === false || $free > 200 * 1024 * 1024;
