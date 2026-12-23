@@ -64,8 +64,6 @@ class UpdateService
             ? @posix_getpwuid(posix_geteuid())['name'] ?? null
             : null;
 
-        $detectedUser = $webUser ?? (PHP_SAPI === 'cli' ? 'root' : 'unknown');
-
         $add('Ekstensi ZipArchive', class_exists(ZipArchive::class), class_exists(ZipArchive::class) ? 'Tersedia' : 'Tidak tersedia');
         $add('Ekstensi OpenSSL', extension_loaded('openssl'), extension_loaded('openssl') ? 'Tersedia' : 'Tidak tersedia');
         $add('Versi PHP', version_compare(PHP_VERSION, (string) config('update.min_php', '8.2.0'), '>='), PHP_VERSION);
@@ -77,6 +75,23 @@ class UpdateService
                 : "sudo chown -R www-data:www-data " . base_path())
             : null;
         $add('Direktori aplikasi dapat ditulis', $checks_app, $checks_app ? base_path() : 'TIDAK TULIS', $fixApp);
+
+        // Cek bahwa berkas yang akan ditimpa (sudah ada di target) juga bisa ditulis.
+        $probeFiles = ['artisan', 'composer.json', 'VERSION', '.env.example'];
+        $notWritable = [];
+        foreach ($probeFiles as $probe) {
+            $full = base_path($probe);
+            if (is_file($full) && ! is_writable($full)) {
+                $notWritable[] = $probe;
+            }
+        }
+        $checksProbe = $notWritable === [];
+        $fixProbe = $checksProbe
+            ? null
+            : ($webUser
+                ? "sudo chown -R {$webUser}:{$webUser} " . base_path()
+                : "sudo chown -R www-data:www-data " . base_path());
+        $add('Berkas aplikasi dapat ditimpa', $checksProbe, $checksProbe ? 'Aman (berkas dapat ditimpa)' : 'Beberapa berkas tidak dapat ditimpa: '.implode(', ', $notWritable), $fixProbe);
 
         $checks_db = is_writable(database_path()) ? true : false;
         $fixDb = $checks_db === false
