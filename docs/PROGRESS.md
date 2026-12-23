@@ -1,3 +1,25 @@
+## Progress: Verifikasi Keaslian Buku Induk (QR + Tanda Tangan Digital)
+
+### Selesai:
+- ✅ QR asli pada PDF Buku Induk berisi URL `/v/{token}` (token acak 128-bit, tanpa data pribadi di QR).
+- ✅ Tabel `dokumen_verifikasi` + model `DokumenVerifikasi`: menyimpan snapshot minimal, `content_sha256`, `pdf_sha256`, signature RSA-SHA256, status (`pending`/`valid`/`superseded`/`revoked`), serial, penerbit & penandatangan.
+- ✅ `DocumentVerificationService`: terbit, tanda tangani, verifikasi, supersede saat cetak ulang, revoke, masking NISN (`00••••••78`).
+- ✅ `QrCodeService` memakai `bacon/bacon-qr-code` GDLibRenderer (PNG data URI) untuk mPDF.
+- ✅ Halaman publik `/v/{token}` (mobile-first, noindex, throttle 60/menit) + halaman tidak ditemukan; nama sekolah yang tampil (bukan SISKEDO).
+- ✅ Cetak ulang: dokumen lama otomatis `superseded` dan menunjuk ke versi terbaru; status/keterangan terlihat di halaman publik & API.
+- ✅ API publik: `GET /api/v1/verifikasi/{token}` dan `POST /api/v1/verifikasi/{token}/cocokkan` (`pdf_sha256`).
+- ✅ Kunci RSA khusus dokumen (terpisah dari kunci updater), otomatis dibuat di `storage/app/private/siskedo/keys`; perintah `php artisan siskedo:verification:key` (opsional `--force`).
+- ✅ Footer PDF & blok tanda tangan memakai nama sekolah; QR + serial + nama sekolah + Kepala Sekolah.
+- ✅ Test `VerifikasiDokumenTest`: 5 lulus (55 assertions); total suite 100 lulus, 2 skipped.
+- ✅ Versi dinaikkan ke `1.1.0`.
+
+### Catatan:
+- Kunci privat ada di storage privat dan tidak ikut paket update; cadangkan berkas kunci.
+- `php artisan migrate --force` diperlukan (otomatis saat update via GUI).
+- Batas privasi: NISN disamarkan di halaman/API publik; NIK/KK/alamat/foto tidak pernah dikembalikan.
+
+---
+
 ## Progress: Rekap Bantuan UI Redesign
 
 ### Selama Sesi ini:

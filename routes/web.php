@@ -13,6 +13,7 @@ use App\Http\Controllers\RekapBantuanController;
 use App\Http\Controllers\SchoolIdentityController;
 use App\Http\Controllers\UpdateUploadController;
 use App\Http\Controllers\UserAvatarController;
+use App\Http\Controllers\VerifikasiPublikController;
 use App\Livewire\Akademik\KesehatanIndex;
 use App\Livewire\Akademik\MutasiMasukForm;
 use App\Livewire\Akademik\MutasiMasukIndex;
@@ -305,3 +306,9 @@ Route::get('/', function () {
 
 // Favicon publik (dapat diakses sebelum login)
 Route::get('/favicon.ico', [SchoolIdentityController::class, 'favicon'])->name('school-identity.favicon');
+
+// Verifikasi keaslian dokumen via QR (publik, tanpa login)
+Route::get('/v/{token}', [VerifikasiPublikController::class, 'show'])
+    ->where('token', '[A-Za-z0-9]{16,64}')
+    ->middleware('throttle:60,1')
+    ->name('verifikasi.public');

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Models\BukuIndukCetak;
+use App\Models\DokumenVerifikasi;
 use App\Models\SchoolIdentity;
 use App\Models\Siswa;
 use Illuminate\Support\Facades\Storage;
@@ -43,11 +44,13 @@ class BukuIndukPdfService
             'margin_right' => 15,
         ]);
 
+        $namaSekolah = trim((string) ($sekolah?->nama_satuan_pendidikan ?: 'Buku Induk Peserta Didik'));
+        $namaSekolahHtml = htmlspecialchars($namaSekolah, ENT_QUOTES, 'UTF-8');
         $mpdf->SetHTMLFooter('
             <style>table{border-collapse:collapse;width:100%;font-size:7pt;color:#666;} td{padding:0}</style>
             <table width="100%">
                 <tr>
-                    <td width="50%">SISKEDO — Buku Induk Peserta Didik</td>
+                    <td width="50%">'.$namaSekolahHtml.' — Buku Induk Peserta Didik</td>
                     <td width="50%" style="text-align:right;">Halaman {PAGENO} dari {nbpg}</td>
                 </tr>
             </table>
@@ -102,33 +105,14 @@ class BukuIndukPdfService
             }
         }
 
-        // --- QR dummy placeholder via GD (jika GD tersedia) ---
-        $qrDataUri = '';
-        if (function_exists('imagecreatetruecolor')) {
-            $qrSize = 150;
-            $im = @imagecreatetruecolor($qrSize, $qrSize);
-            if ($im) {
-                $white = imagecolorallocate($im, 255, 255, 255);
-                $black = imagecolorallocate($im, 0, 0, 0);
-                imagefilledrectangle($im, 0, 0, $qrSize, $qrSize, $white);
-                // mock QR pattern: grid of black squares
-                for ($y = 5; $y < $qrSize - 5; $y += 14) {
-                    for ($x = 5; $x < $qrSize - 5; $x += 14) {
-                        if (($x + $y) % 28 < 14) {
-                            imagefilledrectangle($im, $x, $y, $x + 12, $y + 12, $black);
-                        }
-                    }
-                }
-                ob_start();
-                @imagepng($im);
-                imagedestroy($im);
-                $qrBytes = ob_get_clean();
-                if ($qrBytes) {
-                    $qrDataUri = 'data:image/png;base64,' . base64_encode($qrBytes);
-                }
-            }
-        }
+        // --- Verifikasi digital: token + QR asli (URL publik /v/{token}) ---
+        $verificationService = app(DocumentVerificationService::class);
+        $verification = $verificationService->issuePending($siswa, $sekolah, $tanggal, $userId);
+        $verificationUrl = $verificationService->verificationUrl($verification);
+        $qrDataUri = QrCodeService::dataUri($verificationUrl, 320);
+        $verificationSchoolName = (string) ($sekolah?->nama_satuan_pendidikan ?: 'SD Negeri Kedungrejo');
 
+        try {
         // --- Build HTML ---
         $agama = $siswa->agama;
         $tempat_tinggal = $siswa->tempatTinggal;
@@ -168,6 +152,9 @@ class BukuIndukPdfService
             'logo_path' => $sekolah?->logo_path,
             'kop_path' => $sekolah?->kop_path,
             'kopDataUri' => $kopDataUri,
+            'verification' => $verification,
+            'verificationUrl' => $verificationUrl,
+            'verificationSchoolName' => $verificationSchoolName,
         ])->render();
 
         $mpdf->WriteHTML($html);
@@ -178,6 +165,16 @@ class BukuIndukPdfService
 
         if (! $saved || ! $disk->exists('buku-induk/' . $siswa->uuid . '.pdf')) {
             throw new \RuntimeException('Gagal menyimpan PDF Buku Induk ke R2.');
+        }
+
+        $verificationService->finalize($verification, $output);
+        } catch (\Throwable $e) {
+            $fresh = $verification->fresh();
+            if ($fresh && $fresh->status === DokumenVerifikasi::STATUS_PENDING) {
+                $fresh->delete();
+            }
+
+            throw $e;
         }
 
         return $riwayat;

@@ -6,7 +6,7 @@
     <title>Buku Induk - {{ $siswa->nama_lengkap }}</title>
     <style>
         /* ============================================================
-           SISKEDO Buku Induk PDF - mPDF-safe (tanpa Bootstrap runtime)
+           Buku Induk PDF - mPDF-safe (tanpa Bootstrap runtime)
            Palet: Cream #F7F2EA, Navy #1C2B5A, Orange #FF7A1A
            ============================================================ */
         @page {
@@ -459,7 +459,7 @@
         </div>
     </div>
 
-    <!-- Signature + QR Dummy -->
+    <!-- Signature + QR Verifikasi Digital -->
     <div class="signature-container">
         <div class="signature-card">
             <table class="signature-table">
@@ -471,11 +471,20 @@
                             </tr>
                             <tr>
                                 <td style="text-align:center; padding:0;">
-                                    <img src="{{ $qrDataUri }}" alt="QR Code" style="width:28mm; height:28mm; border:1px solid #999; display:block; margin:0 auto;">
+                                    <img src="{{ $qrDataUri }}" alt="QR Code Verifikasi" style="width:28mm; height:28mm; display:block; margin:0 auto;">
                                 </td>
                             </tr>
                             <tr>
-                                <td style="text-align:center; font-size:6pt; color:#666; padding-top:3px; line-height:1.2;">Space disiapkan untuk QR verifikasi.<br>(Integrasi menyusul)</td>
+                                <td style="text-align:center; font-size:6.5pt; color:#333; padding-top:3px; line-height:1.25;">
+                                    <strong>{{ $verification?->serial }}</strong>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td style="text-align:center; font-size:6pt; color:#555; padding-top:2px; line-height:1.25;">
+                                    Diverifikasi secara digital oleh<br>
+                                    <strong>{{ $verificationSchoolName ?? ($sekolah?->nama_satuan_pendidikan ?: 'Sekolah') }}</strong><br>
+                                    Pindai QR untuk memeriksa keaslian.
+                                </td>
                             </tr>
                         </table>
                     </td>
