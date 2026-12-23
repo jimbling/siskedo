@@ -35,8 +35,8 @@ return new class extends Migration
             if ($parent && ! DB::table('menus')->where('key', 'pengaturan.pembaruan')->exists()) {
                 DB::table('menus')->insert([
                     'key' => 'pengaturan.pembaruan',
-                    'label' => 'Pembaruan Aplikasi',
-                    'icon' => 'download',
+                    'label' => 'Cek Update',
+                    'icon' => 'arrows-path',
                     'route' => 'settings.update',
                     'permission' => 'update.run',
                     'sort' => 35,

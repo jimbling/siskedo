@@ -335,8 +335,8 @@ class CoreModule implements Module
                     ],
                     [
                         'key' => 'pengaturan.pembaruan',
-                        'label' => 'Pembaruan Aplikasi',
-                        'icon' => 'download',
+                        'label' => 'Cek Update',
+                        'icon' => 'arrows-path',
                         'route' => 'settings.update',
                         'permission' => 'update.run',
                         'sort' => 35,
