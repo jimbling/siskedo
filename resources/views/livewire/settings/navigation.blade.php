@@ -66,7 +66,7 @@
                     <div>
                         <label class="mb-1 block text-xs font-medium text-ink-600 dark:text-ink-300">Ikon</label>
                         <select wire:model="form.icon" class="w-full rounded-siskedo-md border border-ink-200 bg-white px-3 py-2 text-sm dark:border-ink-700 dark:bg-ink-900">
-                            @foreach (['dot', 'home', 'users', 'wallet', 'book', 'settings', 'download'] as $icon)
+                            @foreach (['dot', 'home', 'users', 'wallet', 'book', 'settings', 'download', 'arrows-path'] as $icon)
                                 <option value="{{ $icon }}">{{ $icon }}</option>
                             @endforeach
                         </select>
@@ -128,7 +128,7 @@
                             <td class="py-2 pr-3">
                                 <select wire:model="rows.{{ $menu->id }}.icon"
                                     class="rounded-siskedo-sm border border-ink-200 bg-white px-2 py-1 text-xs dark:border-ink-700 dark:bg-ink-900">
-                                    @foreach (['dot', 'home', 'users', 'wallet', 'book', 'settings', 'download', 'grid'] as $icon)
+                                    @foreach (['dot', 'home', 'users', 'wallet', 'book', 'settings', 'download', 'grid', 'arrows-path'] as $icon)
                                         <option value="{{ $icon }}">{{ $icon }}</option>
                                     @endforeach
                                 </select>
