@@ -19,7 +19,7 @@ class BuildUpdateCommand extends Command
 
     protected $description = 'Bangun paket ZIP pembaruan SISKEDO bertanda tangan dari kode lokal';
 
-    private const ROOT_DIRS = ['app', 'bootstrap', 'config', 'database', 'lang', 'public', 'resources', 'routes', 'vendor', 'docs'];
+    private const ROOT_DIRS = ['app', 'bootstrap', 'config', 'database', 'lang', 'public', 'resources', 'routes', 'vendor'];
 
     private const ROOT_FILES = ['artisan', 'composer.json', 'composer.lock', 'VERSION', 'package.json', 'vite.config.js', '.env.example'];
 
@@ -194,10 +194,10 @@ class BuildUpdateCommand extends Command
         if (str_ends_with($relative, '.log') || str_ends_with($relative, '.pyc')) {
             return true;
         }
-        if (str_starts_with($relative, 'database/') && preg_match('/\.sqlite($|-)/', $relative) === 1) {
+        if (str_starts_with($relative, 'database/') && preg_match('/\.sqlite([.\-]|$)/', $relative) === 1) {
             return true;
         }
-        if (str_starts_with($relative, 'bootstrap/cache/') && str_ends_with($relative, '.php')) {
+        if (str_starts_with($relative, 'bootstrap/cache/')) {
             return true;
         }
         if (str_starts_with($relative, 'public/storage/') || $relative === 'public/storage' || $relative === 'public/hot') {

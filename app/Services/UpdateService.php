@@ -23,7 +23,7 @@ use ZipArchive;
  */
 class UpdateService
 {
-    private const ROOT_DIRS = ['app', 'bootstrap', 'config', 'database', 'lang', 'public', 'resources', 'routes', 'vendor', 'docs'];
+    private const ROOT_DIRS = ['app', 'bootstrap', 'config', 'database', 'lang', 'public', 'resources', 'routes', 'vendor'];
 
     private const ROOT_FILES = ['artisan', 'composer.json', 'composer.lock', 'VERSION', 'package.json', 'vite.config.js', '.env.example'];
 
@@ -403,7 +403,7 @@ class UpdateService
         if (str_starts_with($path, '.env') && $path !== '.env.example') {
             throw new \RuntimeException('Path paket dilindungi: '.$path);
         }
-        if (str_starts_with($path, 'database/') && preg_match('/\.sqlite($|-)/', $path) === 1) {
+        if (str_starts_with($path, 'database/') && preg_match('/\.sqlite([.\-]|$)/', $path) === 1) {
             throw new \RuntimeException('Path paket dilindungi: '.$path);
         }
         if ($path === 'public/storage' || str_starts_with($path, 'public/storage/') || $path === 'public/hot') {
