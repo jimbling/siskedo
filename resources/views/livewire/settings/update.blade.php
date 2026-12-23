@@ -330,20 +330,35 @@
                 setTimeout(() => { button.textContent = original; }, 1500);
             }
             const codeEl = button.parentElement.querySelector('code[data-fix-command]');
-            const text = codeEl ? codeEl.getAttribute('data-fix-command') : '';
+            const text = codeEl ? codeEl.textContent.trim() : '';
             if (! text) { done(); return; }
+
+            // Coba clipboard API dulu (HTTPS/localhost)
             if (navigator.clipboard && window.isSecureContext) {
                 navigator.clipboard.writeText(text).then(done).catch(done);
-            } else {
-                const ta = document.createElement('textarea');
-                ta.value = text;
-                ta.style.position = 'fixed';
-                ta.style.opacity = '0';
-                document.body.appendChild(ta);
-                ta.select();
-                try { document.execCommand('copy'); done(); } catch (e) { done(); }
-                document.body.removeChild(ta);
+                return;
             }
+
+            // Fallback: gunakan input tersembunyi + execCommand (lebih andal di HTTP)
+            const input = document.createElement('input');
+            input.value = text;
+            input.style.position = 'fixed';
+            input.style.opacity = '0';
+            input.style.pointerEvents = 'none';
+            document.body.appendChild(input);
+            input.select();
+            try {
+                document.execCommand('copy');
+                done();
+            } catch (e) {
+                // Terakhir: prompt user copy manual
+                if (window.prompt('Salin manual (Ctrl+C):', text) !== null) {
+                    done();
+                } else {
+                    done();
+                }
+            }
+            document.body.removeChild(input);
         }
     </script>
 
