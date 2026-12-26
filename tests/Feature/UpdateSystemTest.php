@@ -72,6 +72,8 @@ PEM;
 
     private string $origVersion;
 
+    private string $baselineVersion = '1.0.0';
+
     private array $origBackups = [];
 
     protected function setUp(): void
@@ -85,6 +87,9 @@ PEM;
 
         $this->origEnv = (string) @file_get_contents(base_path('.env'));
         $this->origVersion = (string) @file_get_contents(base_path('VERSION'));
+        // Pakai baseline lama untuk simulasi updater; teardown memulihkan versi asli.
+        file_put_contents(base_path('VERSION'), '1.0.0');
+        $this->baselineVersion = '1.0.0';
         $this->origBackups = glob(storage_path('app/private/siskedo/backups/*.zip')) ?: [];
 
         config([
@@ -204,7 +209,7 @@ PEM;
         $this->assertStringContainsString('migrasi sengaja gagal', (string) $log->error_message);
         $this->assertSame('lama', file_get_contents(base_path('resources/update-probe/existing.txt')));
         $this->assertFileDoesNotExist(base_path('resources/update-probe/new.txt'));
-        $this->assertSame($this->origVersion, (string) file_get_contents(base_path('VERSION')));
+        $this->assertSame($this->baselineVersion, trim((string) file_get_contents(base_path('VERSION'))));
         $this->assertFalse(Schema::hasTable('update_probe'));
         $this->assertFileDoesNotExist(base_path('database/migrations/2099_01_01_000001_update_probe_create.php'));
         $this->assertFileDoesNotExist(base_path('database/migrations/2099_01_01_000002_update_probe_fail.php'));
@@ -275,7 +280,7 @@ PEM;
         $this->assertSame('rolled_back', $rolledBack->status);
         $this->assertSame('lama', file_get_contents(base_path('resources/update-probe/existing.txt')));
         $this->assertFileDoesNotExist(base_path('resources/update-probe/new.txt'));
-        $this->assertSame($this->origVersion, (string) file_get_contents(base_path('VERSION')));
+        $this->assertSame($this->baselineVersion, trim((string) file_get_contents(base_path('VERSION'))));
         $this->assertFalse(Schema::hasTable('update_probe'));
         $this->assertStringNotContainsString('UPDATE_TEST_FLAG=aktif', (string) file_get_contents(base_path('.env')));
         $this->assertFalse(app()->isDownForMaintenance());
