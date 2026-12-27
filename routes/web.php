@@ -11,6 +11,7 @@ use App\Http\Controllers\MutasiMasukSuratController;
 use App\Http\Controllers\RaporArsipDownloadController;
 use App\Http\Controllers\RekapBantuanController;
 use App\Http\Controllers\SchoolIdentityController;
+use App\Http\Controllers\SiswaExportController;
 use App\Http\Controllers\UpdateUploadController;
 use App\Http\Controllers\UserAvatarController;
 use App\Http\Controllers\VerifikasiPublikController;
@@ -41,10 +42,12 @@ use App\Livewire\Dashboard;
 use App\Livewire\Referensi\Akademik;
 use App\Livewire\Referensi\Kelas;
 use App\Livewire\Referensi\ReferensiTable;
+use App\Livewire\Settings\AuditLogIndex;
 use App\Livewire\Settings\Backup;
 use App\Livewire\Settings\IdentitasSekolah;
 use App\Livewire\Settings\Navigation;
 use App\Livewire\Settings\Update;
+use App\Livewire\Settings\Users;
 use App\Livewire\Siswa\ImportSiswa;
 use App\Livewire\Siswa\SiswaForm;
 use App\Livewire\Siswa\SiswaIndex;
@@ -292,6 +295,21 @@ Route::middleware(['web', 'EnsureInstalled', 'auth'])->group(function () {
     Route::middleware('can:update.run')->group(function () {
         Route::get('/pengaturan/pembaruan', Update::class)->name('settings.update');
         Route::post('/pengaturan/pembaruan/unggah', [UpdateUploadController::class, 'store'])->name('settings.update.upload');
+    });
+
+    // Rute Pengaturan: Manajemen Pengguna (hanya pemegang users.manage)
+    Route::middleware('can:users.manage')->group(function () {
+        Route::get('/pengaturan/pengguna', Users::class)->name('settings.users');
+    });
+
+    // Rute Pengaturan: Jejak Audit (hanya pemegang audit.view)
+    Route::middleware('can:audit.view')->group(function () {
+        Route::get('/pengaturan/audit', AuditLogIndex::class)->name('settings.audit');
+    });
+
+    // Rute Ekspor Data Siswa ke Excel (siswa.view + exporter.run)
+    Route::middleware('can:siswa.view')->group(function () {
+        Route::get('/siswa/export', [SiswaExportController::class, 'export'])->name('siswa.export');
     });
 });
 

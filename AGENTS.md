@@ -65,4 +65,17 @@ Baca juga: `docs/SPESIFIKASI-FIELD.md` (acuan field F-PD & ekspor Dapodik). Jika
 - Jangan membaca seluruh repo; baca bagian relevan saja
 
 ## Lingkungan LOKAL
-path = "C:\laragon\bin\php\php-8.4.24-nts-Win32-vs17-x64\php.exe" 
+path = "C:\laragon\bin\php\php-8.4.24-nts-Win32-vs17-x64\php.exe"
+
+### Menjalankan server lokal (Windows)
+- Cek port dulu: `Get-NetTCPConnection -State Listen -LocalPort 8000` (jika sudah listen, jangan start ulang).
+- Jalankan `artisan serve --no-reload` secara **detached** via `Start-Process` (jangan andalkan job background tool — proses ikut mati/exit saat job selesai):
+  ```powershell
+  $php = "C:\laragon\bin\php\php-8.4.24-nts-Win32-vs17-x64\php.exe"
+  $tmp = "C:\Users\ASUS\AppData\Local\Temp\opencode"
+  Start-Process -FilePath $php -ArgumentList 'artisan','serve','--host=127.0.0.1','--port=8000','--no-reload' -WorkingDirectory 'C:\laragon\www\siskedo' -WindowStyle Hidden -RedirectStandardOutput "$tmp\siskedo-serve.out.log" -RedirectStandardError "$tmp\siskedo-serve.err.log"
+  ```
+  Tanpa `--no-reload`, mode reload default memakai forking yang gagal di Windows (`forking is not supported on this platform`).
+- Verifikasi sekali dengan `curl.exe` (jangan `Invoke-WebRequest`, error saat redirect 302): `curl.exe -s -o NUL -w "%{http_code} -> %{redirect_url}" http://127.0.0.1:8000/` → `/` 302 ke `/masuk/?next=/` (route login sekarang `/masuk/`, bukan `/login`); `curl.exe -s -o NUL -w "%{http_code}" http://127.0.0.1:8000/masuk/` → 200.
+- `.env` lokal: SQLite `database/database.sqlite`, `APP_URL=http://127.0.0.1:8000`; Vite dev server biasanya sudah aktif di port 5173.
+- Setelah detached, port biasanya langsung listen (<1 detik); jika tidak, cek `$tmp\siskedo-serve.err.log` — jangan polling berulang.

@@ -102,6 +102,7 @@ class Login extends Component
         $user = User::where('email', $this->email)->first();
 
         $authenticated = $user !== null
+            && $user->is_active
             && Auth::validate(['email' => $this->email, 'password' => $this->password]);
 
         if (! $authenticated) {
@@ -210,7 +211,7 @@ class Login extends Component
         }
 
         $user = User::find($pendingId);
-        if (! $user || ! $user->two_factor_enabled || empty($user->two_factor_secret)) {
+        if (! $user || ! $user->is_active || ! $user->two_factor_enabled || empty($user->two_factor_secret)) {
             RateLimiter::hit($rateKey, 60);
             $this->cancelTwoFactor();
 

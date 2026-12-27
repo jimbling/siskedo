@@ -4,6 +4,17 @@
            class="inline-flex items-center gap-2 rounded-siskedo-md bg-brand-600 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-brand-700">
             + Tambah Siswa
         </a>
+
+        @can('siswa.view')
+            @can('exporter.run')
+                <a href="{{ route('siswa.export') }}" wire:navigate
+                   class="inline-flex items-center gap-2 rounded-siskedo-md bg-emerald-600 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-emerald-700"
+                   title="Ekspor ke Excel">
+                    <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M12 7v6l4 2"/><path stroke-linecap="round" stroke-linejoin="round" d="M18 5h6v2h-6V5z"/><path stroke-linecap="round" stroke-linejoin="round" d="M6 10a2 2 0 002 2h4a2 2 0 002-2h-4a2 2 0 00-2-2H6z"/></svg>
+                    Ekspor Excel
+                </a>
+            @endcan
+        @endcan
     </x-ui.page-header>
 
     <x-ui.card>

@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace App\Livewire\BukuInduk;
 
+use App\Models\Beasiswa;
 use App\Models\DokumenSiswa;
+use App\Models\Kesejahteraan;
 use App\Models\PengukuranPeriodik;
+use App\Models\Prestasi;
+use App\Models\RekeningBank;
 use App\Models\Siswa;
 use App\Models\SchoolIdentity;
 use App\Models\TahunAjaran;
@@ -65,6 +69,49 @@ class BukuIndukShow extends Component
     public string $kesehatanCatatan = '';
     public ?int $hapusKesehatanId = null;
 
+    // Prestasi
+    public bool $showPrestasiModal = false;
+    public ?int $editingPrestasiId = null;
+    public array $prestasiForm = [
+        'jenis' => '',
+        'tingkat' => '',
+        'nama_prestasi' => '',
+        'tahun' => '',
+        'penyelenggara' => '',
+        'peringkat' => '',
+    ];
+    public ?int $hapusPrestasiId = null;
+
+    // Beasiswa
+    public bool $showBeasiswaModal = false;
+    public ?int $editingBeasiswaId = null;
+    public array $beasiswaForm = [
+        'jenis' => '',
+        'keterangan' => '',
+        'tahun_mulai' => '',
+        'tahun_selesai' => '',
+    ];
+    public ?int $hapusBeasiswaId = null;
+
+    // Kesejahteraan
+    public bool $showKesejahteraanModal = false;
+    public ?int $editingKesejahteraanId = null;
+    public array $kesejahteraanForm = [
+        'jenis' => '',
+        'nomor_kartu' => '',
+        'nama_di_kartu' => '',
+    ];
+    public ?int $hapusKesejahteraanId = null;
+
+    // Rekening bank
+    public bool $showRekeningModal = false;
+    public array $rekeningForm = [
+        'bank_name' => '',
+        'no_rekening' => '',
+        'atas_nama' => '',
+    ];
+    public bool $hapusRekening = false;
+
     public function mount(?Siswa $siswa): void
     {
         $this->siswa = $siswa;
@@ -81,6 +128,10 @@ class BukuIndukShow extends Component
         $ortuWali = $siswa->orangTuaWali;
         $prestasi = $siswa->prestasi->first();
         $beasiswa = $siswa->beasiswa->first();
+        $prestasiList = $siswa->prestasi()->get();
+        $beasiswaList = $siswa->beasiswa()->get();
+        $kesejahteraanList = $siswa->kesejahteraan()->orderBy('jenis')->get();
+        $rekeningBank = $siswa->rekeningBank;
 
         // Riwayat kesehatan: tampilkan kronologis naik (terlama -> terbaru).
         $riwayatKesehatan = $siswa->riwayatKesehatan()->with(['pencatat', 'tahunAjaran'])->get();
@@ -113,6 +164,10 @@ class BukuIndukShow extends Component
             'ortuWali' => $ortuWali,
             'prestasi' => $prestasi,
             'beasiswa' => $beasiswa,
+            'prestasiList' => $prestasiList,
+            'beasiswaList' => $beasiswaList,
+            'kesejahteraanList' => $kesejahteraanList,
+            'rekeningBank' => $rekeningBank,
             'riwayatKesehatan' => $kesehatanKronologis->reverse()->values(),
             'kesehatanKronologis' => $kesehatanKronologis,
             'kesehatanTerakhir' => $kesehatanTerakhir,
@@ -507,6 +562,424 @@ class BukuIndukShow extends Component
 
         $dokumen->delete();
         session()->flash('status', 'Dokumen berhasil dihapus.');
+    }
+
+    // ------------------------------------------------------------------
+    // Data pendukung siswa: prestasi, beasiswa, kesejahteraan, rekening
+    // ------------------------------------------------------------------
+
+    private function guardEditSiswa(): void
+    {
+        abort_unless(auth()->user()?->can('siswa.edit'), 403);
+    }
+
+    // ---- Prestasi ----
+
+    public function bukaModalPrestasi(?int $id = null): void
+    {
+        $this->guardEditSiswa();
+        $this->resetValidation();
+        $this->editingPrestasiId = null;
+        $this->prestasiForm = [
+            'jenis' => '',
+            'tingkat' => '',
+            'nama_prestasi' => '',
+            'tahun' => (string) now()->year,
+            'penyelenggara' => '',
+            'peringkat' => '',
+        ];
+
+        if ($id) {
+            $record = Prestasi::where('id', $id)->where('siswa_id', $this->siswa->id)->firstOrFail();
+            $this->editingPrestasiId = $record->id;
+            $this->prestasiForm = [
+                'jenis' => (string) $record->jenis,
+                'tingkat' => (string) $record->tingkat,
+                'nama_prestasi' => (string) $record->nama_prestasi,
+                'tahun' => $record->tahun ? (string) $record->tahun : '',
+                'penyelenggara' => (string) ($record->penyelenggara ?? ''),
+                'peringkat' => (string) ($record->peringkat ?? ''),
+            ];
+        }
+
+        $this->showPrestasiModal = true;
+    }
+
+    public function tutupModalPrestasi(): void
+    {
+        $this->showPrestasiModal = false;
+        $this->editingPrestasiId = null;
+        $this->resetValidation();
+    }
+
+    public function simpanPrestasi(): void
+    {
+        $this->guardEditSiswa();
+        $this->validate([
+            'prestasiForm.jenis' => ['required', 'string', 'max:50'],
+            'prestasiForm.tingkat' => ['required', 'string', 'max:50'],
+            'prestasiForm.nama_prestasi' => ['required', 'string', 'max:255'],
+            'prestasiForm.tahun' => ['nullable', 'integer', 'min:1900', 'max:'.(now()->year + 1)],
+            'prestasiForm.penyelenggara' => ['nullable', 'string', 'max:255'],
+            'prestasiForm.peringkat' => ['nullable', 'string', 'max:100'],
+        ], [
+            'prestasiForm.jenis.required' => 'Jenis prestasi wajib diisi.',
+            'prestasiForm.tingkat.required' => 'Tingkat prestasi wajib diisi.',
+            'prestasiForm.nama_prestasi.required' => 'Nama prestasi wajib diisi.',
+            'prestasiForm.tahun.integer' => 'Tahun harus berupa angka.',
+            'prestasiForm.tahun.min' => 'Tahun tidak valid.',
+            'prestasiForm.tahun.max' => 'Tahun tidak valid.',
+        ]);
+
+        $data = [
+            'siswa_id' => $this->siswa->id,
+            'jenis' => trim($this->prestasiForm['jenis']),
+            'tingkat' => trim($this->prestasiForm['tingkat']),
+            'nama_prestasi' => trim($this->prestasiForm['nama_prestasi']),
+            'tahun' => $this->prestasiForm['tahun'] !== '' ? (int) $this->prestasiForm['tahun'] : null,
+            'penyelenggara' => $this->prestasiForm['penyelenggara'] ?: null,
+            'peringkat' => $this->prestasiForm['peringkat'] ?: null,
+        ];
+
+        if ($this->editingPrestasiId) {
+            $record = Prestasi::where('id', $this->editingPrestasiId)->where('siswa_id', $this->siswa->id)->firstOrFail();
+            $old = $record->only(array_keys($data));
+            $record->update($data);
+            AuditLogger::record('siswa.prestasi.update', $record, $old, $data);
+        } else {
+            $record = Prestasi::create($data);
+            AuditLogger::record('siswa.prestasi.create', $record, [], $data);
+        }
+
+        $this->tutupModalPrestasi();
+        Flux::toast(text: 'Prestasi siswa disimpan.', variant: 'success', position: 'bottom-end');
+    }
+
+    public function konfirmasiHapusPrestasi(int $id): void
+    {
+        $this->guardEditSiswa();
+        Prestasi::where('id', $id)->where('siswa_id', $this->siswa->id)->firstOrFail();
+        $this->hapusPrestasiId = $id;
+        $this->modal('hapus-prestasi')->show();
+    }
+
+    public function tutupHapusPrestasi(): void
+    {
+        $this->modal('hapus-prestasi')->close();
+        $this->hapusPrestasiId = null;
+    }
+
+    public function hapusPrestasiConfirmed(): void
+    {
+        $this->guardEditSiswa();
+        $record = Prestasi::where('id', $this->hapusPrestasiId)->where('siswa_id', $this->siswa->id)->first();
+        if ($record) {
+            $old = $record->toArray();
+            $record->delete();
+            AuditLogger::record('siswa.prestasi.delete', $this->siswa, $old, []);
+            Flux::toast(text: 'Prestasi dihapus.', variant: 'success', position: 'bottom-end');
+        }
+        $this->tutupHapusPrestasi();
+    }
+
+    // ---- Beasiswa ----
+
+    public function bukaModalBeasiswa(?int $id = null): void
+    {
+        $this->guardEditSiswa();
+        $this->resetValidation();
+        $this->editingBeasiswaId = null;
+        $this->beasiswaForm = [
+            'jenis' => '',
+            'keterangan' => '',
+            'tahun_mulai' => '',
+            'tahun_selesai' => '',
+        ];
+
+        if ($id) {
+            $record = Beasiswa::where('id', $id)->where('siswa_id', $this->siswa->id)->firstOrFail();
+            $this->editingBeasiswaId = $record->id;
+            $this->beasiswaForm = [
+                'jenis' => (string) $record->jenis,
+                'keterangan' => (string) ($record->keterangan ?? ''),
+                'tahun_mulai' => $record->tahun_mulai ? (string) $record->tahun_mulai : '',
+                'tahun_selesai' => $record->tahun_selesai ? (string) $record->tahun_selesai : '',
+            ];
+        }
+
+        $this->showBeasiswaModal = true;
+    }
+
+    public function tutupModalBeasiswa(): void
+    {
+        $this->showBeasiswaModal = false;
+        $this->editingBeasiswaId = null;
+        $this->resetValidation();
+    }
+
+    public function simpanBeasiswa(): void
+    {
+        $this->guardEditSiswa();
+        $this->validate([
+            'beasiswaForm.jenis' => ['required', 'string', 'max:100'],
+            'beasiswaForm.keterangan' => ['nullable', 'string', 'max:1000'],
+            'beasiswaForm.tahun_mulai' => ['nullable', 'integer', 'min:1900', 'max:'.(now()->year + 5)],
+            'beasiswaForm.tahun_selesai' => ['nullable', 'integer', 'min:1900', 'max:'.(now()->year + 10)],
+        ], [
+            'beasiswaForm.jenis.required' => 'Jenis beasiswa wajib diisi.',
+            'beasiswaForm.tahun_mulai.integer' => 'Tahun mulai harus berupa angka.',
+            'beasiswaForm.tahun_selesai.integer' => 'Tahun selesai harus berupa angka.',
+        ]);
+
+        $mulai = $this->beasiswaForm['tahun_mulai'] !== '' ? (int) $this->beasiswaForm['tahun_mulai'] : null;
+        $selesai = $this->beasiswaForm['tahun_selesai'] !== '' ? (int) $this->beasiswaForm['tahun_selesai'] : null;
+        if ($mulai && $selesai && $selesai < $mulai) {
+            $this->addError('beasiswaForm.tahun_selesai', 'Tahun selesai tidak boleh lebih awal dari tahun mulai.');
+            return;
+        }
+
+        $data = [
+            'siswa_id' => $this->siswa->id,
+            'jenis' => trim($this->beasiswaForm['jenis']),
+            'keterangan' => $this->beasiswaForm['keterangan'] ?: null,
+            'tahun_mulai' => $mulai,
+            'tahun_selesai' => $selesai,
+        ];
+
+        if ($this->editingBeasiswaId) {
+            $record = Beasiswa::where('id', $this->editingBeasiswaId)->where('siswa_id', $this->siswa->id)->firstOrFail();
+            $old = $record->only(array_keys($data));
+            $record->update($data);
+            AuditLogger::record('siswa.beasiswa.update', $record, $old, $data);
+        } else {
+            $record = Beasiswa::create($data);
+            AuditLogger::record('siswa.beasiswa.create', $record, [], $data);
+        }
+
+        $this->tutupModalBeasiswa();
+        Flux::toast(text: 'Beasiswa siswa disimpan.', variant: 'success', position: 'bottom-end');
+    }
+
+    public function konfirmasiHapusBeasiswa(int $id): void
+    {
+        $this->guardEditSiswa();
+        Beasiswa::where('id', $id)->where('siswa_id', $this->siswa->id)->firstOrFail();
+        $this->hapusBeasiswaId = $id;
+        $this->modal('hapus-beasiswa')->show();
+    }
+
+    public function tutupHapusBeasiswa(): void
+    {
+        $this->modal('hapus-beasiswa')->close();
+        $this->hapusBeasiswaId = null;
+    }
+
+    public function hapusBeasiswaConfirmed(): void
+    {
+        $this->guardEditSiswa();
+        $record = Beasiswa::where('id', $this->hapusBeasiswaId)->where('siswa_id', $this->siswa->id)->first();
+        if ($record) {
+            $old = $record->toArray();
+            $record->delete();
+            AuditLogger::record('siswa.beasiswa.delete', $this->siswa, $old, []);
+            Flux::toast(text: 'Beasiswa dihapus.', variant: 'success', position: 'bottom-end');
+        }
+        $this->tutupHapusBeasiswa();
+    }
+
+    // ---- Kesejahteraan ----
+
+    public function bukaModalKesejahteraan(?int $id = null): void
+    {
+        $this->guardEditSiswa();
+        $this->resetValidation();
+        $this->editingKesejahteraanId = null;
+        $this->kesejahteraanForm = [
+            'jenis' => '',
+            'nomor_kartu' => '',
+            'nama_di_kartu' => '',
+        ];
+
+        if ($id) {
+            $record = Kesejahteraan::where('id', $id)->where('siswa_id', $this->siswa->id)->firstOrFail();
+            $this->editingKesejahteraanId = $record->id;
+            $this->kesejahteraanForm = [
+                'jenis' => (string) $record->jenis,
+                'nomor_kartu' => (string) ($record->nomor_kartu ?? ''),
+                'nama_di_kartu' => (string) ($record->nama_di_kartu ?? ''),
+            ];
+        }
+
+        $this->showKesejahteraanModal = true;
+    }
+
+    public function tutupModalKesejahteraan(): void
+    {
+        $this->showKesejahteraanModal = false;
+        $this->editingKesejahteraanId = null;
+        $this->resetValidation();
+    }
+
+    public function simpanKesejahteraan(): void
+    {
+        $this->guardEditSiswa();
+        $this->validate([
+            'kesejahteraanForm.jenis' => ['required', 'string', 'max:100'],
+            'kesejahteraanForm.nomor_kartu' => ['nullable', 'string', 'max:100'],
+            'kesejahteraanForm.nama_di_kartu' => ['nullable', 'string', 'max:255'],
+        ], [
+            'kesejahteraanForm.jenis.required' => 'Jenis kartu/kesejahteraan wajib diisi.',
+        ]);
+
+        $data = [
+            'siswa_id' => $this->siswa->id,
+            'jenis' => trim($this->kesejahteraanForm['jenis']),
+            'nomor_kartu' => $this->kesejahteraanForm['nomor_kartu'] ?: null,
+            'nama_di_kartu' => $this->kesejahteraanForm['nama_di_kartu'] ?: null,
+        ];
+
+        if ($this->editingKesejahteraanId) {
+            $record = Kesejahteraan::where('id', $this->editingKesejahteraanId)->where('siswa_id', $this->siswa->id)->firstOrFail();
+            $old = $record->only(array_keys($data));
+            $record->update($data);
+            AuditLogger::record('siswa.kesejahteraan.update', $record, $old, $data);
+        } else {
+            $record = Kesejahteraan::create($data);
+            AuditLogger::record('siswa.kesejahteraan.create', $record, [], $data);
+        }
+
+        $this->tutupModalKesejahteraan();
+        Flux::toast(text: 'Data kesejahteraan siswa disimpan.', variant: 'success', position: 'bottom-end');
+    }
+
+    public function konfirmasiHapusKesejahteraan(int $id): void
+    {
+        $this->guardEditSiswa();
+        Kesejahteraan::where('id', $id)->where('siswa_id', $this->siswa->id)->firstOrFail();
+        $this->hapusKesejahteraanId = $id;
+        $this->modal('hapus-kesejahteraan')->show();
+    }
+
+    public function tutupHapusKesejahteraan(): void
+    {
+        $this->modal('hapus-kesejahteraan')->close();
+        $this->hapusKesejahteraanId = null;
+    }
+
+    public function hapusKesejahteraanConfirmed(): void
+    {
+        $this->guardEditSiswa();
+        $record = Kesejahteraan::where('id', $this->hapusKesejahteraanId)->where('siswa_id', $this->siswa->id)->first();
+        if ($record) {
+            $old = $record->toArray();
+            $record->delete();
+            AuditLogger::record('siswa.kesejahteraan.delete', $this->siswa, $old, []);
+            Flux::toast(text: 'Data kesejahteraan dihapus.', variant: 'success', position: 'bottom-end');
+        }
+        $this->tutupHapusKesejahteraan();
+    }
+
+    // ---- Rekening bank ----
+
+    public function bukaModalRekening(): void
+    {
+        $this->guardEditSiswa();
+        $this->resetValidation();
+        $rekening = $this->siswa->rekeningBank;
+        $this->rekeningForm = [
+            'bank_name' => (string) ($rekening?->bank_name ?? ''),
+            'no_rekening' => '',
+            'atas_nama' => (string) ($rekening?->atas_nama ?? ''),
+        ];
+        $this->showRekeningModal = true;
+    }
+
+    public function tutupModalRekening(): void
+    {
+        $this->showRekeningModal = false;
+        $this->resetValidation();
+    }
+
+    public function simpanRekening(): void
+    {
+        $this->guardEditSiswa();
+        $rekening = $this->siswa->rekeningBank;
+
+        $this->validate([
+            'rekeningForm.bank_name' => ['required', 'string', 'max:100'],
+            'rekeningForm.no_rekening' => [$rekening ? 'nullable' : 'required', 'string', 'max:50'],
+            'rekeningForm.atas_nama' => ['required', 'string', 'max:255'],
+        ], [
+            'rekeningForm.bank_name.required' => 'Nama bank wajib diisi.',
+            'rekeningForm.no_rekening.required' => 'Nomor rekening wajib diisi.',
+            'rekeningForm.atas_nama.required' => 'Atas nama wajib diisi.',
+        ]);
+
+        $data = [
+            'siswa_id' => $this->siswa->id,
+            'bank_name' => trim($this->rekeningForm['bank_name']),
+            'atas_nama' => trim($this->rekeningForm['atas_nama']),
+        ];
+
+        $noRekeningBaru = trim((string) ($this->rekeningForm['no_rekening'] ?? ''));
+        if ($noRekeningBaru !== '') {
+            $data['no_rekening'] = $noRekeningBaru;
+        }
+
+        $old = $rekening ? [
+            'bank_name' => $rekening->bank_name,
+            'atas_nama' => $rekening->atas_nama,
+            'no_rekening_last4' => $rekening->no_rekening_last4,
+        ] : [];
+
+        if ($rekening) {
+            $rekening->update($data);
+            $event = 'siswa.rekening.update';
+        } else {
+            $rekening = RekeningBank::create($data);
+            $event = 'siswa.rekening.create';
+        }
+
+        AuditLogger::record($event, $rekening, $old, [
+            'bank_name' => $rekening->bank_name,
+            'atas_nama' => $rekening->atas_nama,
+            'no_rekening_last4' => $rekening->no_rekening_last4,
+            'no_rekening_diubah' => $noRekeningBaru !== '',
+        ]);
+
+        $this->tutupModalRekening();
+        Flux::toast(text: 'Rekening bank siswa disimpan.', variant: 'success', position: 'bottom-end');
+    }
+
+    public function konfirmasiHapusRekening(): void
+    {
+        $this->guardEditSiswa();
+        abort_unless($this->siswa->rekeningBank, 404);
+        $this->hapusRekening = true;
+        $this->modal('hapus-rekening')->show();
+    }
+
+    public function tutupHapusRekening(): void
+    {
+        $this->modal('hapus-rekening')->close();
+        $this->hapusRekening = false;
+    }
+
+    public function hapusRekeningConfirmed(): void
+    {
+        $this->guardEditSiswa();
+        $rekening = $this->siswa->rekeningBank;
+        if ($rekening) {
+            $old = [
+                'bank_name' => $rekening->bank_name,
+                'atas_nama' => $rekening->atas_nama,
+                'no_rekening_last4' => $rekening->no_rekening_last4,
+            ];
+            $rekening->delete();
+            AuditLogger::record('siswa.rekening.delete', $this->siswa, $old, []);
+            Flux::toast(text: 'Rekening bank dihapus.', variant: 'success', position: 'bottom-end');
+        }
+        $this->tutupHapusRekening();
     }
 
     // Cetak Buku Induk (modal di-handle via Flux + form POST ke route download)

@@ -326,6 +326,22 @@ class CoreModule implements Module
                         'sort' => 20,
                     ],
                     [
+                        'key' => 'pengaturan.pengguna',
+                        'label' => 'Pengguna & Peran',
+                        'icon' => 'users',
+                        'route' => 'settings.users',
+                        'permission' => 'users.manage',
+                        'sort' => 22,
+                    ],
+                    [
+                        'key' => 'pengaturan.audit',
+                        'label' => 'Jejak Audit',
+                        'icon' => 'list',
+                        'route' => 'settings.audit',
+                        'permission' => 'audit.view',
+                        'sort' => 25,
+                    ],
+                    [
                         'key' => 'pengaturan.backup',
                         'label' => 'Backup & Restore',
                         'icon' => 'download',

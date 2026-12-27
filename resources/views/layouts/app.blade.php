@@ -145,6 +145,8 @@
                     <div class="ml-auto flex items-center gap-2 sm:gap-3">
                         <x-ui.theme-toggle />
 
+                        <livewire:global-search />
+
                         <div class="hidden items-center gap-2 text-sm font-medium text-ink-900 sm:flex dark:text-white">
                             <span class="font-semibold text-ink-900 dark:text-white">{{ auth()->user()->name }}</span>
                             <span class="rounded-full bg-brand-100 px-2 py-0.5 text-[10px] font-semibold text-brand-700 dark:bg-brand-900/30 dark:text-brand-300">{{ auth()->user()->getRoleNames()->first() ?: 'Pengguna' }}</span>

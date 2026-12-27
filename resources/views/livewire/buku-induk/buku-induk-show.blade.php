@@ -302,6 +302,154 @@
     </div>
 
 
+    {{-- Data Pendukung Siswa --}}
+    @php $canEditSiswa = auth()->user()?->can('siswa.edit'); @endphp
+    <div class="grid gap-4 lg:grid-cols-2">
+        {{-- Prestasi --}}
+        <x-ui.card>
+            <div class="flex items-start justify-between gap-3">
+                <div>
+                    <h3 class="text-base font-semibold text-ink-900 dark:text-white">Prestasi</h3>
+                    <p class="mt-1 text-xs text-ink-500 dark:text-ink-400">Riwayat prestasi akademik dan non-akademik siswa.</p>
+                </div>
+                @if ($canEditSiswa)
+                    <button type="button" wire:click="bukaModalPrestasi()" class="inline-flex shrink-0 items-center gap-1.5 rounded-siskedo-md bg-brand-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-brand-700">+ Tambah</button>
+                @endif
+            </div>
+            <div class="mt-4 space-y-2">
+                @forelse ($prestasiList as $item)
+                    <div wire:key="prestasi-{{ $item->id }}" class="rounded-siskedo-md border border-ink-100 p-3 dark:border-ink-800">
+                        <div class="flex items-start justify-between gap-3">
+                            <div class="min-w-0">
+                                <div class="text-sm font-medium text-ink-800 dark:text-ink-100">{{ $item->nama_prestasi }}</div>
+                                <div class="mt-1 flex flex-wrap gap-1.5">
+                                    <x-ui.badge color="brand">{{ $item->jenis }}</x-ui.badge>
+                                    <x-ui.badge color="blue">{{ $item->tingkat }}</x-ui.badge>
+                                    @if ($item->tahun)<x-ui.badge>{{ $item->tahun }}</x-ui.badge>@endif
+                                    @if ($item->peringkat)<x-ui.badge color="green">{{ $item->peringkat }}</x-ui.badge>@endif
+                                </div>
+                                @if ($item->penyelenggara)
+                                    <div class="mt-1 text-xs text-ink-500 dark:text-ink-400">{{ $item->penyelenggara }}</div>
+                                @endif
+                            </div>
+                            @if ($canEditSiswa)
+                                <div class="flex shrink-0 gap-1.5">
+                                    <button type="button" wire:click="bukaModalPrestasi({{ $item->id }})" class="rounded border border-ink-200 px-2 py-1 text-[11px] text-ink-600 hover:bg-ink-50 dark:border-ink-700 dark:text-ink-300 dark:hover:bg-ink-800">Edit</button>
+                                    <button type="button" wire:click="konfirmasiHapusPrestasi({{ $item->id }})" class="rounded border border-rose-200 px-2 py-1 text-[11px] text-rose-600 hover:bg-rose-50 dark:border-rose-800 dark:text-rose-400 dark:hover:bg-rose-900/20">Hapus</button>
+                                </div>
+                            @endif
+                        </div>
+                    </div>
+                @empty
+                    <p class="rounded-siskedo-md bg-ink-50 p-4 text-center text-sm text-ink-500 dark:bg-ink-800/50 dark:text-ink-400">Belum ada data prestasi.</p>
+                @endforelse
+            </div>
+        </x-ui.card>
+
+        {{-- Beasiswa --}}
+        <x-ui.card>
+            <div class="flex items-start justify-between gap-3">
+                <div>
+                    <h3 class="text-base font-semibold text-ink-900 dark:text-white">Beasiswa</h3>
+                    <p class="mt-1 text-xs text-ink-500 dark:text-ink-400">Beasiswa atau bantuan belajar yang pernah diterima.</p>
+                </div>
+                @if ($canEditSiswa)
+                    <button type="button" wire:click="bukaModalBeasiswa()" class="inline-flex shrink-0 items-center gap-1.5 rounded-siskedo-md bg-brand-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-brand-700">+ Tambah</button>
+                @endif
+            </div>
+            <div class="mt-4 space-y-2">
+                @forelse ($beasiswaList as $item)
+                    <div wire:key="beasiswa-{{ $item->id }}" class="flex items-start justify-between gap-3 rounded-siskedo-md border border-ink-100 p-3 dark:border-ink-800">
+                        <div class="min-w-0">
+                            <div class="text-sm font-medium text-ink-800 dark:text-ink-100">{{ $item->jenis }}</div>
+                            <div class="mt-1 text-xs text-ink-500 dark:text-ink-400">
+                                {{ $item->tahun_mulai ?: '-' }} — {{ $item->tahun_selesai ?: 'sekarang' }}
+                            </div>
+                            @if ($item->keterangan)
+                                <div class="mt-1 text-xs text-ink-600 dark:text-ink-300">{{ $item->keterangan }}</div>
+                            @endif
+                        </div>
+                        @if ($canEditSiswa)
+                            <div class="flex shrink-0 gap-1.5">
+                                <button type="button" wire:click="bukaModalBeasiswa({{ $item->id }})" class="rounded border border-ink-200 px-2 py-1 text-[11px] text-ink-600 hover:bg-ink-50 dark:border-ink-700 dark:text-ink-300 dark:hover:bg-ink-800">Edit</button>
+                                <button type="button" wire:click="konfirmasiHapusBeasiswa({{ $item->id }})" class="rounded border border-rose-200 px-2 py-1 text-[11px] text-rose-600 hover:bg-rose-50 dark:border-rose-800 dark:text-rose-400 dark:hover:bg-rose-900/20">Hapus</button>
+                            </div>
+                        @endif
+                    </div>
+                @empty
+                    <p class="rounded-siskedo-md bg-ink-50 p-4 text-center text-sm text-ink-500 dark:bg-ink-800/50 dark:text-ink-400">Belum ada data beasiswa.</p>
+                @endforelse
+            </div>
+        </x-ui.card>
+
+        {{-- Kesejahteraan --}}
+        <x-ui.card>
+            <div class="flex items-start justify-between gap-3">
+                <div>
+                    <h3 class="text-base font-semibold text-ink-900 dark:text-white">Kartu Kesejahteraan</h3>
+                    <p class="mt-1 text-xs text-ink-500 dark:text-ink-400">PKH, KPS, KKS, atau kartu kesejahteraan lain milik keluarga.</p>
+                </div>
+                @if ($canEditSiswa)
+                    <button type="button" wire:click="bukaModalKesejahteraan()" class="inline-flex shrink-0 items-center gap-1.5 rounded-siskedo-md bg-brand-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-brand-700">+ Tambah</button>
+                @endif
+            </div>
+            <div class="mt-4 space-y-2">
+                @forelse ($kesejahteraanList as $item)
+                    <div wire:key="kesejahteraan-{{ $item->id }}" class="flex items-start justify-between gap-3 rounded-siskedo-md border border-ink-100 p-3 dark:border-ink-800">
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-2">
+                                <span class="text-sm font-medium text-ink-800 dark:text-ink-100">{{ $item->jenis }}</span>
+                                @if ($item->nomor_kartu)<x-ui.badge>{{ $item->nomor_kartu }}</x-ui.badge>@endif
+                            </div>
+                            @if ($item->nama_di_kartu)
+                                <div class="mt-1 text-xs text-ink-500 dark:text-ink-400">Nama di kartu: {{ $item->nama_di_kartu }}</div>
+                            @endif
+                        </div>
+                        @if ($canEditSiswa)
+                            <div class="flex shrink-0 gap-1.5">
+                                <button type="button" wire:click="bukaModalKesejahteraan({{ $item->id }})" class="rounded border border-ink-200 px-2 py-1 text-[11px] text-ink-600 hover:bg-ink-50 dark:border-ink-700 dark:text-ink-300 dark:hover:bg-ink-800">Edit</button>
+                                <button type="button" wire:click="konfirmasiHapusKesejahteraan({{ $item->id }})" class="rounded border border-rose-200 px-2 py-1 text-[11px] text-rose-600 hover:bg-rose-50 dark:border-rose-800 dark:text-rose-400 dark:hover:bg-rose-900/20">Hapus</button>
+                            </div>
+                        @endif
+                    </div>
+                @empty
+                    <p class="rounded-siskedo-md bg-ink-50 p-4 text-center text-sm text-ink-500 dark:bg-ink-800/50 dark:text-ink-400">Belum ada data kesejahteraan.</p>
+                @endforelse
+            </div>
+        </x-ui.card>
+
+        {{-- Rekening Bank --}}
+        <x-ui.card>
+            <div class="flex items-start justify-between gap-3">
+                <div>
+                    <h3 class="text-base font-semibold text-ink-900 dark:text-white">Rekening Bank</h3>
+                    <p class="mt-1 text-xs text-ink-500 dark:text-ink-400">Nomor rekening tersimpan terenkripsi dan ditampilkan tersamar.</p>
+                </div>
+                @if ($canEditSiswa)
+                    <button type="button" wire:click="bukaModalRekening()" class="inline-flex shrink-0 items-center gap-1.5 rounded-siskedo-md bg-brand-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-brand-700">{{ $rekeningBank ? 'Ubah' : '+ Tambah' }}</button>
+                @endif
+            </div>
+            <div class="mt-4">
+                @if ($rekeningBank)
+                    <div class="rounded-siskedo-md border border-ink-100 p-3 dark:border-ink-800">
+                        <div class="flex items-start justify-between gap-3">
+                            <div>
+                                <div class="text-sm font-semibold text-ink-800 dark:text-ink-100">{{ $rekeningBank->bank_name }}</div>
+                                <div class="mt-1 font-mono text-sm text-ink-700 dark:text-ink-200">{{ $rekeningBank->nomorMasked() }}</div>
+                                <div class="mt-1 text-xs text-ink-500 dark:text-ink-400">a.n. {{ $rekeningBank->atas_nama }}</div>
+                            </div>
+                            @if ($canEditSiswa)
+                                <button type="button" wire:click="konfirmasiHapusRekening()" class="rounded border border-rose-200 px-2 py-1 text-[11px] text-rose-600 hover:bg-rose-50 dark:border-rose-800 dark:text-rose-400 dark:hover:bg-rose-900/20">Hapus</button>
+                            @endif
+                        </div>
+                    </div>
+                @else
+                    <p class="rounded-siskedo-md bg-ink-50 p-4 text-center text-sm text-ink-500 dark:bg-ink-800/50 dark:text-ink-400">Belum ada data rekening bank.</p>
+                @endif
+            </div>
+        </x-ui.card>
+    </div>
+
     {{-- Riwayat Kesehatan --}}
     <x-ui.card>
         <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
@@ -849,4 +997,236 @@
     </div>
 </flux:modal>
 
+{{-- ===== Modal data pendukung siswa ===== --}}
+
+{{-- Modal prestasi --}}
+@if($showPrestasiModal)
+<div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+    <div class="w-full max-w-lg rounded-siskedo-lg bg-white p-5 shadow-xl dark:bg-ink-900">
+        <div class="mb-4 flex items-center justify-between">
+            <h3 class="text-sm font-semibold text-ink-800 dark:text-ink-100">{{ $editingPrestasiId ? 'Edit Prestasi' : 'Tambah Prestasi' }}</h3>
+            <button type="button" wire:click="tutupModalPrestasi" class="text-ink-400 hover:text-ink-600">&times;</button>
+        </div>
+
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <label class="block">
+                <span class="mb-1 block text-xs font-medium text-ink-600 dark:text-ink-300">Jenis <span class="text-rose-500">*</span></span>
+                <input type="text" list="prestasi-jenis" wire:model="prestasiForm.jenis" placeholder="mis. Sains"
+                    class="w-full rounded-siskedo-md border border-ink-200 bg-white px-3 py-2 text-sm dark:border-ink-700 dark:bg-ink-900" />
+                <datalist id="prestasi-jenis">
+                    <option>Sains</option><option>Seni</option><option>Olahraga</option>
+                    <option>Akademik</option><option>Keagamaan</option><option>Lainnya</option>
+                </datalist>
+                @error('prestasiForm.jenis') <span class="mt-1 block text-xs text-rose-600">{{ $message }}</span> @enderror
+            </label>
+            <label class="block">
+                <span class="mb-1 block text-xs font-medium text-ink-600 dark:text-ink-300">Tingkat <span class="text-rose-500">*</span></span>
+                <input type="text" list="prestasi-tingkat" wire:model="prestasiForm.tingkat" placeholder="mis. Kabupaten/Kota"
+                    class="w-full rounded-siskedo-md border border-ink-200 bg-white px-3 py-2 text-sm dark:border-ink-700 dark:bg-ink-900" />
+                <datalist id="prestasi-tingkat">
+                    <option>Sekolah</option><option>Kecamatan</option><option>Kabupaten/Kota</option>
+                    <option>Provinsi</option><option>Nasional</option><option>Internasional</option>
+                </datalist>
+                @error('prestasiForm.tingkat') <span class="mt-1 block text-xs text-rose-600">{{ $message }}</span> @enderror
+            </label>
+            <label class="block sm:col-span-2">
+                <span class="mb-1 block text-xs font-medium text-ink-600 dark:text-ink-300">Nama Prestasi <span class="text-rose-500">*</span></span>
+                <input type="text" wire:model="prestasiForm.nama_prestasi" placeholder="mis. Juara 1 Lomba Cerdas Cermat"
+                    class="w-full rounded-siskedo-md border border-ink-200 bg-white px-3 py-2 text-sm dark:border-ink-700 dark:bg-ink-900" />
+                @error('prestasiForm.nama_prestasi') <span class="mt-1 block text-xs text-rose-600">{{ $message }}</span> @enderror
+            </label>
+            <label class="block">
+                <span class="mb-1 block text-xs font-medium text-ink-600 dark:text-ink-300">Tahun</span>
+                <input type="number" min="1900" max="{{ now()->year + 1 }}" wire:model="prestasiForm.tahun"
+                    class="w-full rounded-siskedo-md border border-ink-200 bg-white px-3 py-2 text-sm dark:border-ink-700 dark:bg-ink-900" />
+                @error('prestasiForm.tahun') <span class="mt-1 block text-xs text-rose-600">{{ $message }}</span> @enderror
+            </label>
+            <label class="block">
+                <span class="mb-1 block text-xs font-medium text-ink-600 dark:text-ink-300">Peringkat</span>
+                <input type="text" wire:model="prestasiForm.peringkat" placeholder="mis. Juara 1"
+                    class="w-full rounded-siskedo-md border border-ink-200 bg-white px-3 py-2 text-sm dark:border-ink-700 dark:bg-ink-900" />
+                @error('prestasiForm.peringkat') <span class="mt-1 block text-xs text-rose-600">{{ $message }}</span> @enderror
+            </label>
+            <label class="block sm:col-span-2">
+                <span class="mb-1 block text-xs font-medium text-ink-600 dark:text-ink-300">Penyelenggara</span>
+                <input type="text" wire:model="prestasiForm.penyelenggara" placeholder="Instansi/lembaga penyelenggara (opsional)"
+                    class="w-full rounded-siskedo-md border border-ink-200 bg-white px-3 py-2 text-sm dark:border-ink-700 dark:bg-ink-900" />
+                @error('prestasiForm.penyelenggara') <span class="mt-1 block text-xs text-rose-600">{{ $message }}</span> @enderror
+            </label>
+        </div>
+
+        <div class="mt-4 flex justify-end gap-2">
+            <button type="button" wire:click="tutupModalPrestasi" class="rounded-siskedo-md border border-ink-200 px-3 py-2 text-xs text-ink-600 hover:bg-ink-50 dark:border-ink-700 dark:text-ink-300 dark:hover:bg-ink-800">Batal</button>
+            <button type="button" wire:click="simpanPrestasi" wire:loading.attr="disabled" wire:target="simpanPrestasi"
+                class="rounded-siskedo-md bg-brand-600 px-3 py-2 text-xs font-semibold text-white hover:bg-brand-700 disabled:opacity-50">
+                {{ $editingPrestasiId ? 'Perbarui' : 'Simpan' }}
+            </button>
+        </div>
+    </div>
 </div>
+@endif
+
+{{-- Modal beasiswa --}}
+@if($showBeasiswaModal)
+<div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+    <div class="w-full max-w-lg rounded-siskedo-lg bg-white p-5 shadow-xl dark:bg-ink-900">
+        <div class="mb-4 flex items-center justify-between">
+            <h3 class="text-sm font-semibold text-ink-800 dark:text-ink-100">{{ $editingBeasiswaId ? 'Edit Beasiswa' : 'Tambah Beasiswa' }}</h3>
+            <button type="button" wire:click="tutupModalBeasiswa" class="text-ink-400 hover:text-ink-600">&times;</button>
+        </div>
+
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <label class="block sm:col-span-2">
+                <span class="mb-1 block text-xs font-medium text-ink-600 dark:text-ink-300">Jenis Beasiswa <span class="text-rose-500">*</span></span>
+                <input type="text" wire:model="beasiswaForm.jenis" placeholder="mis. Beasiswa Prestasi Siswa SD"
+                    class="w-full rounded-siskedo-md border border-ink-200 bg-white px-3 py-2 text-sm dark:border-ink-700 dark:bg-ink-900" />
+                @error('beasiswaForm.jenis') <span class="mt-1 block text-xs text-rose-600">{{ $message }}</span> @enderror
+            </label>
+            <label class="block">
+                <span class="mb-1 block text-xs font-medium text-ink-600 dark:text-ink-300">Tahun Mulai</span>
+                <input type="number" min="1900" max="{{ now()->year + 5 }}" wire:model="beasiswaForm.tahun_mulai"
+                    class="w-full rounded-siskedo-md border border-ink-200 bg-white px-3 py-2 text-sm dark:border-ink-700 dark:bg-ink-900" />
+                @error('beasiswaForm.tahun_mulai') <span class="mt-1 block text-xs text-rose-600">{{ $message }}</span> @enderror
+            </label>
+            <label class="block">
+                <span class="mb-1 block text-xs font-medium text-ink-600 dark:text-ink-300">Tahun Selesai</span>
+                <input type="number" min="1900" max="{{ now()->year + 10 }}" wire:model="beasiswaForm.tahun_selesai" placeholder="Kosongkan bila masih berjalan"
+                    class="w-full rounded-siskedo-md border border-ink-200 bg-white px-3 py-2 text-sm dark:border-ink-700 dark:bg-ink-900" />
+                @error('beasiswaForm.tahun_selesai') <span class="mt-1 block text-xs text-rose-600">{{ $message }}</span> @enderror
+            </label>
+            <label class="block sm:col-span-2">
+                <span class="mb-1 block text-xs font-medium text-ink-600 dark:text-ink-300">Keterangan</span>
+                <textarea rows="2" wire:model="beasiswaForm.keterangan" placeholder="Nomor SK, nominal, atau catatan lain (opsional)"
+                    class="w-full rounded-siskedo-md border border-ink-200 bg-white px-3 py-2 text-sm dark:border-ink-700 dark:bg-ink-900"></textarea>
+                @error('beasiswaForm.keterangan') <span class="mt-1 block text-xs text-rose-600">{{ $message }}</span> @enderror
+            </label>
+        </div>
+
+        <div class="mt-4 flex justify-end gap-2">
+            <button type="button" wire:click="tutupModalBeasiswa" class="rounded-siskedo-md border border-ink-200 px-3 py-2 text-xs text-ink-600 hover:bg-ink-50 dark:border-ink-700 dark:text-ink-300 dark:hover:bg-ink-800">Batal</button>
+            <button type="button" wire:click="simpanBeasiswa" wire:loading.attr="disabled" wire:target="simpanBeasiswa"
+                class="rounded-siskedo-md bg-brand-600 px-3 py-2 text-xs font-semibold text-white hover:bg-brand-700 disabled:opacity-50">
+                {{ $editingBeasiswaId ? 'Perbarui' : 'Simpan' }}
+            </button>
+        </div>
+    </div>
+</div>
+@endif
+
+{{-- Modal kesejahteraan --}}
+@if($showKesejahteraanModal)
+<div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+    <div class="w-full max-w-md rounded-siskedo-lg bg-white p-5 shadow-xl dark:bg-ink-900">
+        <div class="mb-4 flex items-center justify-between">
+            <h3 class="text-sm font-semibold text-ink-800 dark:text-ink-100">{{ $editingKesejahteraanId ? 'Edit Kartu Kesejahteraan' : 'Tambah Kartu Kesejahteraan' }}</h3>
+            <button type="button" wire:click="tutupModalKesejahteraan" class="text-ink-400 hover:text-ink-600">&times;</button>
+        </div>
+
+        <div class="grid grid-cols-1 gap-3">
+            <label class="block">
+                <span class="mb-1 block text-xs font-medium text-ink-600 dark:text-ink-300">Jenis Kartu <span class="text-rose-500">*</span></span>
+                <input type="text" list="kesejahteraan-jenis" wire:model="kesejahteraanForm.jenis" placeholder="mis. PKH"
+                    class="w-full rounded-siskedo-md border border-ink-200 bg-white px-3 py-2 text-sm dark:border-ink-700 dark:bg-ink-900" />
+                <datalist id="kesejahteraan-jenis">
+                    <option>PKH</option><option>KPS</option><option>KKS</option>
+                    <option>KIP</option><option>Kartu Kesehatan</option><option>Lainnya</option>
+                </datalist>
+                @error('kesejahteraanForm.jenis') <span class="mt-1 block text-xs text-rose-600">{{ $message }}</span> @enderror
+            </label>
+            <label class="block">
+                <span class="mb-1 block text-xs font-medium text-ink-600 dark:text-ink-300">Nomor Kartu</span>
+                <input type="text" wire:model="kesejahteraanForm.nomor_kartu" placeholder="Nomor pada kartu (opsional)"
+                    class="w-full rounded-siskedo-md border border-ink-200 bg-white px-3 py-2 text-sm dark:border-ink-700 dark:bg-ink-900" />
+                @error('kesejahteraanForm.nomor_kartu') <span class="mt-1 block text-xs text-rose-600">{{ $message }}</span> @enderror
+            </label>
+            <label class="block">
+                <span class="mb-1 block text-xs font-medium text-ink-600 dark:text-ink-300">Nama di Kartu</span>
+                <input type="text" wire:model="kesejahteraanForm.nama_di_kartu" placeholder="Nama pemegang kartu (opsional)"
+                    class="w-full rounded-siskedo-md border border-ink-200 bg-white px-3 py-2 text-sm dark:border-ink-700 dark:bg-ink-900" />
+                @error('kesejahteraanForm.nama_di_kartu') <span class="mt-1 block text-xs text-rose-600">{{ $message }}</span> @enderror
+            </label>
+        </div>
+
+        <div class="mt-4 flex justify-end gap-2">
+            <button type="button" wire:click="tutupModalKesejahteraan" class="rounded-siskedo-md border border-ink-200 px-3 py-2 text-xs text-ink-600 hover:bg-ink-50 dark:border-ink-700 dark:text-ink-300 dark:hover:bg-ink-800">Batal</button>
+            <button type="button" wire:click="simpanKesejahteraan" wire:loading.attr="disabled" wire:target="simpanKesejahteraan"
+                class="rounded-siskedo-md bg-brand-600 px-3 py-2 text-xs font-semibold text-white hover:bg-brand-700 disabled:opacity-50">
+                {{ $editingKesejahteraanId ? 'Perbarui' : 'Simpan' }}
+            </button>
+        </div>
+    </div>
+</div>
+@endif
+
+{{-- Modal rekening bank --}}
+@if($showRekeningModal)
+<div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+    <div class="w-full max-w-md rounded-siskedo-lg bg-white p-5 shadow-xl dark:bg-ink-900">
+        <div class="mb-4 flex items-center justify-between">
+            <h3 class="text-sm font-semibold text-ink-800 dark:text-ink-100">{{ $siswa->rekeningBank ? 'Ubah Rekening Bank' : 'Tambah Rekening Bank' }}</h3>
+            <button type="button" wire:click="tutupModalRekening" class="text-ink-400 hover:text-ink-600">&times;</button>
+        </div>
+
+        <p class="mb-3 rounded-siskedo-md bg-sky-50 p-2.5 text-[11px] text-sky-700 dark:bg-sky-900/20 dark:text-sky-300">
+            Nomor rekening disimpan terenkripsi. Kolom nomor sengaja dikosongkan saat mengedit agar nomor lama tidak terunggah.
+            Isi hanya bila ingin mengganti nomor rekening.
+        </p>
+
+        <div class="grid grid-cols-1 gap-3">
+            <label class="block">
+                <span class="mb-1 block text-xs font-medium text-ink-600 dark:text-ink-300">Nama Bank <span class="text-rose-500">*</span></span>
+                <input type="text" list="bank-names" wire:model="rekeningForm.bank_name" placeholder="mis. BRI"
+                    class="w-full rounded-siskedo-md border border-ink-200 bg-white px-3 py-2 text-sm dark:border-ink-700 dark:bg-ink-900" />
+                <datalist id="bank-names">
+                    <option>BCA</option><option>BRI</option><option>BNI</option><option>Mandiri</option>
+                    <option>BSI</option><option>BPD DIY</option><option>Bank Jateng</option><option>Lainnya</option>
+                </datalist>
+                @error('rekeningForm.bank_name') <span class="mt-1 block text-xs text-rose-600">{{ $message }}</span> @enderror
+            </label>
+            <label class="block">
+                <span class="mb-1 block text-xs font-medium text-ink-600 dark:text-ink-300">
+                    Nomor Rekening
+                    @unless ($siswa->rekeningBank)<span class="text-rose-500">*</span>@endunless
+                </span>
+                <input type="text" wire:model="rekeningForm.no_rekening" autocomplete="off"
+                    placeholder="{{ $siswa->rekeningBank ? 'Kosongkan bila tidak diubah ('.$siswa->rekeningBank->nomorMasked().')' : 'Nomor rekening siswa/ortu' }}"
+                    class="w-full rounded-siskedo-md border border-ink-200 bg-white px-3 py-2 font-mono text-sm dark:border-ink-700 dark:bg-ink-900" />
+                @error('rekeningForm.no_rekening') <span class="mt-1 block text-xs text-rose-600">{{ $message }}</span> @enderror
+            </label>
+            <label class="block">
+                <span class="mb-1 block text-xs font-medium text-ink-600 dark:text-ink-300">Atas Nama <span class="text-rose-500">*</span></span>
+                <input type="text" wire:model="rekeningForm.atas_nama" placeholder="Nama pemilik rekening"
+                    class="w-full rounded-siskedo-md border border-ink-200 bg-white px-3 py-2 text-sm dark:border-ink-700 dark:bg-ink-900" />
+                @error('rekeningForm.atas_nama') <span class="mt-1 block text-xs text-rose-600">{{ $message }}</span> @enderror
+            </label>
+        </div>
+
+        <div class="mt-4 flex justify-end gap-2">
+            <button type="button" wire:click="tutupModalRekening" class="rounded-siskedo-md border border-ink-200 px-3 py-2 text-xs text-ink-600 hover:bg-ink-50 dark:border-ink-700 dark:text-ink-300 dark:hover:bg-ink-800">Batal</button>
+            <button type="button" wire:click="simpanRekening" wire:loading.attr="disabled" wire:target="simpanRekening"
+                class="rounded-siskedo-md bg-brand-600 px-3 py-2 text-xs font-semibold text-white hover:bg-brand-700 disabled:opacity-50">
+                {{ $siswa->rekeningBank ? 'Perbarui' : 'Simpan' }}
+            </button>
+        </div>
+    </div>
+</div>
+@endif
+
+{{-- Modal hapus prestasi --}}
+<flux:modal name="hapus-prestasi">
+    <div>
+        <flux:heading size="lg">Konfirmasi Hapus</flux:heading>
+        <flux:text class="mt-2">Yakin ingin menghapus prestasi ini? Tindakan ini tercatat di jejak audit.</flux:text>
+        <div class="flex gap-2">
+            <flux:modal.close>
+                <flux:button variant="ghost">Batal</flux:button>
+            </flux:modal.close>
+            <flux:button type="button" wire:click="hapusPrestasiConfirmed" variant="danger">Hapus</flux:button>
+        </div>
+    </div>
+</flux:modal>
+
+{{-- Modal hapus beasiswa --}}
+<flux:modal name="hapus-beasiswa">
+    <div>
+        <flux:heading size="lg">Konfirmasi Hapus</flux:heading

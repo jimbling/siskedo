@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Database\Seeders;
 
+use App\Support\Access\RolePresets;
 use App\Support\Modules\ModuleRegistry;
 use Illuminate\Database\Seeder;
 use Spatie\Permission\Models\Role;
@@ -20,5 +21,7 @@ class RolePermissionSeeder extends Seeder
 
         $superAdmin = Role::findOrCreate('Super Admin', 'web');
         $superAdmin->syncPermissions($permissions);
+
+        RolePresets::ensure();
     }
 }

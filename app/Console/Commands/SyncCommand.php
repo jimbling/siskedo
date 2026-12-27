@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
+use App\Support\Access\RolePresets;
 use App\Support\Modules\MenuSynchronizer;
 use App\Support\Modules\ModuleRegistry;
 use Illuminate\Console\Command;
@@ -50,6 +51,12 @@ class SyncCommand extends Command
         if ($superAdmin) {
             $superAdmin->syncPermissions($perms);
             $this->line('  - Permission Super Admin disinkronkan.');
+        }
+
+        // 4. Pastikan peran bawaan (Operator, Kepala Sekolah, Guru, Viewer) tersedia.
+        $createdRoles = RolePresets::ensure();
+        if ($createdRoles !== []) {
+            $this->line('  - Peran dibuat: '.implode(', ', $createdRoles).'.');
         }
 
         $this->info('Sinkronisasi selesai.');
