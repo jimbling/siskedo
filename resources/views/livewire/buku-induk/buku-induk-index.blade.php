@@ -57,6 +57,8 @@
                     class="rounded-siskedo-md border border-ink-200 bg-white px-3 py-2 text-sm dark:border-ink-700 dark:bg-ink-900">
                 <option value="">Semua kondisi data</option>
                 <option value="belum-foto">Belum berfoto</option>
+                <option value="belum-foto-masuk">Kelas 1 belum foto masuk</option>
+                <option value="belum-foto-lulus">Kelas 6 belum foto lulus</option>
                 <option value="data-belum">Data pokok belum lengkap</option>
                 <option value="belum-rapor">Belum punya rapor</option>
             </select>
@@ -90,6 +92,10 @@
                         @php
                             $cetak = $cetakMap[$siswa->id] ?? null;
                             $sudahGenerate = (bool) $cetak;
+                            $fotoUtama = $siswa->fotoUtama;
+                            $fotoUrl = $fotoUtama
+                                ? route('siswa.foto.jenis', [$siswa, $fotoUtama->jenis])
+                                : (! empty($siswa->foto_path) ? route('siswa.foto', $siswa) : null);
                         @endphp
                         <tr wire:key="siswa-{{ $siswa->uuid }}" class="border-b border-ink-100 last:border-0 dark:border-ink-800 {{ $sudahGenerate ? 'bg-brand-50/40 dark:bg-brand-900/10' : '' }}">
                             <td class="py-2 pr-3">
@@ -100,8 +106,8 @@
                             </td>
                             <td class="py-2 pr-3">
                                 <div class="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-siskedo-md bg-ink-100 text-xs font-bold text-ink-500 ring-1 ring-inset ring-ink-200 dark:bg-ink-800 dark:text-ink-300 dark:ring-ink-700">
-                                    @if ($siswa->foto_path)
-                                        <img src="{{ route('siswa.foto', $siswa) }}"
+                                    @if ($fotoUrl)
+                                        <img src="{{ $fotoUrl }}"
                                              alt="Foto {{ $siswa->nama_lengkap }}"
                                              loading="lazy" decoding="async"
                                              class="h-full w-full object-cover"

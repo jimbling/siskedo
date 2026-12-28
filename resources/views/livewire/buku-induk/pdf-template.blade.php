@@ -56,6 +56,8 @@
         .photo-frame { border: 1px solid #D9DDE5; padding: 3px; background: #fff; display: inline-block; }
         .student-photo { width: 26mm; height: 34mm; object-fit: cover; display: block; }
         .foto-caption { font-size: 7pt; color: #555; margin-top: 3px; text-align: center; }
+        .foto-grid { width: auto; border-collapse: collapse; margin: 0 auto; }
+        .foto-grid td { border: none; padding: 0 2px; vertical-align: top; text-align: center; width: 30mm; }
 
         /* Two-column layout helper (mPDF-safe using table) */
         .layout-table { width: 100%; border-collapse: collapse; }
@@ -119,15 +121,31 @@
         <div class="card-body">
             <table class="layout-table">
                 <tr>
-                    <td class="col-left foto-wrap">
-                        <div class="photo-frame">
-                            @if(!empty($fotoDataUri))
-                                <img src="{{ $fotoDataUri }}" alt="Foto Siswa" class="student-photo">
-                            @else
+                    <td class="col-left foto-wrap" style="width: {{ count($fotoTampil ?? []) > 1 ? '66mm' : '32mm' }};">
+                        @if(!empty($fotoTampil))
+                            <table class="foto-grid">
+                                <tr>
+                                    @foreach($fotoTampil as $foto)
+                                        <td>
+                                            <div class="photo-frame">
+                                                <img src="{{ $foto['dataUri'] }}" alt="{{ $foto['label'] }}" class="student-photo">
+                                            </div>
+                                            <div class="foto-caption">
+                                                {{ $foto['label'] }}
+                                                @if(!empty($foto['tahun']))
+                                                    <br>{{ $foto['tahun'] }}
+                                                @endif
+                                            </div>
+                                        </td>
+                                    @endforeach
+                                </tr>
+                            </table>
+                        @else
+                            <div class="photo-frame">
                                 <div style="width:26mm;height:34mm;line-height:34mm;text-align:center;font-size:7pt;color:#777;background:#fafafa;">Pas Foto 3x4</div>
-                            @endif
-                        </div>
-                        <div class="foto-caption">Foto Siswa</div>
+                            </div>
+                            <div class="foto-caption">Pas Foto 3x4</div>
+                        @endif
                     </td>
                     <td class="col-right">
                         <table class="table table-compact">

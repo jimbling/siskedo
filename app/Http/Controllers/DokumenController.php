@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Models\DokumenSiswa;
+use App\Models\FotoSiswa;
 use App\Models\Siswa;
 use Aws\S3\S3Client;
 use Illuminate\Http\Request;
@@ -13,37 +14,66 @@ use Illuminate\Support\Facades\Storage;
 class DokumenController extends Controller
 {
     /**
-     * Tampilkan foto profil siswa dari storage (akses terotorisasi).
-     * R2-first, fallback ke disk lokal untuk file legacy.
+     * Tampilkan foto utama siswa (prioritas foto lulus, lalu foto masuk,
+     * lalu fallback kolom legacy foto_path).
      */
     public function foto(Request $request, Siswa $siswa)
     {
         abort_unless($request->user()?->can('siswa.view'), 403);
-        abort_if(empty($siswa->foto_path), 404);
 
+        $foto = $siswa->fotoUtama;
+        if ($foto && ! empty($foto->path)) {
+            return $this->sajikanFoto($foto->path);
+        }
+
+        if (empty($siswa->foto_path)) {
+            abort(404);
+        }
+
+        return $this->sajikanFoto($siswa->foto_path);
+    }
+
+    /**
+     * Tampilkan foto siswa berdasarkan jenis (masuk / lulus).
+     */
+    public function fotoJenis(Request $request, Siswa $siswa, string $jenis)
+    {
+        abort_unless($request->user()?->can('siswa.view'), 403);
+        abort_unless(FotoSiswa::jenisValid($jenis), 404);
+
+        $foto = $siswa->fotoSiswa()->where('jenis', $jenis)->first();
+        abort_if(! $foto || empty($foto->path), 404);
+
+        return $this->sajikanFoto($foto->path);
+    }
+
+    /**
+     * Sajikan berkas foto dari R2 (signed URL) atau fallback disk lokal.
+     */
+    private function sajikanFoto(string $path)
+    {
         // R2 path. Jangan biarkan kegagalan kredensial/jaringan R2 menjadi 500;
         // fallback ke disk lokal atau 404 agar UI bisa menampilkan inisial.
-        if (str_starts_with($siswa->foto_path, 'siswa/foto/')) {
+        if (str_starts_with($path, 'siswa/foto/')) {
             try {
                 $disk = Storage::disk('r2');
-                if ($disk->exists($siswa->foto_path)) {
-                    return redirect()->away($this->signedUrl($siswa->foto_path, null, 10));
+                if ($disk->exists($path)) {
+                    return redirect()->away($this->signedUrl($path, null, 10));
                 }
             } catch (\Throwable $e) {
                 \Illuminate\Support\Facades\Log::warning('Foto siswa gagal diakses dari R2', [
-                    'siswa' => $siswa->uuid,
-                    'path' => $siswa->foto_path,
+                    'path' => $path,
                     'error' => $e->getMessage(),
                 ]);
             }
         }
 
         // Legacy local
-        if (! Storage::disk('local')->exists($siswa->foto_path)) {
+        if (! Storage::disk('local')->exists($path)) {
             abort(404);
         }
 
-        return Storage::disk('local')->response($siswa->foto_path);
+        return Storage::disk('local')->response($path);
     }
 
     /**

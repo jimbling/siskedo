@@ -50,15 +50,55 @@
         <div class="h-24 bg-gradient-to-r from-brand-700 via-brand-600 to-emerald-500"></div>
         <div class="px-5 pb-5">
             <div class="-mt-12 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-                <div class="flex flex-col gap-4 sm:flex-row sm:items-end">
-                    <div class="relative shrink-0">
-                        @if($siswa->foto_path)
-                            <img src="{{ route('siswa.foto', $siswa) }}" alt="Foto {{ $siswa->nama_lengkap }}" class="h-28 w-28 rounded-siskedo-lg border-4 border-white object-cover shadow-sm dark:border-ink-900">
-                        @else
-                            <div class="flex h-28 w-28 items-center justify-center rounded-siskedo-lg border-4 border-white bg-ink-100 text-ink-400 shadow-sm dark:border-ink-900 dark:bg-ink-800">
-                                <svg class="h-12 w-12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z"/></svg>
+                <div class="flex flex-col gap-4 lg:flex-row lg:items-end">
+                    @php
+                        $slotFoto = [
+                            ['jenis' => \App\Models\FotoSiswa::JENIS_MASUK, 'foto' => $fotoMasuk ?? null],
+                            ['jenis' => \App\Models\FotoSiswa::JENIS_LULUS, 'foto' => $fotoLulus ?? null],
+                        ];
+                    @endphp
+                    <div class="flex flex-wrap gap-3">
+                        @foreach($slotFoto as $slot)
+                            @php $fotoSlot = $slot['foto']; @endphp
+                            <div wire:key="foto-slot-{{ $slot['jenis'] }}" class="w-32 shrink-0 rounded-siskedo-lg border border-ink-200 bg-white p-2 shadow-sm dark:border-ink-700 dark:bg-ink-900">
+                                <div class="aspect-[3/4] w-full overflow-hidden rounded-siskedo-md bg-ink-100 dark:bg-ink-800">
+                                    @if($fotoSlot)
+                                        <img src="{{ route('siswa.foto.jenis', [$siswa, $slot['jenis']]) }}"
+                                             alt="{{ \App\Models\FotoSiswa::labelJenis($slot['jenis']) }} {{ $siswa->nama_lengkap }}"
+                                             class="h-full w-full object-cover" loading="lazy" decoding="async"
+                                             onerror="this.classList.add('hidden'); this.nextElementSibling?.classList.remove('hidden')">
+                                        <div class="hidden h-full w-full items-center justify-center p-1 text-center text-[10px] text-ink-400">Foto tidak tersedia</div>
+                                    @else
+                                        <div class="flex h-full w-full flex-col items-center justify-center gap-1 text-ink-400">
+                                            <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z"/></svg>
+                                            <span class="text-[10px] font-medium">Belum ada</span>
+                                        </div>
+                                    @endif
+                                </div>
+                                <div class="mt-2">
+                                    <div class="text-[11px] font-semibold leading-tight text-ink-800 dark:text-ink-100">{{ \App\Models\FotoSiswa::labelSingkat($slot['jenis']) }}</div>
+                                    <div class="text-[10px] text-ink-400">
+                                        {{ \App\Models\FotoSiswa::labelKelas($slot['jenis']) }}@if($fotoSlot?->tahunAjaran?->tahun_ajaran) · {{ $fotoSlot->tahunAjaran->tahun_ajaran }}@endif
+                                    </div>
+                                </div>
+                                <div class="mt-2 flex flex-wrap gap-1">
+                                    @can('siswa.uploadFoto')
+                                        <button type="button" wire:click="bukaModalFoto('{{ $slot['jenis'] }}')"
+                                                class="rounded-siskedo-md bg-brand-50 px-2 py-1 text-[10px] font-semibold text-brand-700 hover:bg-brand-100 dark:bg-brand-900/30 dark:text-brand-300 dark:hover:bg-brand-900/50">
+                                            {{ $fotoSlot ? 'Ganti' : 'Unggah' }}
+                                        </button>
+                                    @endcan
+                                    @if($fotoSlot)
+                                        @can('siswa.delete')
+                                            <button type="button" wire:click="konfirmasiHapusFoto('{{ $slot['jenis'] }}')"
+                                                    class="rounded-siskedo-md border border-red-200 px-2 py-1 text-[10px] font-medium text-red-600 hover:bg-red-50 dark:border-red-800 dark:text-red-400 dark:hover:bg-red-900/20">
+                                                Hapus
+                                            </button>
+                                        @endcan
+                                    @endif
+                                </div>
                             </div>
-                        @endif
+                        @endforeach
                     </div>
                     <div class="pb-1">
                         <div class="flex flex-wrap items-center gap-2">
@@ -90,10 +130,12 @@
                         <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M6.72 13.829c-.24.03-.48.062-.72.096m.72-.096a42.415 42.415 0 0110.56 0m-10.56 0L6.34 18m10.94-4.171c.24.03.48.062.72.096m-.72-.096L17.66 18m0 0 .229 2.523a1.125 1.125 0 01-1.12 1.227H7.231c-.662 0-1.18-.568-1.12-1.227L6.34 18m11.318 0h1.091A2.25 2.25 0 0021 15.75V9.456c0-1.081-.768-2.015-1.837-2.175a48.055 48.055 0 00-1.913-.247M6.34 18H5.25A2.25 2.25 0 013 15.75V9.456c0-1.081.768-2.015 1.837-2.175a48.041 48.041 0 011.913-.247m10.5 0a48.536 48.536 0 00-10.5 0m10.5 0V3.375c0-.621-.504-1.125-1.125-1.125h-8.25c-.621 0-1.125.504-1.125 1.125v3.659"/></svg>
                         Unduh PDF
                     </button>
-                    <button type="button" wire:click="bukaModalFoto" class="inline-flex items-center gap-2 rounded-siskedo-md bg-brand-600 px-3 py-2 text-sm font-semibold text-white hover:bg-brand-700">
-                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z"/><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0z"/></svg>
-                        Foto
-                    </button>
+                    @can('siswa.uploadFoto')
+                        <button type="button" wire:click="bukaModalFoto" class="inline-flex items-center gap-2 rounded-siskedo-md bg-brand-600 px-3 py-2 text-sm font-semibold text-white hover:bg-brand-700">
+                            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z"/><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0z"/></svg>
+                            Foto
+                        </button>
+                    @endcan
                     <a href="{{ route('siswa.edit', $siswa) }}" wire:navigate class="inline-flex items-center gap-2 rounded-siskedo-md border border-ink-200 bg-white px-3 py-2 text-sm font-medium text-ink-700 hover:bg-ink-50 dark:border-ink-700 dark:bg-ink-800 dark:text-ink-200 dark:hover:bg-ink-700">
                         Edit Identitas
                     </a>
@@ -795,51 +837,84 @@
     </div>
 </flux:modal>
 
-{{-- Modal unggah foto --}}
-@if($showFotoModal)
-<div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-    <div class="w-full max-w-md rounded-siskedo-lg bg-white p-5 shadow-xl dark:bg-ink-900">
-        <div class="flex items-center justify-between mb-4">
-            <h3 class="text-sm font-semibold text-ink-800 dark:text-ink-100">Unggah Foto Profil</h3>
-            <button type="button" wire:click="tutupModalFoto" class="text-ink-400 hover:text-ink-600">&times;</button>
+{{-- Modal unggah foto siswa (foto masuk / lulus) --}}
+<flux:modal name="foto-siswa" class="md:w-[28rem]">
+    <div class="space-y-4">
+        <div>
+            <flux:heading size="lg">Unggah {{ \App\Models\FotoSiswa::labelJenis($fotoJenis) }}</flux:heading>
+            <flux:description>Pilih foto siswa (JPG/PNG/WebP, maks 2 MB). Foto disimpan di storage privat dan hanya dapat diakses pengguna berwenang.</flux:description>
         </div>
 
-        <p class="text-xs text-ink-500 dark:text-ink-400 mb-4">Pilih foto profil siswa (JPG/PNG/WebP, maks 2 MB). Foto disimpan di storage privat.</p>
+        <form wire:submit="uploadFoto" class="space-y-4">
+            <label class="block">
+                <span class="mb-1 block text-xs font-medium text-ink-600 dark:text-ink-300">Jenis Foto</span>
+                <select wire:model.live="fotoJenis"
+                        class="w-full rounded-siskedo-md border border-ink-200 bg-white px-3 py-2 text-sm dark:border-ink-700 dark:bg-ink-900">
+                    @foreach(\App\Models\FotoSiswa::JENIS as $jenisKey => $jenisLabel)
+                        <option value="{{ $jenisKey }}">{{ $jenisLabel }}</option>
+                    @endforeach
+                </select>
+                @error('fotoJenis') <span class="mt-1 block text-xs text-red-600">{{ $message }}</span> @enderror
+            </label>
 
-        <div class="flex items-center justify-center mb-4">
-            @if($foto)
-                <img src="{{ $foto->temporaryUrl() }}" alt="Pratinjau foto" class="h-32 w-32 rounded-full object-cover" />
-            @else
-                <div class="h-32 w-32 rounded-full bg-ink-100 dark:bg-ink-800 flex items-center justify-center text-xs text-ink-400">
-                    Belum ada foto
-                </div>
-            @endif
-        </div>
+            <label class="block">
+                <span class="mb-1 block text-xs font-medium text-ink-600 dark:text-ink-300">Tahun Ajaran / Sesi Foto</span>
+                <select wire:model="fotoTahunAjaranId"
+                        class="w-full rounded-siskedo-md border border-ink-200 bg-white px-3 py-2 text-sm dark:border-ink-700 dark:bg-ink-900">
+                    <option value="">Tidak diketahui</option>
+                    @foreach($tahunAjaran as $ta)
+                        <option value="{{ $ta->id }}">{{ $ta->tahun_ajaran }}{{ $ta->aktif ? ' (aktif)' : '' }}</option>
+                    @endforeach
+                </select>
+                @error('fotoTahunAjaranId') <span class="mt-1 block text-xs text-red-600">{{ $message }}</span> @enderror
+            </label>
 
-        <label class="block">
-            <span class="sr-only">Pilih foto</span>
-            <input type="file" wire:model="foto" accept="image/jpeg,image/png,image/webp"
-                   class="block w-full text-xs text-ink-600 file:mr-3 file:rounded-siskedo-md file:border-0 file:bg-brand-50 file:px-3 file:py-2 file:text-xs file:font-medium file:text-brand-700 hover:file:bg-brand-100 dark:text-ink-300 dark:file:bg-brand-900/30 dark:file:text-brand-300" />
-        </label>
-        @error('foto') <span class="mt-1 block text-xs text-red-600">{{ $message }}</span> @enderror
-        <div wire:loading wire:target="foto" class="mt-1 text-xs text-ink-400">Mengunggah...</div>
+            <div class="flex items-center justify-center">
+                @if($foto)
+                    <img src="{{ $foto->temporaryUrl() }}" alt="Pratinjau foto" class="h-40 w-32 rounded-siskedo-md border border-ink-200 object-cover dark:border-ink-700" />
+                @else
+                    <div class="flex h-40 w-32 items-center justify-center rounded-siskedo-md border border-dashed border-ink-300 bg-ink-50 text-center text-[11px] text-ink-400 dark:border-ink-700 dark:bg-ink-800/50">
+                        Pratinjau foto 3x4
+                    </div>
+                @endif
+            </div>
 
-        <div class="mt-4 flex justify-end gap-2">
-            @if($siswa?->foto_path)
-                <button type="button" wire:click="hapusFoto" wire:confirm="Hapus foto profil siswa ini?"
-                        class="mr-auto rounded-siskedo-md border border-red-200 px-3 py-2 text-xs text-red-600 hover:bg-red-50 dark:border-red-800 dark:text-red-400 dark:hover:bg-red-900/20">
-                    Hapus Foto
+            <label class="block">
+                <span class="sr-only">Pilih foto</span>
+                <input type="file" wire:model="foto" accept="image/jpeg,image/png,image/webp"
+                       class="block w-full text-xs text-ink-600 file:mr-3 file:rounded-siskedo-md file:border-0 file:bg-brand-50 file:px-3 file:py-2 file:text-xs file:font-medium file:text-brand-700 hover:file:bg-brand-100 dark:text-ink-300 dark:file:bg-brand-900/30 dark:file:text-brand-300" />
+            </label>
+            @error('foto') <span class="mt-1 block text-xs text-red-600">{{ $message }}</span> @enderror
+            <div wire:loading wire:target="foto" class="mt-1 text-xs text-ink-400">Mengunggah...</div>
+
+            <div class="flex justify-end gap-2 pt-2">
+                <flux:modal.close>
+                    <flux:button type="button" variant="ghost" wire:click="tutupModalFoto">Batal</flux:button>
+                </flux:modal.close>
+                <button type="submit" wire:loading.attr="disabled" wire:target="uploadFoto"
+                        class="rounded-siskedo-md bg-brand-600 px-3 py-2 text-xs font-semibold text-white hover:bg-brand-700 disabled:opacity-50">
+                    Simpan Foto
                 </button>
-            @endif
-            <button type="button" wire:click="tutupModalFoto" class="rounded-siskedo-md border border-ink-200 px-3 py-2 text-xs text-ink-600 hover:bg-ink-50 dark:border-ink-700 dark:text-ink-300 dark:hover:bg-ink-800">Batal</button>
-            <button type="button" wire:click="uploadFoto" wire:loading.attr="disabled" wire:target="uploadFoto"
-                    class="rounded-siskedo-md bg-brand-600 px-3 py-2 text-xs font-semibold text-white hover:bg-brand-700 disabled:opacity-50">
-                Simpan
-            </button>
+            </div>
+        </form>
+    </div>
+</flux:modal>
+
+{{-- Modal konfirmasi hapus foto --}}
+<flux:modal name="hapus-foto" class="md:w-[26rem]">
+    <div class="space-y-4">
+        <div>
+            <flux:heading size="lg">Hapus {{ $hapusFotoJenis ? \App\Models\FotoSiswa::labelJenis($hapusFotoJenis) : 'Foto' }}?</flux:heading>
+            <flux:text class="mt-1">Berkas foto akan dihapus permanen dari penyimpanan. Tindakan ini tidak dapat dibatalkan.</flux:text>
+        </div>
+        <div class="flex justify-end gap-2">
+            <flux:modal.close>
+                <flux:button type="button" variant="ghost" wire:click="batalHapusFoto">Batal</flux:button>
+            </flux:modal.close>
+            <flux:button type="button" wire:click="hapusFotoConfirmed" variant="danger">Hapus Foto</flux:button>
         </div>
     </div>
-</div>
-@endif
+</flux:modal>
 
 {{-- Modal unggah dokumen --}}
 @if($showDokumenModal)

@@ -52,7 +52,7 @@ class NonAktifShow extends Component
     private function loadMutasi(int $id): void
     {
         $this->mutasi = MutasiSiswa::query()
-            ->with(['siswa', 'alasan', 'kelasAsal', 'tahunAjaran', 'pembuat', 'dibatalkanOleh'])
+            ->with(['siswa.fotoSiswa.tahunAjaran', 'alasan', 'kelasAsal', 'tahunAjaran', 'pembuat', 'dibatalkanOleh'])
             ->findOrFail($id);
     }
 

@@ -27,8 +27,14 @@
             <div class="-mt-12 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
                 <div class="flex flex-col gap-4 sm:flex-row sm:items-end">
                     <div class="relative shrink-0">
-                        @if ($siswa?->foto_path)
-                            <img src="{{ route('siswa.foto', $siswa) }}" alt="Foto {{ $siswa->nama_lengkap }}"
+                        @php
+                            $fotoUtama = $siswa?->fotoUtama;
+                            $fotoUrl = $fotoUtama
+                                ? route('siswa.foto.jenis', [$siswa, $fotoUtama->jenis])
+                                : (! empty($siswa?->foto_path) ? route('siswa.foto', $siswa) : null);
+                        @endphp
+                        @if ($fotoUrl)
+                            <img src="{{ $fotoUrl }}" alt="Foto {{ $siswa->nama_lengkap }}"
                                  class="h-28 w-28 rounded-siskedo-lg border-4 border-white object-cover shadow-sm dark:border-ink-900">
                         @else
                             <div class="flex h-28 w-28 items-center justify-center rounded-siskedo-lg border-4 border-white bg-ink-100 text-2xl font-bold text-ink-400 shadow-sm dark:border-ink-900 dark:bg-ink-800">

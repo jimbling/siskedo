@@ -59,3 +59,25 @@
 - Opsional: deep link `NonAktifIndex` (`statusDokumen`, `tab`) bila nanti dibutuhkan.
 - Opsional: penanda "update gagal" pada notifikasi sistem belum ditambahkan.
 - Perubahan belum di-commit.
+
+## Progress: Dua Jenis Foto Siswa (Masuk/Kelas 1 & Lulus/Kelas 6)
+
+### Selesai:
+- **Tabel `foto_siswa`** (`2027_01_02_000001_create_foto_siswa_table.php`): `uuid`, `siswa_id`, `jenis` (`masuk`|`lulus`), `tahun_ajaran_id`, `path`, `mime`, `ukuran`, `uploaded_by`; unique `(siswa_id, jenis)` (2 slot tetap per siswa).
+- **Backfill data lama** (`2027_01_02_000002_backfill_foto_siswa_from_foto_path.php`): `siswa.foto_path` yang ada dipindahkan menjadi record foto; status `lulus` atau pernah rombel kelas >= 6 -> `lulus`, selain itu -> `masuk`; kolom `foto_path` tetap dipertahankan sebagai fallback legacy.
+- **Model `FotoSiswa`** + factory (`masuk()`/`lulus()`); relasi `Siswa::fotoSiswa()`, `fotoMasuk()`, `fotoLulus()`, accessor `fotoUtama` (prioritas lulus lalu masuk) dan `hasFoto()`.
+- **`FotoSiswaService`**: simpan/ganti/hapus per jenis ke R2 `siswa/foto/{uuid}/{jenis}-{timestamp}-{acak}.{ext}`; hanya menghapus berkas jenis yang diganti/dihapus; bersihkan `foto_path` lama bila menunjuk berkas yang sama; catat audit `siswa.foto.unggah|ganti|hapus`.
+- **Route & controller**: `GET /siswa/{siswa:uuid}/foto/{jenis}` (`siswa.foto.jenis`, izin `siswa.view`); route lama `siswa.foto` tetap menyajikan foto utama/fallback legacy; R2 signed URL + fallback disk lokal.
+- **UI Buku Induk**: dua slot foto di hero (Foto Masuk/Kelas 1 & Foto Lulus/Kelas 6) dengan label tahun ajaran sesi, tombol Unggah/Ganti/Hapus; modal `<flux:modal name="foto-siswa">` dengan pilihan jenis + tahun ajaran (default tahun ajaran aktif) dan saran jenis dari rombel aktif (kelas 6 -> lulus); konfirmasi hapus via `<flux:modal name="hapus-foto">`.
+- **Daftar & halaman lain**: thumbnail Buku Induk, header non-aktif, dan PDF Buku Induk memakai foto utama; PDF menampilkan kedua foto berlabel jenis + tahun ajaran (fallback legacy "Foto Siswa").
+- **Filter & notifikasi**: `belum-foto` kini berarti belum punya foto sama sekali (tidak ada record & `foto_path` kosong); tambah filter/notifikasi `belum-foto-masuk` (siswa aktif kelas 1 TA aktif) dan `belum-foto-lulus` (siswa aktif kelas 6 TA aktif).
+- **Test**: `FotoSiswaTest` 7 tests (backfill, service ganti/hapus per jenis, Livewire upload/hapus, otorisasi, route, filter/notifikasi, PDF dua foto + fallback). Seluruh suite lulus (121 passed, 2 skipped). Aset `npm run build` dijalankan; migrasi lokal dijalankan.
+
+### Keputusan:
+- 2 slot tetap (satu foto per jenis); unggah ulang mengganti jenis yang sama saja.
+- Foto lama ditebak jenisnya dari data siswa; operator bisa mengganti/menghapus koreksi.
+- Foto tetap privat di R2, akses lewat route terotorisasi; izin unggah `siswa.uploadFoto`, hapus `siswa.delete`.
+
+### Sisa/Opsional:
+- Belum ada ubah jenis/tahun ajaran foto tanpa unggah ulang (saat ini koreksi dengan unggah ulang).
+- File backup blade lama `buku-induk-show.backup.blade.php` tidak diubah (masih memakai `foto_path`).

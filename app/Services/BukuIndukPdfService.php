@@ -6,6 +6,7 @@ namespace App\Services;
 
 use App\Models\BukuIndukCetak;
 use App\Models\DokumenVerifikasi;
+use App\Models\FotoSiswa;
 use App\Models\SchoolIdentity;
 use App\Models\Siswa;
 use Illuminate\Support\Facades\Storage;
@@ -96,14 +97,10 @@ class BukuIndukPdfService
         }
 
         // --- Foto siswa (data URI agar aman & ikut ter-embed) ---
-        $fotoDataUri = '';
-        if (! empty($siswa->foto_path)) {
-            $fotoBytes = self::readFromAnyDisk($siswa->foto_path);
-            if ($fotoBytes !== null) {
-                $fotoMime = self::mimeFromAnyDisk($siswa->foto_path) ?: 'image/jpeg';
-                $fotoDataUri = 'data:' . $fotoMime . ';base64,' . base64_encode($fotoBytes);
-            }
-        }
+        // Tampilkan kedua foto berlabel (foto masuk & foto lulus) bila ada;
+        // fallback ke kolom lama foto_path untuk data yang belum termigrasi.
+        $fotoTampil = self::susunFotoTampil($siswa);
+        $fotoDataUri = $fotoTampil[0]['dataUri'] ?? '';
 
         // --- Verifikasi digital: token + QR asli (URL publik /v/{token}) ---
         $verificationService = app(DocumentVerificationService::class);
@@ -135,6 +132,7 @@ class BukuIndukPdfService
             'sekolah' => $sekolah,
             'logoDataUri' => $logoDataUri,
             'fotoDataUri' => $fotoDataUri,
+            'fotoTampil' => $fotoTampil,
             'qrDataUri' => $qrDataUri,
             'agama' => $agama,
             'tempat_tinggal' => $tempat_tinggal,
@@ -178,6 +176,60 @@ class BukuIndukPdfService
         }
 
         return $riwayat;
+    }
+
+    /**
+     * Susun daftar foto yang akan ditampilkan di PDF Buku Induk.
+     *
+     * @return list<array{dataUri: string, label: string, tahun: ?string}>
+     */
+    public static function susunFotoTampil(Siswa $siswa): array
+    {
+        $siswa->loadMissing('fotoSiswa.tahunAjaran');
+
+        $tampil = [];
+        foreach ([FotoSiswa::JENIS_MASUK, FotoSiswa::JENIS_LULUS] as $jenis) {
+            $foto = $siswa->fotoSiswa->firstWhere('jenis', $jenis);
+            if (! $foto || empty($foto->path)) {
+                continue;
+            }
+
+            $dataUri = self::dataUriFoto($foto->path);
+            if ($dataUri === '') {
+                continue;
+            }
+
+            $tampil[] = [
+                'dataUri' => $dataUri,
+                'label' => FotoSiswa::labelJenis($jenis),
+                'tahun' => $foto->tahunAjaran?->tahun_ajaran,
+            ];
+        }
+
+        if ($tampil === [] && ! empty($siswa->foto_path)) {
+            $dataUri = self::dataUriFoto($siswa->foto_path);
+            if ($dataUri !== '') {
+                $tampil[] = [
+                    'dataUri' => $dataUri,
+                    'label' => 'Foto Siswa',
+                    'tahun' => null,
+                ];
+            }
+        }
+
+        return $tampil;
+    }
+
+    private static function dataUriFoto(string $path): string
+    {
+        $bytes = self::readFromAnyDisk($path);
+        if ($bytes === null) {
+            return '';
+        }
+
+        $mime = self::mimeFromAnyDisk($path) ?: 'image/jpeg';
+
+        return 'data:' . $mime . ';base64,' . base64_encode($bytes);
     }
 
     /**

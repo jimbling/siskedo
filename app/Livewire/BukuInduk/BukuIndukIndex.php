@@ -27,7 +27,7 @@ class BukuIndukIndex extends Component
     /** Tahun angkatan/masuk; kosong berarti semua tahun. */
     public string $tahunMasuk = '';
 
-    /** Filter kondisi data: '' | 'belum-foto' | 'data-belum' | 'belum-rapor' */
+    /** Filter kondisi data: '' | 'belum-foto' | 'belum-foto-masuk' | 'belum-foto-lulus' | 'data-belum' | 'belum-rapor' */
     public string $filter = '';
 
     public ?int $perPage = 25;
@@ -100,7 +100,7 @@ class BukuIndukIndex extends Component
 
     private function buildQuery()
     {
-        $query = Siswa::query()->latest('nipd');
+        $query = Siswa::query()->with('fotoSiswa')->latest('nipd');
 
         if ($this->status !== 'semua') {
             $query->where('status', $this->status);
@@ -119,6 +119,8 @@ class BukuIndukIndex extends Component
             $service = app(NotificationSummaryService::class);
             $query->whereIn('id', match ($this->filter) {
                 'belum-foto' => $service->queryBelumFoto()->select('id'),
+                'belum-foto-masuk' => $service->queryBelumFotoMasuk()->select('id'),
+                'belum-foto-lulus' => $service->queryBelumFotoLulus()->select('id'),
                 'data-belum' => $service->queryDataPokokBelum()->select('id'),
                 'belum-rapor' => $service->queryBelumRapor()->select('id'),
                 default => Siswa::query()->select('id'),
@@ -169,7 +171,7 @@ class BukuIndukIndex extends Component
         $this->tanggalCetak = now()->format('Y-m-d');
 
         $filter = request()->query('filter');
-        if (is_string($filter) && in_array($filter, ['belum-foto', 'data-belum', 'belum-rapor'], true)) {
+        if (is_string($filter) && in_array($filter, ['belum-foto', 'belum-foto-masuk', 'belum-foto-lulus', 'data-belum', 'belum-rapor'], true)) {
             $this->filter = $filter;
         }
 

@@ -200,6 +200,9 @@ Route::middleware(['web', 'EnsureInstalled', 'auth'])->group(function () {
     // Foto siswa: boleh diakses user yang punya izin siswa.view
     Route::middleware('can:siswa.view')->group(function () {
         Route::get('/siswa/{siswa:uuid}/foto', [DokumenController::class, 'foto'])->name('siswa.foto');
+        Route::get('/siswa/{siswa:uuid}/foto/{jenis}', [DokumenController::class, 'fotoJenis'])
+            ->whereIn('jenis', array_keys(\App\Models\FotoSiswa::JENIS))
+            ->name('siswa.foto.jenis');
     });
 
     // Avatar Profil Pengguna

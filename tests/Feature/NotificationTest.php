@@ -91,7 +91,8 @@ class NotificationTest extends TestCase
             ]);
         }
 
-        $kelas = Kelas::factory()->create();
+        // Tingkat 3 agar tidak memicu notifikasi khusus kelas 1/kelas 6.
+        $kelas = Kelas::factory()->create(['tingkat' => 3, 'nama' => 'Kelas 3']);
         SiswaRombel::factory()->create([
             'siswa_id' => $siswa->id,
             'tahun_ajaran_id' => $ta->id,
@@ -208,6 +209,8 @@ class NotificationTest extends TestCase
         $items = $service->forUser($user, true)->keyBy('key');
 
         $this->assertSame(1, $items['foto_belum']['count']);
+        $this->assertSame(0, $items['foto_masuk_belum']['count']);
+        $this->assertSame(0, $items['foto_lulus_belum']['count']);
         $this->assertSame(1, $items['data_pokok_belum']['count']);
         $this->assertSame(1, $items['rombel_belum']['count']);
         $this->assertSame(1, $items['rapor_belum']['count']);

@@ -6,6 +6,7 @@ namespace App\Livewire\BukuInduk;
 
 use App\Models\Beasiswa;
 use App\Models\DokumenSiswa;
+use App\Models\FotoSiswa;
 use App\Models\Kesejahteraan;
 use App\Models\PengukuranPeriodik;
 use App\Models\Prestasi;
@@ -14,12 +15,14 @@ use App\Models\Siswa;
 use App\Models\SchoolIdentity;
 use App\Models\TahunAjaran;
 use App\Services\AuditLogger;
+use App\Services\FotoSiswaService;
 use App\Services\Rapor\RaporAnalyticsService;
 use App\Services\Rapor\RaporThreshold;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use Livewire\Component;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\WithFileUploads;
@@ -30,9 +33,12 @@ class BukuIndukShow extends Component
 
     public ?Siswa $siswa = null;
 
-    // Foto
+    // Foto (2 slot tetap: masuk/kelas 1 & lulus/kelas 6)
     public bool $showFotoModal = false;
     public ?TemporaryUploadedFile $foto = null;
+    public string $fotoJenis = FotoSiswa::JENIS_MASUK;
+    public string $fotoTahunAjaranId = '';
+    public ?string $hapusFotoJenis = null;
 
     // Dokumen
     public bool $showDokumenModal = false;
@@ -158,8 +164,14 @@ class BukuIndukShow extends Component
             $rapors = $siswa->rapor()->with(['tahunAjaran', 'kelas', 'nilai.mataPelajaran'])->get();
         }
 
+        $siswa->loadMissing('fotoSiswa.tahunAjaran');
+        $fotoMasuk = $siswa->fotoSiswa->firstWhere('jenis', FotoSiswa::JENIS_MASUK);
+        $fotoLulus = $siswa->fotoSiswa->firstWhere('jenis', FotoSiswa::JENIS_LULUS);
+
         return view('livewire.buku-induk.buku-induk-show', [
             'siswa' => $siswa,
+            'fotoMasuk' => $fotoMasuk,
+            'fotoLulus' => $fotoLulus,
             'agama' => $agama,
             'ortuWali' => $ortuWali,
             'prestasi' => $prestasi,
@@ -382,17 +394,25 @@ class BukuIndukShow extends Component
         $this->hapusKesehatanId = null;
     }
 
-    public function bukaModalFoto(): void
+    public function bukaModalFoto(string $jenis = ''): void
     {
+        abort_unless(auth()->user()?->can('siswa.uploadFoto'), 403);
+
         $this->resetValidation();
         $this->foto = null;
+        $this->fotoJenis = FotoSiswa::jenisValid($jenis) ? $jenis : $this->sarankanJenisFoto();
+        $this->fotoTahunAjaranId = (string) ($this->tahunAjaranAktifId() ?? '');
         $this->showFotoModal = true;
+        $this->modal('foto-siswa')->show();
     }
 
     public function tutupModalFoto(): void
     {
+        $this->modal('foto-siswa')->close();
         $this->showFotoModal = false;
         $this->foto = null;
+        $this->fotoJenis = FotoSiswa::JENIS_MASUK;
+        $this->fotoTahunAjaranId = '';
         $this->resetValidation();
     }
 
@@ -402,71 +422,103 @@ class BukuIndukShow extends Component
 
         $this->validate([
             'foto' => ['required', 'image', 'mimes:jpeg,jpg,png,webp', 'max:2048'],
+            'fotoJenis' => ['required', Rule::in(array_keys(FotoSiswa::JENIS))],
+            'fotoTahunAjaranId' => ['nullable', 'integer', 'exists:tahun_ajaran,id'],
         ], [
             'foto.required' => 'Pilih foto terlebih dahulu.',
             'foto.image' => 'File harus berupa gambar.',
             'foto.mimes' => 'Format foto harus JPG, PNG, atau WebP.',
             'foto.max' => 'Ukuran foto maksimal 2 MB.',
+            'fotoJenis.required' => 'Jenis foto wajib dipilih.',
+            'fotoJenis.in' => 'Jenis foto tidak valid.',
+            'fotoTahunAjaranId.integer' => 'Tahun ajaran tidak valid.',
+            'fotoTahunAjaranId.exists' => 'Tahun ajaran tidak ditemukan.',
         ]);
 
         $siswa = $this->siswa;
         abort_unless($siswa, 404);
 
-        if ($siswa->foto_path) {
-            // Hapus versi lama dari storage yang sesuai
-            if (str_starts_with($siswa->foto_path, 'private/foto')) {
-                if (Storage::disk('local')->exists($siswa->foto_path)) {
-                    Storage::disk('local')->delete($siswa->foto_path);
-                }
-            } elseif (str_starts_with($siswa->foto_path, 'siswa/foto/')) {
-                $disk = Storage::disk('r2');
-                if ($disk->exists($siswa->foto_path)) {
-                    $disk->delete($siswa->foto_path);
-                }
-            }
-        }
+        $tahunAjaranId = $this->fotoTahunAjaranId !== '' ? (int) $this->fotoTahunAjaranId : null;
+        $jenis = $this->fotoJenis;
 
-        $ext = $this->foto->getClientOriginalExtension();
-        $path = 'siswa/foto/' . $siswa->uuid . '.' . $ext;
-
-        // Simpan ke R2 (siswa/foto/ uuid.jpeg/png) secara privat (akses via signed URL/route terotorisasi)
-        $disk = Storage::disk('r2');
-        $stored = $disk->putFileAs('siswa/foto', $this->foto, basename($path));
-
-        if (! $stored || ! $disk->exists($path)) {
-            throw new \RuntimeException('Gagal menyimpan foto profil ke penyimpanan awan (R2).');
-        }
-
-        $siswa->update(['foto_path' => $path]);
+        app(FotoSiswaService::class)->simpan($siswa, $jenis, $this->foto, $tahunAjaranId);
 
         $this->tutupModalFoto();
-        session()->flash('status', 'Foto profil berhasil diperbarui.');
+        $this->siswa->refresh();
+        $this->siswa->load('fotoSiswa.tahunAjaran');
+
+        Flux::toast(
+            text: FotoSiswa::labelJenis($jenis).' berhasil disimpan.',
+            variant: 'success',
+            position: 'bottom-end',
+        );
     }
 
-    public function hapusFoto(): void
+    public function konfirmasiHapusFoto(string $jenis): void
     {
         abort_unless(auth()->user()?->can('siswa.delete'), 403);
+        abort_unless(FotoSiswa::jenisValid($jenis), 404);
+
+        $this->hapusFotoJenis = $jenis;
+        $this->modal('hapus-foto')->show();
+    }
+
+    public function batalHapusFoto(): void
+    {
+        $this->modal('hapus-foto')->close();
+        $this->hapusFotoJenis = null;
+    }
+
+    public function hapusFotoConfirmed(): void
+    {
+        abort_unless(auth()->user()?->can('siswa.delete'), 403);
+
+        $jenis = $this->hapusFotoJenis;
+        $this->modal('hapus-foto')->close();
+        $this->hapusFotoJenis = null;
+
+        if (! $jenis || ! FotoSiswa::jenisValid($jenis)) {
+            return;
+        }
 
         $siswa = $this->siswa;
         abort_unless($siswa, 404);
 
-        if ($siswa->foto_path) {
-            if (str_starts_with($siswa->foto_path, 'siswa/foto/')) {
-                $disk = Storage::disk('r2');
-                if ($disk->exists($siswa->foto_path)) {
-                    $disk->delete($siswa->foto_path);
-                }
-            } else {
-                // Legacy: private/foto/ di disk lokal
-                if (Storage::disk('local')->exists($siswa->foto_path)) {
-                    Storage::disk('local')->delete($siswa->foto_path);
-                }
-            }
+        $terhapus = app(FotoSiswaService::class)->hapus($siswa, $jenis);
+        if ($terhapus) {
+            $this->siswa->refresh();
+            $this->siswa->load('fotoSiswa.tahunAjaran');
+
+            Flux::toast(
+                text: FotoSiswa::labelJenis($jenis).' dihapus.',
+                variant: 'success',
+                position: 'bottom-end',
+            );
+        }
+    }
+
+    /**
+     * Sarankan jenis foto dari rombel aktif: kelas 6 -> foto lulus,
+     * selain itu (termasuk kelas 1) -> foto masuk.
+     */
+    private function sarankanJenisFoto(): string
+    {
+        $siswa = $this->siswa;
+        if (! $siswa) {
+            return FotoSiswa::JENIS_MASUK;
         }
 
-        $siswa->update(['foto_path' => null]);
-        $this->tutupModalFoto();
-        session()->flash('status', 'Foto profil dihapus.');
+        $tingkat = (int) ($siswa->rombelAktif()->with('kelas')->first()?->kelas?->tingkat ?? 0);
+
+        return $tingkat === 6 ? FotoSiswa::JENIS_LULUS : FotoSiswa::JENIS_MASUK;
+    }
+
+    private function tahunAjaranAktifId(): ?int
+    {
+        return TahunAjaran::query()
+            ->where('aktif', true)
+            ->orderByDesc('tahun_ajaran')
+            ->value('id');
     }
 
     public function bukaModalDokumen(): void

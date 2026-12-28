@@ -7,6 +7,7 @@ namespace App\Services;
 use App\Models\BackupLog;
 use App\Models\DokumenSiswa;
 use App\Models\ErapInbox;
+use App\Models\FotoSiswa;
 use App\Models\MutasiMasuk;
 use App\Models\PengukuranPeriodik;
 use App\Models\Siswa;
@@ -93,6 +94,8 @@ class NotificationSummaryService
         $limit = max(1, min($limit, 50));
         $items = match ($key) {
             'foto_belum' => $this->detailSiswa($this->queryBelumFoto(), $limit),
+            'foto_masuk_belum' => $this->detailSiswa($this->queryBelumFotoMasuk(), $limit),
+            'foto_lulus_belum' => $this->detailSiswa($this->queryBelumFotoLulus(), $limit),
             'data_pokok_belum' => $this->detailDataPokok($limit),
             'rombel_belum' => $this->detailSiswa($this->queryBelumRombel(), $limit),
             'rapor_belum' => $this->detailSiswa($this->queryBelumRapor(), $limit),
@@ -126,9 +129,38 @@ class NotificationSummaryService
 
     public function queryBelumFoto(): Builder
     {
-        return Siswa::query()->aktif()->where(function (Builder $q): void {
-            $q->whereNull('foto_path')->orWhere('foto_path', '');
-        });
+        return Siswa::query()->aktif()
+            ->whereDoesntHave('fotoSiswa')
+            ->where(function (Builder $q): void {
+                $q->whereNull('foto_path')->orWhere('foto_path', '');
+            });
+    }
+
+    public function queryBelumFotoMasuk(): Builder
+    {
+        return $this->queryBelumFotoKelasAktif(FotoSiswa::JENIS_MASUK, 1);
+    }
+
+    public function queryBelumFotoLulus(): Builder
+    {
+        return $this->queryBelumFotoKelasAktif(FotoSiswa::JENIS_LULUS, 6);
+    }
+
+    private function queryBelumFotoKelasAktif(string $jenis, int $tingkat): Builder
+    {
+        $ta = $this->tahunAjaranAktif();
+        if (! $ta) {
+            return Siswa::query()->whereRaw('1 = 0');
+        }
+
+        return Siswa::query()->aktif()
+            ->whereDoesntHave('fotoSiswa', function (Builder $q) use ($jenis): void {
+                $q->where('jenis', $jenis);
+            })
+            ->whereHas('rombelRiwayat', function (Builder $q) use ($ta, $tingkat): void {
+                $q->where('tahun_ajaran_id', $ta->id)
+                    ->whereHas('kelas', fn (Builder $k) => $k->where('tingkat', $tingkat));
+            });
     }
 
     public function queryDataPokokBelum(): Builder
@@ -249,12 +281,36 @@ class NotificationSummaryService
                 key: 'foto_belum',
                 group: 'Peserta Didik',
                 title: 'Peserta didik belum memiliki foto',
-                description: 'Siswa aktif yang belum diunggah foto profilnya di Buku Induk.',
+                description: 'Siswa aktif yang belum memiliki foto masuk maupun foto lulus di Buku Induk.',
                 count: $this->queryBelumFoto()->count(),
                 unit: 'peserta didik',
                 severity: self::SEVERITY_WARNING,
                 icon: 'photo',
                 url: route('buku-induk.index', ['filter' => 'belum-foto']),
+                permission: 'siswa.view',
+            ),
+            $this->item(
+                key: 'foto_masuk_belum',
+                group: 'Peserta Didik',
+                title: 'Siswa kelas 1 belum memiliki foto masuk',
+                description: 'Peserta didik kelas 1 pada tahun ajaran aktif yang belum diunggah foto saat masuk (kelas 1).',
+                count: $this->queryBelumFotoMasuk()->count(),
+                unit: 'peserta didik',
+                severity: self::SEVERITY_WARNING,
+                icon: 'photo',
+                url: route('buku-induk.index', ['filter' => 'belum-foto-masuk']),
+                permission: 'siswa.view',
+            ),
+            $this->item(
+                key: 'foto_lulus_belum',
+                group: 'Peserta Didik',
+                title: 'Siswa kelas 6 belum memiliki foto lulus',
+                description: 'Peserta didik kelas 6 pada tahun ajaran aktif yang belum diunggah foto saat lulus (kelas 6).',
+                count: $this->queryBelumFotoLulus()->count(),
+                unit: 'peserta didik',
+                severity: self::SEVERITY_WARNING,
+                icon: 'photo',
+                url: route('buku-induk.index', ['filter' => 'belum-foto-lulus']),
                 permission: 'siswa.view',
             ),
             $this->item(

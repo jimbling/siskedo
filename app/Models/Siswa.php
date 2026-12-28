@@ -188,6 +188,42 @@ class Siswa extends Model
         return $this->hasMany(DokumenSiswa::class, 'siswa_id');
     }
 
+    public function fotoSiswa(): HasMany
+    {
+        return $this->hasMany(FotoSiswa::class, 'siswa_id');
+    }
+
+    public function fotoMasuk(): HasOne
+    {
+        return $this->hasOne(FotoSiswa::class, 'siswa_id')->where('jenis', FotoSiswa::JENIS_MASUK);
+    }
+
+    public function fotoLulus(): HasOne
+    {
+        return $this->hasOne(FotoSiswa::class, 'siswa_id')->where('jenis', FotoSiswa::JENIS_LULUS);
+    }
+
+    /**
+     * Foto utama untuk avatar/thumbnail: prioritas foto lulus, lalu foto masuk.
+     * Fallback kolom lama `foto_path` ditangani oleh `hasFoto()`.
+     */
+    public function getFotoUtamaAttribute(): ?FotoSiswa
+    {
+        if ($this->relationLoaded('fotoSiswa')) {
+            return $this->fotoSiswa->firstWhere('jenis', FotoSiswa::JENIS_LULUS)
+                ?? $this->fotoSiswa->firstWhere('jenis', FotoSiswa::JENIS_MASUK);
+        }
+
+        return $this->fotoSiswa()
+            ->orderByRaw("CASE WHEN jenis = ? THEN 0 ELSE 1 END", [FotoSiswa::JENIS_LULUS])
+            ->first();
+    }
+
+    public function hasFoto(): bool
+    {
+        return $this->fotoUtama !== null || ! empty($this->foto_path);
+    }
+
     public function programBantuan(): HasMany
     {
         // Hubungan menuju program bantuan via pivot siswa_program_bantuan
