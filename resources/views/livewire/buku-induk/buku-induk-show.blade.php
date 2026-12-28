@@ -1229,4 +1229,44 @@
 {{-- Modal hapus beasiswa --}}
 <flux:modal name="hapus-beasiswa">
     <div>
-        <flux:heading size="lg">Konfirmasi Hapus</flux:heading
+        <flux:heading size="lg">Konfirmasi Hapus</flux:heading>
+        <flux:text class="mt-2">Yakin ingin menghapus beasiswa ini? Tindakan ini tercatat di jejak audit.</flux:text>
+        <div class="flex gap-2">
+            <flux:modal.close>
+                <flux:button variant="ghost">Batal</flux:button>
+            </flux:modal.close>
+            <flux:button type="button" wire:click="hapusBeasiswaConfirmed" variant="danger">Hapus</flux:button>
+        </div>
+    </div>
+</flux:modal>
+
+{{-- Modal hapus kesejahteraan --}}
+<flux:modal name="hapus-kesejahteraan">
+    <div>
+        <flux:heading size="lg">Konfirmasi Hapus</flux:heading>
+        <flux:text class="mt-2">Yakin ingin menghapus data kesejahteraan ini? Tindakan ini tercatat di jejak audit.</flux:text>
+        <div class="flex gap-2">
+            <flux:modal.close>
+                <flux:button variant="ghost">Batal</flux:button>
+            </flux:modal.close>
+            <flux:button type="button" wire:click="hapusKesejahteraanConfirmed" variant="danger">Hapus</flux:button>
+        </div>
+    </div>
+</flux:modal>
+
+{{-- Modal hapus rekening bank --}}
+<flux:modal name="hapus-rekening">
+    <div>
+        <flux:heading size="lg">Konfirmasi Hapus</flux:heading>
+        <flux:text class="mt-2">Yakin ingin menghapus rekening bank siswa ini? Tindakan ini tercatat di jejak audit.</flux:text>
+        <div class="flex gap-2">
+            <flux:modal.close>
+                <flux:button variant="ghost">Batal</flux:button>
+            </flux:modal.close>
+            <flux:button type="button" wire:click="hapusRekeningConfirmed" variant="danger">Hapus</flux:button>
+        </div>
+    </div>
+</flux:modal>
+
+</div>
+

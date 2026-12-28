@@ -27,6 +27,21 @@ class ArsipDokumen extends Component
         $this->statusFilter = '';
         $this->selectedUuid = null;
         abort_unless(auth()->user()?->can('dokumen.view'), 403);
+
+        $query = request()->query();
+
+        if (is_string($query['status'] ?? null) && in_array($query['status'], ['lengkap', 'belum'], true)) {
+            $this->statusFilter = $query['status'];
+        }
+        if (is_string($query['cakupan'] ?? null) && $query['cakupan'] === 'aktif') {
+            $this->cakupan = 'aktif';
+        }
+        if (is_string($query['verifikasi'] ?? null) && $query['verifikasi'] === 'menunggu') {
+            $this->verifikasi = 'menunggu';
+        }
+        if (is_string($query['q'] ?? null)) {
+            $this->q = $query['q'];
+        }
     }
 
     /** Pencarian siswa (nama, NIPD, NISN) */
@@ -34,6 +49,12 @@ class ArsipDokumen extends Component
 
     /** Filter kelengkapan: '' | 'lengkap' | 'belum' */
     public string $statusFilter = '';
+
+    /** Cakupan siswa: '' (semua) | 'aktif' */
+    public string $cakupan = '';
+
+    /** Filter verifikasi: '' | 'menunggu' */
+    public string $verifikasi = '';
 
     /** UUID siswa yang dipilih di panel kiri */
     public ?string $selectedUuid = null;
@@ -79,6 +100,30 @@ class ArsipDokumen extends Component
         $this->resetPage();
     }
 
+    public function updatedCakupan(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatedVerifikasi(): void
+    {
+        $this->resetPage();
+    }
+
+    public function resetFilter(): void
+    {
+        $this->reset(['q', 'statusFilter', 'cakupan', 'verifikasi']);
+        $this->resetPage();
+    }
+
+    private function baseSiswaQuery()
+    {
+        return Siswa::query()->when(
+            $this->cakupan === 'aktif',
+            fn ($q) => $q->where('status', 'aktif')
+        );
+    }
+
     /**
      * Hitung ID siswa yang sudah lengkap dokumen wajibnya.
      * Satu query agregasi, dipakai ulang untuk filter & statistik.
@@ -96,6 +141,10 @@ class ArsipDokumen extends Component
             ->select('siswa_id')
             ->whereNotNull('file_path')
             ->whereIn('jenis', $required)
+            ->when(
+                $this->cakupan === 'aktif',
+                fn ($q) => $q->whereIn('siswa_id', Siswa::query()->where('status', 'aktif')->select('id'))
+            )
             ->groupBy('siswa_id')
             ->havingRaw('COUNT(DISTINCT jenis) >= ?', [$requiredCount])
             ->pluck('siswa_id')
@@ -294,7 +343,7 @@ class ArsipDokumen extends Component
         $requiredCount = count($required);
         $lengkapIds = $this->lengkapIds();
 
-        $totalSiswa = Siswa::query()->count();
+        $totalSiswa = $this->baseSiswaQuery()->count();
         $lengkapCount = count($lengkapIds);
         $belumCount = max($totalSiswa - $lengkapCount, 0);
 
@@ -306,7 +355,7 @@ class ArsipDokumen extends Component
             ->groupBy('siswa_id')
             ->pluck('uploaded_count', 'siswa_id');
 
-        $siswaQuery = Siswa::query()
+        $siswaQuery = $this->baseSiswaQuery()
             ->select(['id', 'uuid', 'nama_lengkap', 'nipd', 'nisn', 'status'])
             ->orderBy('nama_lengkap');
 
@@ -323,6 +372,12 @@ class ArsipDokumen extends Component
             $siswaQuery->whereIn('id', $lengkapIds ?: [-1]);
         } elseif ($this->statusFilter === 'belum') {
             $siswaQuery->whereNotIn('id', $lengkapIds ?: [-1]);
+        }
+
+        if ($this->verifikasi === 'menunggu') {
+            $siswaQuery->whereHas('dokumenSiswa', function ($sub) {
+                $sub->whereNotNull('file_path')->where('is_verified', false);
+            });
         }
 
         $siswas = $siswaQuery->paginate($this->perPage)->through(function (Siswa $s) use ($uploadedStats, $requiredCount) {

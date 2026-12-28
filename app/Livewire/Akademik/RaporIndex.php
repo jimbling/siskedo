@@ -135,6 +135,13 @@ class RaporIndex extends Component
         $this->semester = (string) ($aktif?->semester_aktif ?: '');
         $this->importTahunAjaranId = $aktif?->id;
         $this->importSemester = (string) ($aktif?->semester_aktif ?: 'Ganjil');
+
+        $tab = request()->query('tab');
+        if (is_string($tab) && in_array($tab, ['rekap', 'analitik', 'impor', 'erapor', 'arsip-pdf'], true)) {
+            if ($tab !== 'erapor' || auth()->user()?->can('rapor.import')) {
+                $this->tab = $tab;
+            }
+        }
     }
 
     public function updatedSearch(): void

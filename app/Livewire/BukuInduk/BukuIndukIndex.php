@@ -8,6 +8,7 @@ use App\Models\BukuIndukCetak;
 use App\Models\SchoolIdentity;
 use App\Models\Siswa;
 use App\Services\BukuIndukPdfService;
+use App\Services\NotificationSummaryService;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
@@ -25,6 +26,9 @@ class BukuIndukIndex extends Component
 
     /** Tahun angkatan/masuk; kosong berarti semua tahun. */
     public string $tahunMasuk = '';
+
+    /** Filter kondisi data: '' | 'belum-foto' | 'data-belum' | 'belum-rapor' */
+    public string $filter = '';
 
     public ?int $perPage = 25;
 
@@ -52,6 +56,13 @@ class BukuIndukIndex extends Component
     }
 
     public function updatedTahunMasuk(): void
+    {
+        $this->resetPage();
+        $this->selected = [];
+        $this->selectAll = false;
+    }
+
+    public function updatedFilter(): void
     {
         $this->resetPage();
         $this->selected = [];
@@ -104,6 +115,16 @@ class BukuIndukIndex extends Component
             });
         }
 
+        if ($this->filter !== '') {
+            $service = app(NotificationSummaryService::class);
+            $query->whereIn('id', match ($this->filter) {
+                'belum-foto' => $service->queryBelumFoto()->select('id'),
+                'data-belum' => $service->queryDataPokokBelum()->select('id'),
+                'belum-rapor' => $service->queryBelumRapor()->select('id'),
+                default => Siswa::query()->select('id'),
+            });
+        }
+
         if (! empty($this->q)) {
             $query->cari($this->q);
         }
@@ -146,6 +167,11 @@ class BukuIndukIndex extends Component
     public function mount(): void
     {
         $this->tanggalCetak = now()->format('Y-m-d');
+
+        $filter = request()->query('filter');
+        if (is_string($filter) && in_array($filter, ['belum-foto', 'data-belum', 'belum-rapor'], true)) {
+            $this->filter = $filter;
+        }
 
         if (session('status')) {
             Flux::toast(

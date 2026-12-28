@@ -42,3 +42,20 @@
 
 ### Sisa:
 - Instalasi masih berjalan dalam satu request (`set_time_limit(0)`); belum dipecah menjadi tahap polling.
+
+## Progress: Lonceng Notifikasi & Pusat Notifikasi
+
+### Selesai:
+- **NotificationSummaryService** (`app/Services/NotificationSummaryService.php`): ringkasan turunan tanpa tabel baru untuk 13 kategori: foto belum, data pokok belum lengkap (NIK, No. KK, tanggal lahir, agama, alamat, nama ayah/ibu), rombel belum, rapor belum, dokumen wajib belum lengkap (definisi ketat `file_path` + seluruh `DokumenSiswa::JENIS_WAJIB`, siswa aktif), dokumen menunggu verifikasi, mutasi masuk menunggu, antrean e-Rapor pending, pengukuran fisik belum, bantuan menunggu verifikasi, bantuan cair belum diambil, tahun ajaran aktif belum ditetapkan, backup bermasalah. Semua item dibatasi izin modul; `detail()` mengembalikan rincian terbatas (maks. 20) dengan cek izin ulang.
+- **Lonceng notifikasi** (`App\Livewire\NotificationBell` + view + `x-notification-icon`): badge = jumlah kategori aktif (bukan jumlah siswa), dropdown Alpine menampilkan ringkasan judul + jumlah tanpa nama siswa, tautan ke Pusat Notifikasi. Dipasang di header `layouts/app.blade.php` sebelum theme toggle.
+- **Pusat Notifikasi** (`/notifikasi`, `notifikasi.index`, `App\Livewire\NotificationCenter`): statistik kategori aktif/temuan/aman, dikelompokkan per modul, daftar nol tetap ditampilkan sebagai aman, tombol "Lihat daftar" memuat rincian terbatas sesuai izin.
+- **Deep link + filter URL**: Buku Induk (`filter=belum-foto|data-belum|belum-rapor`), Arsip Dokumen (`status=lengkap|belum`, `cakupan=aktif`, `verifikasi=menunggu`, `q`), Mutasi Masuk (`status=menunggu|cocok|dibatalkan`), Bantuan Program (`program=semua`, `tahun=semua`, `statusCair`, `statusAmbil`, `q`), Rapor (`tab=erapor` khusus `rapor.import`), Kesehatan (`tab=dashboard|data|impor`).
+- **Sinkronisasi Dashboard**: statistik kelengkapan dokumen aktif kini memakai definisi ketat yang sama dengan notifikasi (`NotificationSummaryService::statistikDokumenAktif()`).
+- **Perbaikan berkas terpotong**: `resources/views/livewire/buku-induk/buku-induk-show.blade.php` pada commit sebelumnya terpotong di modal hapus beasiswa; dilengkapi modal hapus beasiswa, kesejahteraan, rekening, dan penutup root div sehingga halaman detail siswa kembali dapat dirender.
+- **Aset**: `npm run build` dijalankan (kelas Tailwind baru untuk notifikasi ikut terkompilasi).
+- **Test**: `NotificationTest` 11 tests lulus; `RaporTest`, `VerifikasiDokumenTest`, `ErapPushInboxTest`, `BantuanLainnyaSuratTest`, `BukuIndukTest`, `BantuanProgramKelasTest`, `MutasiMasukTest`, `DashboardTest`, `NonAktifTest` lulus.
+
+### Belum/Datang:
+- Opsional: deep link `NonAktifIndex` (`statusDokumen`, `tab`) bila nanti dibutuhkan.
+- Opsional: penanda "update gagal" pada notifikasi sistem belum ditambahkan.
+- Perubahan belum di-commit.

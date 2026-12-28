@@ -26,6 +26,15 @@ class MutasiMasukIndex extends Component
     public function mount(): void
     {
         abort_unless(auth()->user()?->can('mutasi_masuk.view'), 403);
+
+        $status = request()->query('status');
+        if (is_string($status) && in_array($status, [
+            MutasiMasuk::STATUS_MENUNGGU,
+            MutasiMasuk::STATUS_COCOK,
+            MutasiMasuk::STATUS_DIBATALKAN,
+        ], true)) {
+            $this->status = $status;
+        }
     }
 
     public function updatedQ(): void

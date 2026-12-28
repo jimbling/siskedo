@@ -53,6 +53,14 @@
                 @endforeach
             </select>
 
+            <select wire:model.live="filter" aria-label="Filter kondisi data"
+                    class="rounded-siskedo-md border border-ink-200 bg-white px-3 py-2 text-sm dark:border-ink-700 dark:bg-ink-900">
+                <option value="">Semua kondisi data</option>
+                <option value="belum-foto">Belum berfoto</option>
+                <option value="data-belum">Data pokok belum lengkap</option>
+                <option value="belum-rapor">Belum punya rapor</option>
+            </select>
+
             @if ($tahunMasuk !== '')
                 <span class="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-2.5 py-1 text-xs font-medium text-brand-700 ring-1 ring-inset ring-brand-200 dark:bg-brand-900/30 dark:text-brand-300 dark:ring-brand-800">
                     {{ $tahunMasukOptions[$tahunMasuk] ?? $siswas->total() }} siswa tercatat masuk tahun {{ $tahunMasuk }}

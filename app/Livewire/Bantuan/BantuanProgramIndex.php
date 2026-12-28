@@ -25,6 +25,7 @@ class BantuanProgramIndex extends Component
 
     public string $q = '';
     public string $tahun = '';
+    public string $program = 'pip'; // pip|semua
     public string $tahap = '';
     public string $kelas = '';
     public string $statusCair = 'semua'; // semua|aktif|verifikasi|cair|tolak
@@ -54,6 +55,33 @@ class BantuanProgramIndex extends Component
 
     public function mount(): void
     {
+        $query = request()->query();
+
+        if (is_string($query['program'] ?? null) && $query['program'] === 'semua') {
+            $this->program = 'semua';
+        }
+        if (is_string($query['statusCair'] ?? null) && in_array($query['statusCair'], ['aktif', 'verifikasi', 'cair', 'tolak'], true)) {
+            $this->statusCair = $query['statusCair'];
+        }
+        if (is_string($query['statusAmbil'] ?? null) && in_array($query['statusAmbil'], ['sudah', 'belum'], true)) {
+            $this->statusAmbil = $query['statusAmbil'];
+        }
+        if (is_string($query['q'] ?? null)) {
+            $this->q = $query['q'];
+        }
+
+        $requestedTahun = $query['tahun'] ?? null;
+        if ($requestedTahun === 'semua') {
+            $this->tahun = 'semua';
+
+            return;
+        }
+        if (is_string($requestedTahun) && $requestedTahun !== '') {
+            $this->tahun = $requestedTahun;
+
+            return;
+        }
+
         // Default ke tahun terbaru yang ada datanya (jika ada)
         $latestYear = SiswaProgramBantuan::query()
             ->select('tahun_terima')
@@ -62,6 +90,11 @@ class BantuanProgramIndex extends Component
             ->value('tahun_terima');
 
         $this->tahun = $latestYear ? (string) $latestYear : '';
+    }
+
+    private function isAllPrograms(): bool
+    {
+        return $this->program === 'semua';
     }
 
     public function updatedQ(): void
@@ -133,10 +166,10 @@ class BantuanProgramIndex extends Component
 
         $query = SiswaProgramBantuan::query()
             ->with(['siswa.rombelAktif.kelas', 'programBantuan'])
-            ->where('tahun_terima', $this->tahun);
+            ->when($this->tahun !== 'semua', fn ($q) => $q->where('tahun_terima', $this->tahun));
 
         $pipId = $this->pipProgramId();
-        if ($pipId) {
+        if ($pipId && ! $this->isAllPrograms()) {
             $query->where('program_bantuan_id', $pipId);
         }
 
@@ -205,10 +238,10 @@ class BantuanProgramIndex extends Component
 
         $query = SiswaProgramBantuan::query()
             ->with(['siswa.rombelAktif.kelas'])
-            ->where('tahun_terima', $this->tahun);
+            ->when($this->tahun !== 'semua', fn ($q) => $q->where('tahun_terima', $this->tahun));
 
         $pipId = $this->pipProgramId();
-        if ($pipId) {
+        if ($pipId && ! $this->isAllPrograms()) {
             $query->where('program_bantuan_id', $pipId);
         }
 
@@ -534,7 +567,7 @@ class BantuanProgramIndex extends Component
             ->orderByDesc('tahun_terima');
 
         $pipId = $this->pipProgramId();
-        if ($pipId) {
+        if ($pipId && ! $this->isAllPrograms()) {
             $query->where('program_bantuan_id', $pipId);
         }
 
@@ -544,7 +577,7 @@ class BantuanProgramIndex extends Component
     /** Opsi tahap untuk tahun terpilih (khusus PIP) */
     private function tahapOptions(string $tahun): array
     {
-        if ($tahun === '') {
+        if ($tahun === '' || $tahun === 'semua') {
             return [];
         }
 
@@ -557,7 +590,7 @@ class BantuanProgramIndex extends Component
             ->orderBy('tahap');
 
         $pipId = $this->pipProgramId();
-        if ($pipId) {
+        if ($pipId && ! $this->isAllPrograms()) {
             $query->where('program_bantuan_id', $pipId);
         }
 
@@ -569,7 +602,7 @@ class BantuanProgramIndex extends Component
         $tahunOptions = $this->tahunOptions();
 
         // Jika tahun aktif tidak ada di opsi, reset ke opsi terbaru
-        if ($this->tahun !== '' && !in_array($this->tahun, $tahunOptions, true)) {
+        if ($this->tahun !== '' && $this->tahun !== 'semua' && !in_array($this->tahun, $tahunOptions, true)) {
             $this->tahun = $tahunOptions[0] ?? '';
             $this->tahap = '';
         }
@@ -594,10 +627,10 @@ class BantuanProgramIndex extends Component
         $statsBase = SiswaProgramBantuan::query()
             ->with(['siswa.rombelAktif.kelas']);
         $pipId = $this->pipProgramId();
-        if ($pipId) {
+        if ($pipId && ! $this->isAllPrograms()) {
             $statsBase->where('program_bantuan_id', $pipId);
         }
-        if ($this->tahun !== '') {
+        if ($this->tahun !== '' && $this->tahun !== 'semua') {
             $statsBase->where('tahun_terima', $this->tahun);
         }
         if ($this->tahap !== '' && $this->tahap !== 'semua') {
@@ -628,7 +661,8 @@ class BantuanProgramIndex extends Component
             'totalSudahDicetak' => $totalSudahDicetak,
             'totalBelumDicetak' => $totalBelumDicetak,
             'tahunDipilih' => $this->tahun !== '',
-            'cetakMasalEnabled' => ($this->tahun !== '' && $this->tahap !== '' && $this->tahap !== 'semua'),
+            'programSemua' => $this->isAllPrograms(),
+            'cetakMasalEnabled' => ($this->tahun !== '' && $this->tahun !== 'semua' && $this->tahap !== '' && $this->tahap !== 'semua'),
             'tahapDipilih' => $this->tahap,
         ])->layout('layouts.app');
     }

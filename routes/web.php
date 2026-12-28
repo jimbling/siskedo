@@ -39,6 +39,7 @@ use App\Livewire\Bantuan\RekapBantuanIndex;
 use App\Livewire\BukuInduk\BukuIndukIndex;
 use App\Livewire\BukuInduk\BukuIndukShow;
 use App\Livewire\Dashboard;
+use App\Livewire\NotificationCenter;
 use App\Livewire\Referensi\Akademik;
 use App\Livewire\Referensi\Kelas;
 use App\Livewire\Referensi\ReferensiTable;
@@ -83,6 +84,7 @@ Route::middleware(['web', 'guest'])->group(function () {
 // Rute Terproteksi (hanya setelah sistem terinstal dan user login)
 Route::middleware(['web', 'EnsureInstalled', 'auth'])->group(function () {
     Route::get('/dashboard', Dashboard::class)->name('dashboard');
+    Route::get('/notifikasi', NotificationCenter::class)->name('notifikasi.index');
 
     // Akun Saya (semua user login boleh kelola akunnya sendiri, termasuk 2FA)
     Route::get('/pengaturan/akun', AccountSettings::class)->name('settings.account');

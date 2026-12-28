@@ -16,6 +16,7 @@ use App\Models\SiswaProgramBantuan;
 use App\Models\Settings;
 use App\Models\TahunAjaran;
 use App\Services\Health\KesehatanAnalyticsService;
+use App\Services\NotificationSummaryService;
 use App\Services\Rapor\RaporAnalyticsService;
 use App\Services\Rapor\RaporThreshold;
 use Illuminate\Support\Carbon;
@@ -152,21 +153,11 @@ class Dashboard extends Component
         // Rapor peserta didik
         $this->hitungRapor();
 
-        // Kelengkapan dokumen
-        $wajib = DokumenSiswa::JENIS_WAJIB;
-        $siswaWithDocs = Siswa::whereHas('dokumenSiswa', function ($q) use ($wajib) {
-            $q->whereIn('jenis', $wajib);
-        })->get();
-        $lengkap = 0;
-        foreach ($siswaWithDocs as $s) {
-            $jenis = $s->dokumenSiswa->pluck('jenis')->toArray();
-            if (count(array_intersect($wajib, $jenis)) === count($wajib)) {
-                $lengkap++;
-            }
-        }
-        $this->dokumenLengkap = $lengkap;
-        $this->dokumenBelumLengkap = max(0, $this->totalSiswa - $lengkap);
-        $this->completionRate = $this->totalSiswa > 0 ? (int) round(($this->dokumenLengkap / $this->totalSiswa) * 100) : 0;
+        // Kelengkapan dokumen (definisi ketat, siswa aktif — sama dengan notifikasi)
+        $docStats = app(NotificationSummaryService::class)->statistikDokumenAktif();
+        $this->dokumenLengkap = $docStats['lengkap'];
+        $this->dokumenBelumLengkap = $docStats['belum'];
+        $this->completionRate = $docStats['persen'];
 
         // Backward compat
         $this->isInstalled = file_exists(storage_path('app/installed.lock'));

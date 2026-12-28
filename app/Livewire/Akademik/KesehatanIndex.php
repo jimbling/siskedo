@@ -42,6 +42,11 @@ class KesehatanIndex extends Component
         abort_unless(auth()->user()?->can('kesehatan.manage'), 403);
         $aktif = TahunAjaran::query()->where('aktif', true)->first();
         $this->tahunAjaranId = $aktif?->id;
+
+        $tab = request()->query('tab');
+        if (is_string($tab) && in_array($tab, ['dashboard', 'data', 'impor'], true)) {
+            $this->tab = $tab;
+        }
     }
 
     public function updatingSearch(): void { $this->resetPage(); }

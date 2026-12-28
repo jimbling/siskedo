@@ -19,7 +19,17 @@
                         </span>
                         @if($tahun !== '')
                             <span class="inline-flex items-center rounded-full bg-white/80 px-2.5 py-0.5 text-[11px] font-medium text-ink-600 ring-1 ring-ink-200/70 dark:bg-ink-800/70 dark:text-ink-300 dark:ring-ink-700">
-                                Tahun {{ $tahun }}@if($tahap !== '' && $tahap !== 'semua') · Tahap {{ $tahap }}@endif
+                                Tahun {{ $tahun === 'semua' ? 'Semua' : $tahun }}@if($tahun !== 'semua' && $tahap !== '' && $tahap !== 'semua') · Tahap {{ $tahap }}@endif
+                            </span>
+                        @endif
+                        @if($programSemua)
+                            <span class="inline-flex items-center rounded-full bg-sky-100/80 px-2.5 py-0.5 text-[11px] font-medium text-sky-700 dark:bg-sky-900/40 dark:text-sky-300">
+                                Semua program bantuan
+                            </span>
+                        @endif
+                        @if($statusCair !== 'semua' || $statusAmbil !== 'semua')
+                            <span class="inline-flex items-center rounded-full bg-amber-100/80 px-2.5 py-0.5 text-[11px] font-medium text-amber-700 dark:bg-amber-900/40 dark:text-amber-300">
+                                Filter aktif dari tautan notifikasi
                             </span>
                         @endif
                     </div>
@@ -91,6 +101,7 @@
                 <select id="filter-tahun" wire:model.live="tahun"
                         class="rounded-siskedo-md border border-ink-200 bg-white px-3 py-2 text-sm dark:border-ink-700 dark:bg-ink-900">
                     <option value="">— Pilih Tahun —</option>
+                    <option value="semua" {{ $tahun === 'semua' ? 'selected' : '' }}>Semua Tahun</option>
                     @foreach($tahunOptions as $t)
                         <option value="{{ $t }}">{{ $t }}</option>
                     @endforeach
@@ -99,7 +110,7 @@
 
             <div class="flex flex-col gap-1">
                 <label for="filter-tahap" class="text-xs font-medium text-ink-500 dark:text-ink-400">Tahap</label>
-                <select id="filter-tahap" wire:model.live="tahap" @disabled($tahun === '')
+                <select id="filter-tahap" wire:model.live="tahap" @disabled($tahun === '' || $tahun === 'semua')
                         class="rounded-siskedo-md border border-ink-200 bg-white px-3 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-60 dark:border-ink-700 dark:bg-ink-900">
                     <option value="">Semua Tahap</option>
                     @foreach($tahapOptions as $tp)

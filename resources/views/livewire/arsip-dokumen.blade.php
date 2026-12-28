@@ -40,9 +40,9 @@
                 </div>
 
                 {{-- Pencarian --}}
-                <div class="mt-4">
+                <div class="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center">
                     <label for="arsip-cari" class="sr-only">Cari peserta didik</label>
-                    <div class="relative">
+                    <div class="relative flex-1">
                         <svg class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
                             <circle cx="11" cy="11" r="7" />
                             <path stroke-linecap="round" d="m20 20-3.5-3.5" />
@@ -51,7 +51,33 @@
                             placeholder="Cari nama, NIPD, atau NISN..."
                             class="w-full rounded-siskedo-md border border-ink-200 bg-white py-2.5 pl-9 pr-3 text-sm text-ink-800 placeholder:text-ink-400 focus:border-brand-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 dark:border-ink-700 dark:bg-ink-900 dark:text-ink-100 dark:placeholder:text-ink-400" />
                     </div>
+                    <select wire:model.live="verifikasi" aria-label="Filter verifikasi dokumen"
+                        class="rounded-siskedo-md border border-ink-200 bg-white px-3 py-2.5 text-sm text-ink-700 dark:border-ink-700 dark:bg-ink-900 dark:text-ink-200">
+                        <option value="">Semua verifikasi</option>
+                        <option value="menunggu">Ada dokumen menunggu verifikasi</option>
+                    </select>
                 </div>
+
+                @if ($statusFilter !== '' || $cakupan !== '' || $verifikasi !== '' || $q !== '')
+                    <div class="mt-3 flex flex-wrap items-center gap-2 text-xs text-ink-500 dark:text-ink-400">
+                        <span>Filter aktif:</span>
+                        @if ($statusFilter !== '')
+                            <span class="rounded-full bg-ink-100 px-2 py-0.5 font-medium text-ink-600 dark:bg-ink-800 dark:text-ink-300">
+                                {{ $statusFilter === 'lengkap' ? 'Dokumen lengkap' : 'Belum lengkap' }}
+                            </span>
+                        @endif
+                        @if ($cakupan === 'aktif')
+                            <span class="rounded-full bg-brand-50 px-2 py-0.5 font-medium text-brand-700 dark:bg-brand-900/30 dark:text-brand-300">Hanya siswa aktif</span>
+                        @endif
+                        @if ($verifikasi === 'menunggu')
+                            <span class="rounded-full bg-amber-50 px-2 py-0.5 font-medium text-amber-700 dark:bg-amber-900/30 dark:text-amber-300">Ada dokumen menunggu verifikasi</span>
+                        @endif
+                        @if ($q !== '')
+                            <span class="rounded-full bg-ink-100 px-2 py-0.5 font-medium text-ink-600 dark:bg-ink-800 dark:text-ink-300">Cari: {{ $q }}</span>
+                        @endif
+                        <button type="button" wire:click="resetFilter" class="font-semibold text-brand-600 hover:underline dark:text-brand-400">Reset filter</button>
+                    </div>
+                @endif
 
                 {{-- Daftar --}}
                 <div class="mt-4 min-h-[12rem]">
