@@ -19,5 +19,7 @@ return [
     'max_package_bytes' => 1024 * 1024 * 1024,
     'min_php' => '8.2.0',
     'chunk_bytes' => 512 * 1024,
+    // Bersihkan potongan/paket unggahan yang terbengkalai setelah umur ini.
+    'upload_ttl_hours' => 24,
 
 ];

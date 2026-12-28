@@ -286,6 +286,72 @@ PEM;
         $this->assertFalse(app()->isDownForMaintenance());
     }
 
+    public function test_deletes_dari_paket_lama_diterapkan_dan_dipulihkan_saat_rollback(): void
+    {
+        File::ensureDirectoryExists(base_path('resources/update-probe'));
+        file_put_contents(base_path('resources/update-probe/old.txt'), 'lama');
+
+        $zip = $this->buildPackage([
+            'VERSION' => "1.1.0\n",
+            'resources/update-probe/new.txt' => 'baru',
+        ], [
+            'deletes' => ['resources/update-probe/old.txt'],
+        ]);
+
+        $service = app(UpdateService::class);
+        $log = $service->install($zip);
+
+        $this->assertSame('success', $log->status, (string) $log->error_message);
+        $this->assertFileDoesNotExist(base_path('resources/update-probe/old.txt'));
+        $this->assertSame('baru', file_get_contents(base_path('resources/update-probe/new.txt')));
+
+        $rolledBack = $service->rollback($log->fresh());
+
+        $this->assertSame('rolled_back', $rolledBack->status);
+        $this->assertSame('lama', file_get_contents(base_path('resources/update-probe/old.txt')));
+        $this->assertFileDoesNotExist(base_path('resources/update-probe/new.txt'));
+    }
+
+    public function test_build_update_mendeteksi_berkas_dihapus_dari_paket_sebelumnya(): void
+    {
+        $keyPath = $this->tmpDir.DIRECTORY_SEPARATOR.'private.pem';
+        file_put_contents($keyPath, self::TEST_PRIVATE_KEY);
+
+        $previous = $this->tmpDir.DIRECTORY_SEPARATOR.'previous.zip';
+        $zip = new ZipArchive;
+        $zip->open($previous, ZipArchive::CREATE | ZipArchive::OVERWRITE);
+        $zip->addFromString('manifest.json', (string) json_encode([
+            'schema' => 1,
+            'version' => '0.9.0',
+            'files' => [
+                'resources/update-probe/removed.txt' => hash('sha256', 'lama'),
+                'app/Http/Controllers/Controller.php' => hash('sha256', 'ada'),
+                '../evil.txt' => hash('sha256', 'jahat'),
+            ],
+        ]));
+        $zip->close();
+
+        $output = $this->tmpDir.DIRECTORY_SEPARATOR.'built.zip';
+        $this->artisan('siskedo:build-update', [
+            '--slim' => true,
+            '--key' => $keyPath,
+            '--previous' => $previous,
+            '--output' => $output,
+        ])->assertExitCode(0);
+
+        $built = new ZipArchive;
+        $this->assertTrue($built->open($output) === true);
+        $manifest = json_decode((string) $built->getFromName('manifest.json'), true);
+        $this->assertNotFalse($built->getFromName('signature.txt'));
+        $built->close();
+
+        $this->assertContains('resources/update-probe/removed.txt', $manifest['deletes']);
+        $this->assertNotContains('app/Http/Controllers/Controller.php', $manifest['deletes']);
+        $this->assertNotContains('../evil.txt', $manifest['deletes']);
+        $this->assertArrayHasKey('app/Http/Controllers/Controller.php', $manifest['files']);
+        $this->assertArrayNotHasKey('vendor/autoload.php', $manifest['files']);
+    }
+
     public function test_unggah_potongan_menyusun_paket_dan_halaman_terlindungi_izin(): void
     {
         $user = User::factory()->create();
@@ -320,6 +386,55 @@ PEM;
 
         $noAccess = User::factory()->create();
         $this->actingAs($noAccess)->get(route('settings.update'))->assertForbidden();
+    }
+
+    public function test_potongan_tidak_konsisten_ditolak_dan_unggahan_kedaluwarsa_dibersihkan(): void
+    {
+        $user = User::factory()->create();
+        Permission::findOrCreate('update.run', 'web');
+        $user->givePermissionTo('update.run');
+        $this->actingAs($user);
+
+        $uploads = $this->tmpDir.DIRECTORY_SEPARATOR.'work'.DIRECTORY_SEPARATOR.'uploads';
+        File::ensureDirectoryExists($uploads);
+        $staleZip = $uploads.DIRECTORY_SEPARATOR.Str::uuid().'.zip';
+        file_put_contents($staleZip, 'lama');
+        touch($staleZip, time() - 3 * 86400);
+        $staleDir = $uploads.DIRECTORY_SEPARATOR.Str::uuid();
+        mkdir($staleDir, 0755, true);
+        $stalePart = $staleDir.DIRECTORY_SEPARATOR.'00000.part';
+        file_put_contents($stalePart, 'x');
+        touch($stalePart, time() - 3 * 86400);
+        touch($staleDir, time() - 3 * 86400);
+        $freshZip = $uploads.DIRECTORY_SEPARATOR.Str::uuid().'.zip';
+        file_put_contents($freshZip, 'baru');
+
+        $uploadId = (string) Str::uuid();
+        $this->postJson(route('settings.update.upload'), [
+            'upload_id' => $uploadId,
+            'index' => 0,
+            'total' => 1,
+            'chunk' => UploadedFile::fake()->createWithContent('chunk.part', 'abc'),
+        ])->assertOk()->assertJson(['complete' => true]);
+
+        $this->assertFileDoesNotExist($staleZip);
+        $this->assertDirectoryDoesNotExist($staleDir);
+        $this->assertFileExists($freshZip);
+
+        $mismatchId = (string) Str::uuid();
+        $this->postJson(route('settings.update.upload'), [
+            'upload_id' => $mismatchId,
+            'index' => 0,
+            'total' => 2,
+            'chunk' => UploadedFile::fake()->createWithContent('chunk.part', 'abc'),
+        ])->assertOk()->assertJson(['complete' => false]);
+
+        $this->postJson(route('settings.update.upload'), [
+            'upload_id' => $mismatchId,
+            'index' => 1,
+            'total' => 3,
+            'chunk' => UploadedFile::fake()->createWithContent('chunk.part', 'def'),
+        ])->assertStatus(422);
     }
 
     private function buildPackage(array $files, array $manifestOverrides = [], ?string $signatureOverride = null): string

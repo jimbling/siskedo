@@ -35,7 +35,10 @@ Opsi tambahan:
 
 - `--slim` — tanpa folder `vendor`. Hanya boleh dipakai bila `composer.lock` tidak berubah; server akan menolak paket slim jika hash `composer.lock` berbeda.
 - `--output=<path>` — tentukan lokasi ZIP keluaran.
+- `--previous=<path>` — paket rilis sebelumnya untuk mendeteksi berkas yang dihapus. Bila tidak diisi, builder otomatis memakai paket rilis terbaru yang versinya lebih lama di folder `storage/app/private/siskedo/releases/`; berkas yang hilang dicatat di manifest `deletes` dan dihapus server saat update (dipulihkan bila rollback).
 - `--env-add=KEY=default` — daftarkan kunci `.env` baru; saat dipasang hanya ditambahkan jika belum ada.
+
+Saat build, pastikan `public/build/manifest.json` sudah terbaru (`npm run build`) agar aset frontend ikut terpaket — builder menampilkan peringatan bila belum ada.
 
 Yang **tidak** ikut paket: `.env`, `storage/`, database SQLite, `.git/`, `node_modules/`, `tests/`, cache `bootstrap/cache/*.php`.
 
@@ -57,6 +60,7 @@ Yang **tidak** ikut paket: `.env`, `storage/`, database SQLite, `.git/`, `node_m
 
 - Paket hanya diterima jika tanda tangan RSA-SHA256 valid, semua path aman (tanpa `..`/path absolut), tidak menyentuh `.env`/`storage`/database SQLite, dan semua checksum SHA-256 cocok.
 - Versi paket harus lebih baru dari `VERSION` terpasang.
+- Unggahan per potongan divalidasi konsistensinya (`total` harus sama untuk satu `upload_id`); sisa potongan/ZIP yang terbengkalai di `updates/uploads/` dibersihkan otomatis setelah 24 jam (`update.upload_ttl_hours`).
 - Proses berjalan satu request PHP (`set_time_limit(0)`). Bila hosting memutus request panjang, pertimbangkan pemecahan tahap menjadi polling seperti fitur Backup.
 - Semua aksi penting tercatat di audit log (`update.completed`, `update.rolled_back`, `update.failed`).
 - Jalur pengembangan selanjutnya: sumber pembaruan HTTP (`UPDATE_SERVER_URL`) dengan `latest.json` bertanda tangan, dan opsional GitHub Releases.

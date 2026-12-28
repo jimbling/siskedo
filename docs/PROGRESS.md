@@ -30,3 +30,15 @@
 - Route key sensitif: entitas siswa/dokumen/bantuan pakai UUID, bukan integer.
 - Privasi: NIK/KK/no_rekening di UI dimaske/masked, di audit log di-redact.
 - RBAC Spatie Permission: Super Admin terproteksi, role create/edit/disable dengan guard `users.manage`.
+
+## Perbaikan Updater & Rilis Uji 1.1.1
+
+### Selesai:
+- Auto-deteksi berkas yang dihapus: `siskedo:build-update` membandingkan dengan paket rilis sebelumnya (`--previous` atau rilis terbaru yang lebih lama di `storage/app/private/siskedo/releases`) dan mengisi manifest `deletes`; server menghapusnya saat update dan memulihkannya saat rollback (test baru).
+- Peringatan build bila `public/build/manifest.json` belum ada (ingatkan menjalankan `npm run build`).
+- Unggahan update: `total` potongan divalidasi konsisten per `upload_id` (422 bila berbeda); sisa potongan/ZIP terbengkalai di `updates/uploads` dibersihkan otomatis setelah 24 jam (`update.upload_ttl_hours`).
+- `VERSION` dinaikkan ke `1.1.1`; paket uji dibangun: `storage/app/private/siskedo/releases/siskedo-1.1.1-slim.zip` (343 berkas, 1 hapus aset CSS lama, 57 migrasi, tanda tangan valid).
+- Test: `UpdateSystemTest` 11 tests (81 assertions) lulus.
+
+### Sisa:
+- Instalasi masih berjalan dalam satu request (`set_time_limit(0)`); belum dipecah menjadi tahap polling.

@@ -39,9 +39,21 @@ class UpdateUploadController extends Controller
 
         $baseDir = rtrim((string) config('update.work_dir', storage_path('app/private/siskedo/updates')), '/\\')
             .DIRECTORY_SEPARATOR.'uploads';
+        $this->pruneStaleUploads($baseDir);
+
         $dir = $baseDir.DIRECTORY_SEPARATOR.$data['upload_id'];
         if (! is_dir($dir) && ! @mkdir($dir, 0755, true) && ! is_dir($dir)) {
             return response()->json(['message' => 'Gagal menyiapkan folder unggahan.'], 500);
+        }
+
+        $metaFile = $dir.DIRECTORY_SEPARATOR.'meta.json';
+        if (is_file($metaFile)) {
+            $meta = json_decode((string) @file_get_contents($metaFile), true);
+            if (is_array($meta) && isset($meta['total']) && (int) $meta['total'] !== $total) {
+                abort(422, 'Jumlah potongan tidak konsisten dengan unggahan sebelumnya.');
+            }
+        } else {
+            @file_put_contents($metaFile, json_encode(['total' => $total]));
         }
 
         $chunk->move($dir, sprintf('%05d.part', $index));
@@ -100,5 +112,41 @@ class UpdateUploadController extends Controller
             'upload_id' => $data['upload_id'],
             'sha256' => $sha256,
         ]);
+    }
+
+    /**
+     * Bersihkan sisa unggahan yang terbengkalai (potongan direktori atau ZIP
+     * yang tidak pernah dipasang) agar storage tidak menumpuk.
+     */
+    private function pruneStaleUploads(string $baseDir): void
+    {
+        if (! is_dir($baseDir)) {
+            return;
+        }
+        $ttl = max(1, (int) config('update.upload_ttl_hours', 24)) * 3600;
+        $cutoff = time() - $ttl;
+
+        foreach (glob($baseDir.DIRECTORY_SEPARATOR.'*') ?: [] as $path) {
+            if ($this->lastModified($path) >= $cutoff) {
+                continue;
+            }
+            if (is_dir($path)) {
+                File::deleteDirectory($path);
+            } elseif (preg_match('/^[0-9a-f\-]{36}\.zip$/i', basename($path)) === 1) {
+                @unlink($path);
+            }
+        }
+    }
+
+    private function lastModified(string $path): int
+    {
+        $latest = (int) @filemtime($path);
+        if (is_dir($path)) {
+            foreach (glob($path.DIRECTORY_SEPARATOR.'*') ?: [] as $child) {
+                $latest = max($latest, $this->lastModified($child));
+            }
+        }
+
+        return $latest;
     }
 }

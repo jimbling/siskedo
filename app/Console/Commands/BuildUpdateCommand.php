@@ -8,6 +8,7 @@ use App\Support\SimpleZipWriter;
 use Illuminate\Console\Command;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
+use ZipArchive;
 
 class BuildUpdateCommand extends Command
 {
@@ -15,6 +16,7 @@ class BuildUpdateCommand extends Command
         {--slim : Kecualikan folder vendor (hanya aman bila composer.lock tidak berubah)}
         {--key= : Path kunci privat RSA untuk menandatangani manifest}
         {--output= : Path berkas ZIP keluaran}
+        {--previous= : Path paket ZIP rilis sebelumnya untuk mendeteksi berkas yang dihapus (default: rilis terbaru yang lebih lama di folder releases)}
         {--env-add=* : Kunci .env baru opsional, format KEY=default}';
 
     protected $description = 'Bangun paket ZIP pembaruan SISKEDO bertanda tangan dari kode lokal';
@@ -75,6 +77,10 @@ class BuildUpdateCommand extends Command
             }
         }
 
+        if (! is_file(public_path('build/manifest.json'))) {
+            $this->warn('public/build/manifest.json tidak ditemukan. Jalankan "npm run build" agar aset frontend ikut terpaket.');
+        }
+
         $this->info('Mengumpulkan berkas'.($slim ? ' (mode slim, tanpa vendor)' : ' termasuk vendor').'...');
         $entries = $this->collectFiles($slim);
 
@@ -94,6 +100,11 @@ class BuildUpdateCommand extends Command
             static fn (string $path): bool => str_starts_with($path, 'database/migrations/') && str_ends_with($path, '.php'),
         ));
 
+        $deletes = $this->detectDeletes($files, $version, $output);
+        if ($deletes !== []) {
+            $this->line('Berkas lama yang akan dihapus saat update: '.count($deletes));
+        }
+
         $manifest = [
             'schema' => 1,
             'version' => $version,
@@ -103,7 +114,7 @@ class BuildUpdateCommand extends Command
             'includes_vendor' => ! $slim,
             'composer_lock_sha256' => is_file(base_path('composer.lock')) ? hash_file('sha256', base_path('composer.lock')) : null,
             'files' => $files,
-            'deletes' => [],
+            'deletes' => $deletes,
             'migrations' => $migrations,
             'env_additions' => $envAdditions,
         ];
@@ -140,9 +151,146 @@ class BuildUpdateCommand extends Command
         }
 
         $this->info('Paket selesai: '.$output);
-        $this->line('Versi: '.$version.' | Berkas: '.count($files).' | Migrasi: '.count($migrations).' | Ukuran: '.number_format(filesize($output) / 1048576, 1).' MB');
+        $this->line('Versi: '.$version.' | Berkas: '.count($files).' | Dihapus: '.count($deletes).' | Migrasi: '.count($migrations).' | Ukuran: '.number_format(filesize($output) / 1048576, 1).' MB');
 
         return self::SUCCESS;
+    }
+
+    /**
+     * Bandingkan daftar berkas paket sebelumnya dengan paket baru untuk
+     * mendeteksi berkas yang sudah tidak ada dan perlu dihapus di server.
+     *
+     * @param  array<string, string>  $files
+     * @return array<int, string>
+     */
+    private function detectDeletes(array $files, string $version, string $output): array
+    {
+        $previousPath = trim((string) $this->option('previous'));
+        if ($previousPath === '') {
+            $previousPath = $this->latestPreviousRelease($version, $output) ?? '';
+        }
+        if ($previousPath === '') {
+            $this->line('Tidak ada paket rilis sebelumnya; daftar berkas yang dihapus kosong.');
+
+            return [];
+        }
+        if (! is_file($previousPath)) {
+            $this->warn('Paket sebelumnya tidak ditemukan: '.$previousPath.' (berkas dihapus tidak dideteksi)');
+
+            return [];
+        }
+
+        $previousFiles = $this->readPackageFiles($previousPath);
+        if ($previousFiles === null) {
+            $this->warn('Manifest paket sebelumnya tidak dapat dibaca: '.$previousPath);
+
+            return [];
+        }
+
+        $deletes = [];
+        foreach ($previousFiles as $path) {
+            if (isset($files[$path]) || ! $this->isDeletablePath($path)) {
+                continue;
+            }
+            $deletes[] = $path;
+        }
+        sort($deletes);
+
+        $this->line('Membandingkan dengan paket sebelumnya: '.basename($previousPath));
+
+        return $deletes;
+    }
+
+    /**
+     * Cari paket rilis terbaru di folder releases yang versinya lebih lama
+     * dari versi yang sedang dibangun.
+     */
+    private function latestPreviousRelease(string $version, string $output): ?string
+    {
+        $dir = storage_path('app/private/siskedo/releases');
+        if (! is_dir($dir)) {
+            return null;
+        }
+
+        $outputReal = realpath($output) ?: $output;
+        $bestPath = null;
+        $bestVersion = null;
+
+        foreach (glob($dir.DIRECTORY_SEPARATOR.'siskedo-*.zip') ?: [] as $candidate) {
+            if ((realpath($candidate) ?: $candidate) === $outputReal) {
+                continue;
+            }
+            $candidateVersion = null;
+            $previousFiles = $this->readPackageFiles($candidate, $candidateVersion);
+            if ($previousFiles === null || $candidateVersion === null) {
+                continue;
+            }
+            if (version_compare($candidateVersion, $version, '>=')) {
+                continue;
+            }
+            if ($bestVersion === null || version_compare($candidateVersion, $bestVersion, '>')) {
+                $bestPath = $candidate;
+                $bestVersion = $candidateVersion;
+            }
+        }
+
+        return $bestPath;
+    }
+
+    /**
+     * @return array<int, string>|null
+     */
+    private function readPackageFiles(string $zipPath, ?string &$version = null): ?array
+    {
+        $zip = new ZipArchive;
+        if ($zip->open($zipPath) !== true) {
+            return null;
+        }
+        try {
+            $json = $zip->getFromName('manifest.json');
+        } finally {
+            $zip->close();
+        }
+        if ($json === false) {
+            return null;
+        }
+        $manifest = json_decode($json, true);
+        if (! is_array($manifest) || ! is_array($manifest['files'] ?? null)) {
+            return null;
+        }
+
+        $version = is_string($manifest['version'] ?? null) ? $manifest['version'] : null;
+
+        return array_map('strval', array_keys($manifest['files']));
+    }
+
+    private function isDeletablePath(string $path): bool
+    {
+        if ($path === '' || str_contains($path, '\\') || str_contains($path, "\0") || str_starts_with($path, '/') || preg_match('/^[A-Za-z]:/', $path) === 1) {
+            return false;
+        }
+        foreach (explode('/', $path) as $segment) {
+            if ($segment === '' || $segment === '.' || $segment === '..') {
+                return false;
+            }
+        }
+        if (preg_match('#^(storage|\.git|node_modules|bootstrap/cache)/#', $path) === 1) {
+            return false;
+        }
+        if (preg_match('#(^|/)\.env($|\.)#', $path) === 1 && $path !== '.env.example') {
+            return false;
+        }
+        if (str_starts_with($path, 'database/') && preg_match('/\.sqlite([.\-]|$)/', $path) === 1) {
+            return false;
+        }
+        if ($path === 'public/storage' || str_starts_with($path, 'public/storage/') || $path === 'public/hot') {
+            return false;
+        }
+        if (in_array($path, self::ROOT_FILES, true)) {
+            return true;
+        }
+
+        return in_array(explode('/', $path)[0], self::ROOT_DIRS, true);
     }
 
     /** @return array<string, string> */
