@@ -116,6 +116,10 @@
     --font-base: 0.875rem/1.5 var(--font-sans);
 }
 
+[x-cloak] {
+    display: none !important;
+}
+
 html {
     font-family: var(--font-sans);
     font-size: 14px;

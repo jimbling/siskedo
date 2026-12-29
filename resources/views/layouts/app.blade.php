@@ -61,7 +61,9 @@
     @else
         <div
             class="flex min-h-screen"
-            x-data="{ collapsed: (function () { try { return localStorage.getItem('siskedo.sidebar') === '1' } catch (e) { return false } })() }"
+            x-data="{ collapsed: (function () { try { return localStorage.getItem('siskedo.sidebar') === '1' } catch (e) { return false } })(), mobileOpen: false }"
+            x-on:keydown.escape.window="mobileOpen = false"
+            x-effect="document.body.classList.toggle('overflow-hidden', mobileOpen)"
         >
 
             <!-- Sidebar (desktop) -->
@@ -69,61 +71,57 @@
                 class="sticky top-0 hidden h-screen shrink-0 overflow-y-auto overflow-x-hidden border-r border-navy-800/60 bg-navy-700 transition-[width] duration-200 ease-in-out lg:flex dark:border-navy-900 dark:bg-navy-900"
                 x-bind:class="collapsed ? 'lg:w-20' : 'lg:w-64'"
             >
-                <div class="flex h-full w-full flex-col gap-6" x-bind:class="collapsed ? 'p-2' : 'p-5'">
+                <x-ui.sidebar-content :navigation="$navigation ?? null" />
+            </aside>
 
-                    <div class="flex items-center gap-2.5" x-bind:class="collapsed ? 'justify-center' : ''">
-                        <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-siskedo-lg bg-brand-500 text-navy-900 shadow-siskedo-soft ring-2 ring-brand-400/30">
-                            <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 7h18v10H3zM3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2M16 13h2"/>
-                            </svg>
-                        </div>
-                        <div class="min-w-0" x-show="!collapsed" x-cloak>
-                            <span class="block truncate text-sm font-semibold tracking-wide text-cream-50">SISKEDO</span>
-                            <span class="block truncate text-[10px] uppercase tracking-[0.18em] text-cream-200/70">SD Negeri Kedungrejo</span>
-                        </div>
-                    </div>
+            <!-- Backdrop (mobile) -->
+            <div
+                x-show="mobileOpen"
+                x-cloak
+                x-transition.opacity
+                class="fixed inset-0 z-40 bg-navy-950/60 backdrop-blur-sm lg:hidden"
+                x-on:click="mobileOpen = false"
+                aria-hidden="true"
+            ></div>
 
-                    <div class="h-px bg-white/10" x-show="!collapsed" x-cloak></div>
-
-                    <nav class="flex flex-col gap-1">
-                        @if (isset($navigation) && $navigation->isNotEmpty())
-                            @foreach ($navigation as $item)
-                                <x-ui.nav-item :item="$item" :level="1" />
-                            @endforeach
-                        @endif
-                    </nav>
-
-                    <div class="mt-auto border-t border-white/10 pt-4">
-                        <div class="group relative overflow-hidden rounded-siskedo-lg border border-brand-500/20 bg-gradient-to-br from-brand-500/15 via-white/5 to-transparent p-3 transition-all duration-200 hover:border-brand-500/40 hover:from-brand-500/20" x-bind:class="collapsed ? 'p-2' : ''">
-                            <div class="flex items-center gap-3" x-bind:class="collapsed ? 'justify-center' : ''">
-                                <div class="relative shrink-0">
-                                    <div class="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-brand-400 to-brand-600 text-white shadow-sm ring-2 ring-brand-400/30" x-bind:class="collapsed ? 'h-9 w-9' : ''">
-                                        @if (auth()->user()->avatar_url)
-                                            <img src="{{ auth()->user()->avatar_url }}" alt="Foto profil {{ auth()->user()->name }}" class="h-full w-full rounded-full object-cover">
-                                        @else
-                                            <span class="text-sm font-bold">{{ strtoupper(Str::substr(auth()->user()->name, 0, 1)) }}</span>
-                                        @endif
-                                    </div>
-                                    <span class="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-navy-700 bg-emerald-400 dark:border-navy-900"></span>
-                                </div>
-                                <div class="min-w-0 flex-1" x-show="!collapsed" x-cloak>
-                                    <p class="truncate text-sm font-semibold text-white">{{ auth()->user()->name }}</p>
-                                    <div class="mt-0.5 flex items-center gap-1.5">
-                                        <span class="inline-flex items-center rounded-full bg-brand-500/20 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-brand-300 ring-1 ring-inset ring-brand-400/30">
-                                            {{ auth()->user()->getRoleNames()->first() ?: 'Pengguna' }}
-                                        </span>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+            <!-- Sidebar (mobile off-canvas) -->
+            <aside
+                x-show="mobileOpen"
+                x-cloak
+                x-transition:enter="transition ease-out duration-200"
+                x-transition:enter-start="-translate-x-full"
+                x-transition:enter-end="translate-x-0"
+                x-transition:leave="transition ease-in duration-150"
+                x-transition:leave-start="translate-x-0"
+                x-transition:leave-end="-translate-x-full"
+                class="fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col overflow-y-auto overflow-x-hidden border-r border-navy-800/60 bg-navy-700 shadow-siskedo-float lg:hidden dark:border-navy-900 dark:bg-navy-900"
+                x-data="{ collapsed: false }"
+                x-on:click="if ($event.target.closest('a[href]:not([href=\'#\'])')) mobileOpen = false"
+                id="sidebar-mobile"
+                role="dialog"
+                aria-modal="true"
+                aria-label="Menu navigasi"
+            >
+                <x-ui.sidebar-content :navigation="$navigation ?? null" :closable="true" />
             </aside>
 
             <!-- Konten -->
             <div class="flex min-w-0 flex-1 flex-col">
                 <header class="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-ink-200/60 bg-white/85 px-4 sm:px-6 backdrop-blur dark:border-ink-800 dark:bg-ink-900/85">
                     <div class="flex min-w-0 items-center gap-3">
+                        <button
+                            type="button"
+                            x-on:click="mobileOpen = true"
+                            class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-siskedo-md border border-ink-200 bg-white text-ink-500 transition-colors hover:bg-ink-50 hover:text-ink-700 lg:hidden dark:border-ink-700 dark:bg-ink-900 dark:text-ink-300 dark:hover:bg-ink-800"
+                            x-bind:aria-expanded="mobileOpen.toString()"
+                            aria-controls="sidebar-mobile"
+                            aria-label="Buka menu navigasi"
+                        >
+                            <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
+                            </svg>
+                        </button>
+
                         <button
                             type="button"
                             x-on:click="collapsed = ! collapsed; try { localStorage.setItem('siskedo.sidebar', collapsed ? '1' : '0') } catch (e) {}"
@@ -162,10 +160,10 @@
                             @csrf
                             <button type="submit"
                                 class="inline-flex items-center gap-2 rounded-siskedo-md border border-ink-200 bg-white px-3 py-1.5 text-xs font-medium text-ink-600 transition-colors hover:bg-ink-50 hover:text-ink-800 dark:border-ink-700 dark:bg-ink-900 dark:text-ink-300 dark:hover:bg-ink-800 dark:hover:text-white">
-                                <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                                <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.832A5 5 0 0 1 12 19.668a5 5 0 0 1-4.133-1.818L5 7m5 4v1a2 2 0 0 1 2 2h3m-1-4h.01m0 0a2 2 0 0 1 2 2v.01M7 7a2 2 0 0 1 2 2h2m2 5a2 2 0 0 1 2-2h2m2-5a2 2 0 0 0-2-2h-2m0 0a2 2 0 0 1-2 2h-2m0 0a2 2 0 0 1 2-2H19"/>
                                 </svg>
-                                Keluar
+                                <span class="hidden sm:inline">Keluar</span>
                             </button>
                         </form>
                     </div>

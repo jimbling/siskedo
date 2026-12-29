@@ -81,3 +81,14 @@
 ### Sisa/Opsional:
 - Belum ada ubah jenis/tahun ajaran foto tanpa unggah ulang (saat ini koreksi dengan unggah ulang).
 - File backup blade lama `buku-induk-show.backup.blade.php` tidak diubah (masih memakai `foto_path`).
+
+## Perbaikan Kompatibilitas Mobile — Sidebar Drawer
+
+### Selesai:
+- **Sidebar mobile off-canvas** di `resources/views/layouts/app.blade.php`: tombol hamburger (`lg:hidden`) di header membuka drawer kiri (`id="sidebar-mobile"`, `w-72`, `max-w-[85vw]`) dengan backdrop, transisi slide, tutup via overlay/tombol X/Esc/klik tautan, dan kunci scroll body (`overflow-hidden`).
+- **Komponen `x-ui.sidebar-content`** (`resources/views/components/ui/sidebar-content.blade.php`): isi sidebar (logo, nav, kartu profil) diekstrak agar dipakai bersama desktop & mobile; drawer mobile memakai scope `collapsed: false` sendiri sehingga label selalu tampil.
+- **Header mobile**: label tombol "Keluar" disembunyikan di layar kecil (`hidden sm:inline`) agar header tidak meluap.
+- **`[x-cloak] { display: none !important }`** ditambahkan di `resources/css/app.css` (sebelumnya belum ada) untuk mencegah kedipan elemen sebelum Alpine siap.
+- **Aset**: `npm run build` dijalankan; kelas baru (`-translate-x-full`, `w-72`, `max-w-[85vw]`, `z-50`) terkompilasi.
+- **Test**: `MobileSidebarTest` (1 test, 6 assertions) lulus; `DashboardTest` smoke lulus.
+- **Perbaikan lanjutan**: `x-ui.sidebar-content` kini menerima prop `navigation` (sebelumnya `$navigation` tidak diwariskan ke komponen Blade anonim sehingga seluruh menu hilang); layout mengirim `:navigation="$navigation ?? null"` ke sidebar desktop & drawer. Test memastikan label menu tampil di kedua tempat. Rilis `1.1.3`.

@@ -8,9 +8,10 @@
         @can('siswa.view')
             @can('exporter.run')
                 <a href="{{ route('siswa.export') }}" wire:navigate
-                   class="inline-flex items-center gap-2 rounded-siskedo-md bg-emerald-600 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-emerald-700"
-                   title="Ekspor ke Excel">
-                    <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M12 7v6l4 2"/><path stroke-linecap="round" stroke-linejoin="round" d="M18 5h6v2h-6V5z"/><path stroke-linecap="round" stroke-linejoin="round" d="M6 10a2 2 0 002 2h4a2 2 0 002-2h-4a2 2 0 00-2-2H6z"/></svg>
+                   class="inline-flex items-center gap-2 rounded-siskedo-md bg-emerald-600 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-emerald-700">
+                    <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3" />
+                    </svg>
                     Ekspor Excel
                 </a>
             @endcan
